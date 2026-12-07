@@ -1,0 +1,13 @@
+Use your built-in image generation tool to create ONE image, then save it as a PNG file named `ui-a.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+This image is a sheet of brush-painted shapes that will be cut apart and used as masks for a game interface.
+- Square image, 1:1 aspect ratio, 1024x1024 or larger.
+- Pure white background (#FFFFFF), completely flat and clean, no paper texture, no shadows.
+- Pure black sumi ink only. Real brush character: slightly rough edges, dry-brush streaks where noted. No grey wash, no color, no text, no letters, no numbers, no border, no grid lines, no labels.
+- Exactly FOUR separate shapes arranged in a 2 by 2 grid. Each shape is centered in its own quadrant, fills about 60 percent of that quadrant, and has wide empty white margins. Shapes must not touch each other or the image edges.
+
+The four shapes:
+- Top left: a SOLID round ink blot, like one thick brush dab pressed down, nearly circular, completely filled black, with a slightly irregular rough edge.
+- Top right: a SOLID spearhead shape standing vertically, like a pointed leaf or a blade tip: sharp point at the top, widest in the middle, narrowing to a point at the bottom, completely filled black, with a slightly rough brush edge.
+- Bottom left: a SOLID rounded-square block, like the impression of a carved stone seal, completely filled black, with slightly chipped, uneven edges.
+- Bottom right: a SOLID heart shape painted with two fat brush dabs, completely filled black, with a slightly rough brush edge.

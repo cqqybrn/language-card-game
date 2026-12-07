@@ -1,0 +1,10 @@
+Use your built-in image generation tool to create ONE image, then save it as a PNG file named `bg-zh.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+A reference image is attached only to show the paper tone and the ink brush style to match. Do not include any figure.
+
+Create a background painting for the lower half of a card game table:
+- Landscape orientation, 3:2 aspect ratio, the largest size available (1536x1024 or larger).
+- Traditional Chinese ink wash landscape on off-white xuan paper, hand-painted look, very pale and low contrast.
+- ALL painted content must sit in the bottom quarter of the image: a near river bank seen from slightly above, with a few rocks, reeds, a small moored boat and two leaning pine trees at the far left and far right corners, painted in light grey ink wash with a few darker accents.
+- The upper three quarters must be almost completely blank paper, with at most the faintest hint of water ripples near the very top edge, because game cards will be placed there.
+- Absolutely no people, no text, no seals, no stamps, no border, no frame. No color, only ink and bare paper.

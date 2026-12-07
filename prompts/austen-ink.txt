@@ -1,0 +1,16 @@
+Use your built-in image generation tool to create ONE illustration, then save it as a PNG file named `austen-ink.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+Two reference images are attached. The FIRST one defines the exact drawing style to match: pen and ink on parchment, the line quality, the hatching, the face drawing, the parchment tone. The second is a card from the same game in a different medium; ignore its medium. Do not copy either character.
+
+Medium for THIS image (different from a Chinese ink painting): a pen-and-ink drawing on aged cream parchment, drawn with a dip pen in dark sepia-black iron-gall ink. Fine tapered pen lines, parallel hatching and cross-hatching for the shadows in the hair and clothing, a few small ink blots. It must look hand-drawn, not digital: slightly irregular lines, uneven ink, visible parchment grain with faint foxing. No smooth digital gradients, no glossy highlights, no glow, no rim light, no cinematic lighting, no airbrushed skin, no detailed background scene.
+
+Hard requirements:
+- Portrait orientation, 2:3 aspect ratio, the largest size available (1024x1536 or larger).
+- Absolutely no text, numbers, letters, borders, frames, seals, stamps, signatures or watermarks anywhere.
+- Palette: sepia-black ink, light sepia wash, bare cream parchment, plus exactly ONE signature color: rose pink. Use that color as flat, opaque, clearly visible watercolor shapes on a wide silk ribbon in the hair, the inner underside of the hair, the sash under the bust and a ribbon bookmark hanging from a small book. No other colors anywhere.
+- Composition: upper-body portrait. The head is in the upper left area of the image, the figure sits in the upper two thirds. Leave a clear margin on all four sides so no hair or clothing is cut off by the image edge. The lower third is empty bare parchment. Background is bare parchment.
+- Hair is the star: extremely detailed voluminous hair, every strand a single fine pen line, loose strands around the face, the hair flows in one large S-curve across the canvas, and the hair tips dissolve into flowing calligraphic pen flourishes and small ink blots. The inner underside of the hair is the signature color.
+- The face is young, elegant and attractive, drawn with few delicate fine lines and NO hatching on the face, no wrinkles, with eyes tinted in the signature color. Anime-influenced proportions.
+
+Character:
+A beautiful young Regency era English novelist, adult woman. Sly teasing sidelong glance with a small closed-mouth smile, large round expressive eyes with bright highlights, soft face. Very voluminous hair pinned up loosely with long spiral curls falling at both sides and several long locks flowing out in the wind. A modest high-waisted Regency dress with a light shawl, suggested with light hatching. One hand holds a small closed book against her chest.

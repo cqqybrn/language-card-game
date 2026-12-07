@@ -1,0 +1,16 @@
+Use your built-in image generation tool to create ONE illustration, then save it as a PNG file named `newton-ink.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+A reference image is attached (a Chinese ink painting from the same game). Follow its CONVENTIONS only: the same kind of elegant face drawing, the same composition, the same idea of flowing hair as the main subject and one flat signature color. Do NOT copy its medium, its character, its clothing or its color.
+
+Medium for THIS image (different from a Chinese ink painting): a pen-and-ink drawing on aged cream parchment, drawn with a dip pen in dark sepia-black iron-gall ink. Fine tapered pen lines, parallel hatching and cross-hatching for the shadows in the hair and clothing, a few small ink blots. It must look hand-drawn, not digital: slightly irregular lines, uneven ink, visible parchment grain with faint foxing. No smooth digital gradients, no glossy highlights, no glow, no rim light, no cinematic lighting, no airbrushed skin, no detailed background scene.
+
+Hard requirements:
+- Portrait orientation, 2:3 aspect ratio, the largest size available (1024x1536 or larger).
+- Absolutely no text, numbers, letters, borders, frames, seals, stamps, signatures or watermarks anywhere.
+- Palette: sepia-black ink, light sepia wash, bare cream parchment, plus exactly ONE signature color: royal violet. Use that color as flat, opaque, clearly visible watercolor shapes on a silk ribbon tying a loose lock of hair, the inner underside of the hair, the lining of the coat collar and a small glass prism. No other colors anywhere.
+- Composition: upper-body portrait. The head is in the upper left area of the image, the figure sits in the upper two thirds. Leave a clear margin on all four sides so no hair or clothing is cut off by the image edge. The lower third is empty bare parchment. Background is bare parchment.
+- Hair is the star: extremely detailed voluminous hair, every strand a single fine pen line, loose strands around the face, the hair flows in one large S-curve across the canvas, and the hair tips dissolve into flowing calligraphic pen flourishes and small ink blots. The inner underside of the hair is the signature color.
+- The face is young, elegant and attractive, drawn with few delicate fine lines and NO hatching on the face, no wrinkles, with eyes tinted in the signature color. Anime-influenced proportions.
+
+Character:
+A handsome young 17th century English natural philosopher, adult man, slender. Cold aloof expression, slightly furrowed brow, narrow sharp eyes looking at the viewer. Shoulder-length-plus voluminous pale wavy hair, drawn as open line work on the bare parchment (not filled in black). High white cravat loosened at the neck, dark coat suggested with hatching. One elegant hand with long fingers holds a small triangular glass prism near his shoulder.

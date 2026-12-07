@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>对战页面美术试样</title>
+    <link rel="stylesheet" href="/node_modules/@fontsource/ma-shan-zheng/400.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource/noto-serif-sc/400.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource/noto-serif-sc/700.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource/noto-serif-sc/900.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource/im-fell-english/400.css" />
+    <link rel="stylesheet" href="/node_modules/@fontsource/im-fell-english/400-italic.css" />
+    <style>
+      /* 思路：一条河分开两种纸。上岸是对手的语言（英语：羊皮纸和钢笔画），下岸是自己的语言（中文：宣纸和水墨）。
+         镶边的材质只表示职业，稀有度看牌底的一枚宝石，角色看专属色。印章、数字底和笔触都用手绘素材做蒙版。
+         层次从后到前：背景画、信息底板、牌、特效。 */
+      :root {
+        --zh-paper: #f1e7d6; --en-paper: #f5e3bb; --zh-art: #f0e8da; --en-art: #ead4ad; --slip: #f9f3e4;
+        --ink: #26221e; --ink2: #6b6050; --sealc: #b5311f; --wax: #24418a; --gold: #c9a24a; --atk: #a2600f; --hpc: #1b6f66; --cream: #fbeedd;
+        --tw: clamp(78px, min(12.6vw, 15.5vh), 128px); --th: calc(var(--tw) * 1.2); --hw: clamp(84px, min(13vw, 14vh), 122px);
+        --brush: "Ma Shan Zheng", "STKaiti", "KaiTi", "楷体", serif;
+        --song: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+        --latin: "IM Fell English", Georgia, "Times New Roman", serif;
+        --leather: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.38' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #171310; font-family: var(--song); color: var(--ink); }
+      .mk-seal { -webkit-mask: url("/art/ui/seal.png") center / 100% 100% no-repeat; mask: url("/art/ui/seal.png") center / 100% 100% no-repeat; }
+      .mk-blot { -webkit-mask: url("/art/ui/blot.png") center / 100% 100% no-repeat; mask: url("/art/ui/blot.png") center / 100% 100% no-repeat; }
+      .mk-blade { -webkit-mask: url("/art/ui/blade.png") center / 100% 100% no-repeat; mask: url("/art/ui/blade.png") center / 100% 100% no-repeat; }
+      .mk-heart { -webkit-mask: url("/art/ui/heart.png") center / 100% 100% no-repeat; mask: url("/art/ui/heart.png") center / 100% 100% no-repeat; }
+      .mk-enso { -webkit-mask: url("/art/ui/enso.png") center / 100% 100% no-repeat; mask: url("/art/ui/enso.png") center / 100% 100% no-repeat; }
+      .mk-stroke { -webkit-mask: url("/art/ui/stroke.png") center / 100% 100% no-repeat; mask: url("/art/ui/stroke.png") center / 100% 100% no-repeat; }
+      .mk-slash { -webkit-mask: url("/art/ui/slash.png") center / contain no-repeat; mask: url("/art/ui/slash.png") center / contain no-repeat; }
+      .mk-splat { -webkit-mask: url("/art/ui/splat.png") center / contain no-repeat; mask: url("/art/ui/splat.png") center / contain no-repeat; }
+
+      .table { position: relative; max-width: 1240px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: var(--zh-paper); box-shadow: 0 0 80px rgba(0, 0, 0, .7); }
+      .table::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 8; box-shadow: inset 0 0 150px rgba(70, 48, 22, .24); }
+      .half { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 12px clamp(100px, 12.5vw, 176px); }
+      .half.en { flex: 0 0 auto; gap: 16px; padding-bottom: 26px; background: var(--en-paper) url("/art/bg-en.png") top center / cover no-repeat; }
+      .half.zh { flex: 1; padding-top: 22px; padding-bottom: 46px; background: var(--zh-paper) url("/art/bg-zh.png") bottom center / cover no-repeat; }
+      .half > * { position: relative; z-index: 1; }
+
+      /* ---------- 河 ---------- */
+      .river { position: relative; z-index: 2; height: 56px; margin: -12px 0; display: flex; align-items: center; gap: 14px; padding: 0 clamp(100px, 12.5vw, 176px);
+        background: linear-gradient(180deg, var(--en-paper) 0%, #c9d7d3 36%, #c9d7d3 64%, var(--zh-paper) 100%); }
+      .stroke { flex: 1; min-width: 0; height: 15px; background: var(--ink); opacity: .72; }
+      .stroke.flip { transform: scaleX(-1); }
+      .rd { font: 400 19px var(--brush); color: var(--cream); background: var(--sealc); padding: 5px 16px 6px; white-space: nowrap; }
+      .msg { font: 400 15px var(--song); color: var(--ink); white-space: nowrap; }
+
+      /* ---------- 信息底板 ---------- */
+      .plate { display: flex; align-items: center; gap: clamp(10px, 1.5vw, 20px); padding: 6px 16px 6px 12px; border-radius: 3px; background: color-mix(in srgb, var(--pl) 90%, transparent);
+        box-shadow: 0 3px 9px rgba(40, 30, 18, .2), inset 0 0 0 1px rgba(38, 34, 30, .16), inset 0 -2px 0 rgba(38, 34, 30, .1); }
+      .plate.me { --pl: var(--slip); } .plate.foe { --pl: #f8ebcb; }
+      .sq { width: 44px; height: 44px; display: grid; place-items: center; color: var(--cream); flex: none; }
+      .me .sq { background: var(--sealc); font: 400 28px var(--brush); }
+      .foe .sq { background: var(--wax); font: italic 400 27px var(--latin); }
+      .nm { font: 400 25px var(--brush); line-height: 1.05; white-space: nowrap; }
+      .nm small { display: block; font: 400 11.5px var(--song); color: var(--ink2); letter-spacing: .12em; margin-top: 2px; }
+      .hpring { position: relative; width: 60px; height: 60px; display: grid; place-items: center; flex: none; }
+      .hpring i { position: absolute; inset: 0; background: var(--ink); }
+      .foe .hpring i { background: #3b2a1c; transform: rotate(140deg); }
+      .hpring b { position: relative; font: 900 25px var(--song); line-height: 1; }
+      .st { font: 400 12px var(--song); color: var(--ink2); white-space: nowrap; }
+      .st b { font: 900 21px var(--song); color: var(--ink); margin-right: 4px; }
+      .st.hot b { color: var(--sealc); }
+      .energy { display: flex; align-items: center; gap: 6px; }
+      .energy i { width: 19px; height: 19px; background: var(--ink); }
+      .energy i.off { opacity: .2; }
+      .ult { margin-left: auto; font: 400 15px var(--brush); color: var(--ink2); border: 1px dashed rgba(38, 34, 30, .45); padding: 5px 12px; white-space: nowrap; }
+      .ult.ready { color: var(--cream); background: var(--sealc); border: 0; padding: 8px 18px 9px; font-size: 18px; cursor: pointer; }
+      .foehand { display: flex; margin-left: 4px; }
+      .foehand i { width: 24px; height: 34px; margin-left: -10px; border-radius: 2px; background: var(--leather), linear-gradient(180deg, #4c3424, #2a1b12); box-shadow: inset 0 0 0 1.5px #c9a85a, 0 1px 3px rgba(0, 0, 0, .5); transform: rotate(calc(var(--k) * 5deg)); transform-origin: 50% 120%; }
+
+      /* ---------- 场上 ---------- */
+      .row { display: grid; grid-template-columns: repeat(5, var(--tw)); gap: clamp(10px, 1.7vw, 22px); justify-content: center; margin: 6px 0; }
+      .slot { position: relative; height: var(--th); animation: drop .55s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--i) * 70ms); }
+      .slot.empty::before { content: ""; position: absolute; inset: 5%; background: rgba(38, 34, 30, .07); -webkit-mask: url("/art/ui/seal.png") center / 100% 100% no-repeat; mask: url("/art/ui/seal.png") center / 100% 100% no-repeat; }
+      .slot.empty::after { content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; font: 400 26px var(--brush); color: rgba(38, 34, 30, .2); }
+      @keyframes drop { from { opacity: 0; translate: 0 -22px; } to { opacity: 1; translate: 0 0; } }
+
+      .tk, .hc { --m1: #25333e; --m2: #131b22; --thread: transparent; --trim: #dcd5c5; --studs: none; --g: #aab0c0; --c: var(--sealc); --pp: var(--zh-art); --lattice: 9px;
+        background: var(--studs), repeating-linear-gradient(45deg, var(--thread) 0 1px, transparent 1px var(--lattice)), repeating-linear-gradient(-45deg, var(--thread) 0 1px, transparent 1px var(--lattice)), linear-gradient(180deg, var(--m1), var(--m2)); }
+      .en.tk, .en.hc { --m1: #513826; --m2: #2a1b12; --pp: var(--en-art); background: var(--studs), var(--leather), linear-gradient(180deg, var(--m1), var(--m2)); }
+      .r-rare { --thread: rgba(196, 210, 228, .2); --g: #4f8fe0; }
+      .r-epic { --thread: rgba(206, 196, 236, .3); --g: #9b62dd; --studs: radial-gradient(circle at 5px 5px, var(--trim) 0 1.5px, transparent 2.2px), radial-gradient(circle at calc(100% - 5px) 5px, var(--trim) 0 1.5px, transparent 2.2px), radial-gradient(circle at 5px calc(100% - 5px), var(--trim) 0 1.5px, transparent 2.2px), radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), var(--trim) 0 1.5px, transparent 2.2px); }
+      .r-legend { --thread: rgba(222, 186, 100, .5); --trim: #d6b25e; --g: #e9bd4c; --studs: radial-gradient(circle at 5px 5px, var(--trim) 0 1.7px, transparent 2.4px), radial-gradient(circle at calc(100% - 5px) 5px, var(--trim) 0 1.7px, transparent 2.4px), radial-gradient(circle at 5px calc(100% - 5px), var(--trim) 0 1.7px, transparent 2.4px), radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), var(--trim) 0 1.7px, transparent 2.4px); }
+      .tk { position: absolute; inset: 0; padding: 6% 5% 7.5%; border-radius: 4px; transform: rotate(var(--rot, 0deg)); box-shadow: 0 7px 13px rgba(40, 30, 18, .44), 0 1px 0 rgba(0, 0, 0, .55); }
+      .en.tk::before, .en.hc::before { content: ""; position: absolute; inset: 2.5px; border: 1px dashed color-mix(in srgb, var(--trim) 78%, transparent); border-radius: 3px; pointer-events: none; }
+      .tk u, .hc u { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; background-color: var(--pp); background-repeat: no-repeat; box-shadow: 0 0 0 1.5px var(--trim), 0 0 0 3px rgba(0, 0, 0, .55); }
+      .tk u::after, .hc u::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 62%, color-mix(in srgb, var(--pp) 92%, transparent) 100%); box-shadow: inset 0 2px 5px rgba(40, 30, 18, .28); }
+      .tag { position: absolute; right: 8%; top: 8%; width: 21%; aspect-ratio: 1; display: grid; place-items: center; background: var(--c); color: var(--cream); font: 400 calc(var(--tw) * .17) var(--brush); line-height: 1; z-index: 2; }
+      .en .tag { font: italic 400 calc(var(--tw) * .17) var(--latin); }
+      .kw { position: absolute; left: 8%; top: 8%; z-index: 2; font: 400 calc(var(--tw) * .12) var(--brush); background: var(--ink); color: #f3ead6; padding: 1px 6px 2px; white-space: nowrap; }
+      .b { position: absolute; bottom: 5%; z-index: 2; display: grid; place-items: center; filter: drop-shadow(0 0 1px var(--cream)) drop-shadow(0 0 1px var(--cream)) drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .4)); }
+      .b i { position: absolute; inset: 0; }
+      .b b { position: relative; font: 900 calc(var(--tw) * .175) var(--song); color: var(--cream); line-height: 1; }
+      .b.a { left: 6%; width: calc(var(--tw) * .25); height: calc(var(--tw) * .4); } .b.a i { background: var(--atk); }
+      .b.h { right: 5%; width: calc(var(--tw) * .35); height: calc(var(--tw) * .32); } .b.h i { background: var(--hpc); } .b.h b { translate: 0 -8%; }
+      .b.h.hurt i { background: var(--sealc); }
+      .gem { position: absolute; left: 50%; bottom: 0; width: calc(var(--tw) * .1); aspect-ratio: 1; transform: translate(-50%, 30%) rotate(45deg); z-index: 3;
+        background: linear-gradient(135deg, #fff 0 16%, var(--g) 40%, color-mix(in srgb, var(--g) 55%, #000)); box-shadow: 0 0 0 1.5px #15110f, 0 1px 3px rgba(0, 0, 0, .5); }
+      .r-legend.tk::after, .r-legend.hc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(112deg, transparent 42%, rgba(255, 232, 170, .42) 50%, transparent 58%); background-size: 260% 100%; animation: sheen 5.5s ease-in-out infinite;
+        padding: 6% 5% 7.5%; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+      @keyframes sheen { 0% { background-position: 130% 0; } 55%, 100% { background-position: -40% 0; } }
+
+      /* ---------- 手牌 ---------- */
+      .hand { display: flex; justify-content: center; align-items: flex-end; height: calc(var(--hw) * 1.52); margin-top: 14px; }
+      .hc { position: relative; width: var(--hw); height: calc(var(--hw) * 1.5); margin: 0 -4px; padding: calc(var(--hw) * .07) calc(var(--hw) * .055) calc(var(--hw) * .1); border-radius: 5px; flex: none; --lattice: 10px;
+        box-shadow: 0 9px 17px rgba(40, 30, 18, .5); transform: translateY(var(--dy, 0)) rotate(var(--rot, 0deg)); transform-origin: 50% 140%; transition: transform .16s ease-out;
+        animation: rise .5s cubic-bezier(.2, .9, .3, 1.15) both; animation-delay: calc(500ms + var(--i) * 80ms); }
+      @keyframes rise { from { opacity: 0; translate: 0 60px; } to { opacity: 1; translate: 0 0; } }
+      .hc:hover { transform: translateY(calc(var(--dy, 0px) - 26px)) rotate(var(--rot, 0deg)) scale(1.06); z-index: 6; }
+      .hc.pick { transform: translateY(calc(var(--dy, 0px) - 10px)) rotate(var(--rot, 0deg)) scale(1.03); z-index: 5; box-shadow: 0 0 0 2px var(--gold), 0 14px 26px rgba(40, 30, 18, .55); }
+      .hc.dim { filter: saturate(.55) brightness(.86); }
+      .cost { position: absolute; left: -4%; top: -3%; width: 31%; aspect-ratio: 1; display: grid; place-items: center; z-index: 2; filter: drop-shadow(0 0 1px var(--cream)) drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .4)); }
+      .cost i { position: absolute; inset: 0; background: var(--sealc); }
+      .cost b { position: relative; font: 900 calc(var(--hw) * .175) var(--song); color: var(--cream); line-height: 1; }
+      .slip { position: absolute; right: 9%; top: 7%; width: 21%; padding: 4px 0 6px; z-index: 2; background: var(--slip); box-shadow: 0 0 0 1px var(--ink), 0 2px 4px rgba(0, 0, 0, .25); display: flex; flex-direction: column; align-items: center; font: 400 calc(var(--hw) * .165) / 1.05 var(--brush); color: var(--ink); border-top: 4px solid var(--c); }
+      .en .slip { writing-mode: vertical-rl; font: italic 400 calc(var(--hw) * .125) / 1.3 var(--latin); padding: 5px 0 6px; height: auto; display: block; text-align: center; letter-spacing: .03em; }
+      .hc .b.a { left: 7%; width: calc(var(--hw) * .23); height: calc(var(--hw) * .37); bottom: 6%; }
+      .hc .b.h { right: 6%; width: calc(var(--hw) * .32); height: calc(var(--hw) * .29); bottom: 6.5%; }
+      .hc .b b { font-size: calc(var(--hw) * .16); }
+      .hc .gem { width: calc(var(--hw) * .095); }
+      .wc { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); z-index: 2; font: 400 calc(var(--hw) * .125) var(--brush); color: var(--cream); background: var(--ink); padding: 0 6px 1px; }
+
+      /* ---------- 两侧 ---------- */
+      .side { position: absolute; z-index: 3; top: 0; bottom: 0; width: clamp(92px, 11.5vw, 164px); display: flex; flex-direction: column; gap: 16px; padding: 12px 14px; pointer-events: none; }
+      .side > * { pointer-events: auto; }
+      .side.l { left: 0; align-items: flex-start; top: 44%; justify-content: flex-start; padding-top: 30px; }
+      .side.r { right: 0; align-items: flex-end; justify-content: space-between; padding: 100px 20px 56px; }
+      .cap { font: 400 12.5px var(--song); color: var(--ink2); letter-spacing: .12em; margin: 0 0 5px; }
+      .words { display: flex; flex-direction: column; gap: 6px; }
+      .ws { display: flex; align-items: baseline; gap: 7px; padding: 3px 10px 4px 8px; background: var(--slip); border-left: 5px solid var(--wcc); box-shadow: 0 2px 5px rgba(40, 30, 18, .3); font: 400 17px var(--brush); color: var(--ink); white-space: nowrap; transform: rotate(var(--rot, 0deg)); }
+      .ws i { font: 400 12px var(--song); font-style: normal; color: var(--wcc); }
+      .rec { position: relative; width: 58px; height: 70px; cursor: pointer; }
+      .rec i { position: absolute; inset: 0; background: var(--slip); box-shadow: 0 0 0 1px rgba(38, 34, 30, .5), 0 2px 5px rgba(40, 30, 18, .3); transform: rotate(var(--rot)); }
+      .rec b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 23px var(--song); }
+      .rec em { position: absolute; right: -8px; top: -8px; width: 25px; height: 25px; display: grid; place-items: center; background: var(--sealc); color: var(--cream); font: 900 13px var(--song); font-style: normal; }
+      .deck { position: relative; width: 54px; height: 78px; }
+      .deck i { position: absolute; inset: 0; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #c9a85a, 0 1px 2px rgba(0, 0, 0, .5); transform: translate(calc(var(--k) * -2px), calc(var(--k) * -2px)); }
+      .deck.zh i { background: repeating-linear-gradient(45deg, rgba(222, 186, 100, .42) 0 1px, transparent 1px 8px), repeating-linear-gradient(-45deg, rgba(222, 186, 100, .42) 0 1px, transparent 1px 8px), linear-gradient(180deg, #25333e, #131b22); }
+      .deck.en i { background: var(--leather), linear-gradient(180deg, #513826, #2a1b12); }
+      .deck b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 19px var(--song); color: #f3e3b5; transform: translate(-4px, -4px); }
+      .go { position: relative; width: 96px; height: 96px; border: 0; padding: 0; cursor: pointer; background: none; filter: drop-shadow(0 5px 8px rgba(40, 30, 18, .45)); transition: transform .12s; }
+      .go i { position: absolute; inset: 0; background: var(--sealc); box-shadow: inset 0 0 0 7px var(--sealc), inset 0 0 0 9px rgba(251, 238, 221, .85); border-radius: 50%; }
+      .go b { position: relative; font: 400 33px / 1 var(--brush); color: var(--cream); }
+      .go:hover { transform: scale(1.06) rotate(-4deg); }
+      .timer { font: 900 21px var(--song); color: var(--ink); text-align: center; width: 96px; margin-top: 2px; }
+      .timer small { font: 400 12px var(--song); color: var(--ink2); margin-left: 3px; }
+
+      /* ---------- 特效：出击、墨斩、伤害印、答对洒金 ---------- */
+      .atk .tk { animation: lunge 4s ease-in-out infinite; }
+      .hit .tk { animation: shake 4s linear infinite; }
+      .fx { position: absolute; inset: -16%; z-index: 5; pointer-events: none; }
+      .cut { position: absolute; inset: 0; background: var(--ink); animation: cut 4s ease-out infinite; }
+      .splat { position: absolute; inset: 8%; background: var(--ink); opacity: 0; animation: splat 4s ease-out infinite; }
+      .dmg { position: absolute; left: 50%; top: 44%; width: calc(var(--tw) * .56); aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; opacity: 0; animation: stamp 4s ease-out infinite; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+      .dmg i { position: absolute; inset: 0; background: var(--sealc); }
+      .dmg b { position: relative; font: 900 calc(var(--tw) * .27) var(--song); color: var(--cream); }
+      .ok { position: absolute; left: 50%; top: 40%; z-index: 5; pointer-events: none; }
+      .ok .seal { position: absolute; left: calc(var(--tw) * -.3); top: calc(var(--tw) * -.17); width: calc(var(--tw) * .6); height: calc(var(--tw) * .34); display: grid; place-items: center; background: var(--sealc); color: var(--cream); font: 400 calc(var(--tw) * .2) var(--brush); opacity: 0; animation: stamp 4s ease-out 2s infinite; }
+      .ok i { position: absolute; width: 7px; height: 7px; background: var(--gold); transform: rotate(45deg); opacity: 0; box-shadow: 0 0 0 1px rgba(120, 85, 20, .5); animation: fleck 4s ease-out 2s infinite; }
+      @keyframes lunge { 0%, 7% { transform: translateY(0) rotate(var(--rot)); } 12% { transform: translateY(-22%) rotate(var(--rot)) scale(1.06); } 19%, 100% { transform: translateY(0) rotate(var(--rot)); } }
+      @keyframes shake { 0%, 13% { transform: rotate(var(--rot)); } 15% { transform: translate(5px, 3px) rotate(calc(var(--rot) + 3deg)); } 17% { transform: translate(-5px, 2px) rotate(calc(var(--rot) - 3deg)); } 19% { transform: translate(3px, 0) rotate(calc(var(--rot) + 1.5deg)); } 22%, 100% { transform: rotate(var(--rot)); } }
+      @keyframes cut { 0%, 10% { clip-path: inset(0 100% 0 0); opacity: 1; } 17% { clip-path: inset(0 0 0 0); opacity: 1; } 48% { clip-path: inset(0 0 0 0); opacity: .9; } 62%, 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+      @keyframes splat { 0%, 14% { opacity: 0; scale: .3; } 20% { opacity: .82; scale: 1; } 48% { opacity: .7; scale: 1.03; } 62%, 100% { opacity: 0; scale: 1.05; } }
+      @keyframes stamp { 0%, 15% { opacity: 0; scale: 2.2; rotate: -14deg; } 21% { opacity: 1; scale: .92; rotate: -8deg; } 25%, 55% { opacity: 1; scale: 1; rotate: -8deg; } 68%, 100% { opacity: 0; scale: 1; rotate: -8deg; } }
+      @keyframes fleck { 0%, 16% { opacity: 0; transform: translate(0, 0) rotate(45deg) scale(.3); } 26% { opacity: 1; } 58% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(200deg) scale(1); } 72%, 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 14px)) rotate(260deg) scale(.8); } }
+      .freeze .slot, .freeze .hc { animation: none; }
+      .freeze .atk .tk, .freeze .hit .tk { animation: none; }
+      .freeze .cut, .freeze .splat, .freeze .dmg { animation-delay: -1.3s !important; animation-play-state: paused !important; }
+      .freeze .ok .seal, .freeze .ok i { animation-delay: -1.3s !important; animation-play-state: paused !important; }
+      @media (prefers-reduced-motion: reduce) { .slot, .hc, .atk .tk, .hit .tk, .cut, .splat, .dmg, .ok .seal, .ok i, .r-legend.tk::after, .r-legend.hc::after { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="table" id="table">
+      <div class="half en">
+        <div class="plate foe">
+          <span class="sq mk-blot">E</span><span class="nm">对手<small>英语职业</small></span>
+          <span class="hpring"><i class="mk-enso"></i><b>14</b></span>
+          <span class="foehand"><i style="--k:-1.5"></i><i style="--k:-.5"></i><i style="--k:.5"></i><i style="--k:1.5"></i></span>
+          <span class="st"><b>4</b>手牌</span><span class="st"><b>2</b>连击</span><span class="st"><b>3</b>词卡</span>
+          <span class="ult">大招未就绪</span>
+        </div>
+        <div class="row" id="foe"></div>
+      </div>
+      <div class="river">
+        <i class="stroke mk-stroke flip"></i>
+        <span class="rd mk-seal">第三轮</span><span class="msg">李白对 Austen 造成 4 点伤害</span>
+        <i class="stroke mk-stroke"></i>
+      </div>
+      <div class="half zh">
+        <div class="row" id="me"></div>
+        <div class="plate me">
+          <span class="sq mk-seal">中</span><span class="nm">你<small>中文职业</small></span>
+          <span class="hpring"><i class="mk-enso"></i><b>17</b></span>
+          <span class="energy"><i class="mk-blot"></i><i class="mk-blot"></i><i class="mk-blot"></i><i class="mk-blot off"></i></span>
+          <span class="st"><b>3</b>能量</span>
+          <span class="st hot"><b>5</b>连击</span>
+          <button class="ult ready mk-seal" type="button">大招 · 一字千金</button>
+        </div>
+        <div class="hand" id="hand"></div>
+      </div>
+      <div class="side l">
+        <div><p class="cap">答题记录</p><div class="rec"><i style="--rot:-7deg"></i><i style="--rot:4deg"></i><i style="--rot:-1deg"></i><b>9</b><em class="mk-blot">2</em></div></div>
+        <div><p class="cap">词卡 4 / 6</p><div class="words">
+          <span class="ws" style="--wcc:#b8862b;--rot:-1.5deg">医院<i>名</i></span>
+          <span class="ws" style="--wcc:#b5311f;--rot:1deg">帮助<i>动</i></span>
+          <span class="ws" style="--wcc:#b5311f;--rot:-.5deg">游泳<i>动</i></span>
+          <span class="ws" style="--wcc:#1b6f66;--rot:1.5deg">便宜<i>形</i></span>
+        </div></div>
+      </div>
+      <div class="side r">
+        <div class="deck en"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><b>11</b></div>
+        <div><button class="go" type="button"><i class="mk-blot"></i><b>揭<br />示</b></button><div class="timer">27<small>秒</small></div></div>
+        <div class="deck zh"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><b>12</b></div>
+      </div>
+    </div>
+    <script>
+      // 每个角色：职业、名字、名字签、专属色、图，以及脸在原图里的位置 [中心x, 中心y, 脸高]，用来把所有小牌里的脸裁成一样大
+      const CH = {
+        libai: { cls: 'zh', name: '李白', tag: '李', c: '#b5311f', img: 'libai-ink.png', face: [400, 300, 230] },
+        sunwu: { cls: 'zh', name: '孙武', tag: '孙', c: '#2f7d5b', img: 'sunwu-ink.png', face: [335, 365, 230] },
+        zhuge: { cls: 'zh', name: '诸葛亮', tag: '诸', c: '#2a5fa8', img: 'zhuge-ink.png', face: [395, 270, 225] },
+        mulan: { cls: 'zh', name: '花木兰', tag: '花', c: '#c8921c', img: 'mulan-ink.png', face: [400, 265, 215] },
+        newton: { cls: 'en', name: 'Newton', tag: 'N', c: '#6a3fa6', img: 'newton-ink.png', face: [345, 375, 250] },
+        shakespeare: { cls: 'en', name: 'Shakespeare', tag: 'S', c: '#c4611a', img: 'shakespeare-ink.png', face: [330, 305, 265] },
+        austen: { cls: 'en', name: 'Austen', tag: 'A', c: '#c8587e', img: 'austen-ink.png', face: [445, 295, 215] },
+        shelley: { cls: 'en', name: 'Shelley', tag: 'M', c: '#17808a', img: 'shelley-ink.png', face: [335, 292, 250] },
+      };
+      const art = (k, kind) => `<u data-ch="${k}" data-kind="${kind}" style="background-image:url('/art/${CH[k].img}')"></u>`;
+      const badges = (a, h, hurt) => `<span class="b a"><i class="mk-blade"></i><b>${a}</b></span><span class="b h ${hurt ? 'hurt' : ''}"><i class="mk-heart"></i><b>${h}</b></span><span class="gem"></span>`;
+      const tok = (k, r, a, h, o = {}) => `<div class="tk ${CH[k].cls} r-${r}" style="--c:${CH[k].c};--rot:${o.rot || 0}deg">${art(k, 'tok')}${o.kw ? `<span class="kw">${o.kw}</span>` : ''}<span class="tag mk-seal">${CH[k].tag}</span>${badges(a, h, o.hurt)}</div>`;
+      const slot = (n, inner, cls = '', extra = '') => `<div class="slot ${inner ? '' : 'empty'} ${cls}" data-n="${n}" style="--i:${n}">${inner || ''}${extra}</div>`;
+      const hitFx = `<div class="fx"><div class="splat mk-splat"></div><div class="cut mk-slash"></div><span class="dmg"><i class="mk-blot"></i><b>4</b></span></div>`;
+      const okFx = `<div class="ok"><span class="seal mk-seal">答对</span>${[[-46, -40], [44, -44], [-56, 6], [58, 2], [-30, 44], [34, 48], [0, -58], [6, 58]].map(([x, y]) => `<i style="--x:${x}px;--y:${y}px"></i>`).join('')}</div>`;
+      document.getElementById('foe').innerHTML = [
+        slot(1, tok('austen', 'rare', 2, 4, { rot: -1.2 }), 'hit', hitFx), slot(2, tok('shakespeare', 'legend', 3, 5, { rot: .8 })), slot(3, ''),
+        slot(4, tok('newton', 'legend', 3, 4, { rot: -.6 })), slot(5, tok('shelley', 'epic', 2, 1, { hurt: true, rot: 1.4 })),
+      ].join('');
+      document.getElementById('me').innerHTML = [
+        slot(1, tok('libai', 'legend', 4, 3, { kw: '先攻', rot: .9 }), 'atk', okFx), slot(2, tok('sunwu', 'epic', 2, 3, { rot: -1 })), slot(3, tok('zhuge', 'epic', 3, 4, { kw: '隐匿', rot: .5 })),
+        slot(4, ''), slot(5, tok('mulan', 'rare', 2, 2, { rot: -1.3 })),
+      ].join('');
+      const hc = (k, r, cost, a, h, wc, i, n, state) => {
+        const t = i - (n - 1) / 2;
+        const name = CH[k].cls === 'zh' ? [...CH[k].name].map((c) => `<span>${c}</span>`).join('') : CH[k].name;
+        return `<div class="hc ${CH[k].cls} r-${r} ${state || ''}" style="--c:${CH[k].c};--rot:${t * 5}deg;--dy:${Math.round(t * t * 3)}px;--i:${i}">${art(k, 'hand')}<span class="cost"><i class="mk-blot"></i><b>${cost}</b></span><span class="slip">${name}</span><span class="wc">${wc}</span>${badges(a, h)}</div>`;
+      };
+      const H = [['mulan', 'rare', 2, 2, 2, '名', ''], ['zhuge', 'epic', 4, 3, 4, '形', 'dim'], ['libai', 'legend', 4, 4, 3, '动', 'dim'], ['sunwu', 'epic', 3, 2, 3, '动', 'pick'], ['mulan', 'rare', 2, 2, 2, '名', '']];
+      document.getElementById('hand').innerHTML = H.map((x, i) => hc(x[0], x[1], x[2], x[3], x[4], x[5], i, H.length, x[6])).join('');
+
+      // 把脸裁成统一大小：场上小牌里脸高占 46%，手牌里占 27%
+      function fit() {
+        document.querySelectorAll('u[data-ch]').forEach((u) => {
+          const [cx, cy, fh] = CH[u.dataset.ch].face;
+          const w = u.clientWidth, h = u.clientHeight;
+          const k = u.dataset.kind === 'hand' ? [0.27, 0.48, 0.3] : [0.46, 0.47, 0.42];
+          const sc = Math.max((k[0] * h) / fh, w / 1024);
+          const iw = 1024 * sc, ih = 1536 * sc;
+          const x = Math.min(0, Math.max(w - iw, w * k[1] - cx * sc));
+          const y = Math.min(0, Math.max(h - ih, h * k[2] - cy * sc));
+          u.style.backgroundSize = `${iw.toFixed(1)}px auto`;
+          u.style.backgroundPosition = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+        });
+      }
+      fit();
+      window.addEventListener('resize', fit);
+      if (location.hash === '#freeze') document.getElementById('table').classList.add('freeze');
+    </script>
+  </body>
+</html>

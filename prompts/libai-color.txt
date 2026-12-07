@@ -1,0 +1,19 @@
+Use your built-in image generation tool to create ONE illustration, then save it as a PNG file named `libai-color.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+Image requirements:
+- Portrait orientation, 2:3 aspect ratio, the largest size available (1024x1536 or larger).
+- Absolutely no text, numbers, letters, borders, frames, seals, stamps, signatures or watermarks anywhere in the image.
+
+Image prompt:
+
+Anime illustration in a colored ink painting style (Chinese "caimo"): clear, confident ink brush linework kept visible everywhere, with full coloring and soft light and shadow painted over the lines. Upper-body portrait, vertical composition.
+
+A handsome young Tang dynasty poet-swordsman, adult man, slender build. His face is in the upper left area of the image and the figure sits in the upper two thirds of the canvas. Leave a clear margin on all four sides so that no hair or clothing is cut off by the image edge. Tipsy carefree smile, narrow upturned eyes with detailed lashes, looking at the viewer. One hand raises a small porcelain wine cup, with long slender fingers and defined knuckles.
+
+Clothing: layered robes in moon-white and indigo blue as the main colors, with a thin cinnabar red trim along the collar and sleeves, soft watercolor-like washes and simple shading on the fabric.
+
+Hair: extremely detailed long black hair in a half-up topknot held by a jade hairpin. Every strand is drawn as an individual ink stroke with varying thickness, with crisp highlights and loose strands along his temple and cheek. The inner underside of the hair is cinnabar red, visible where the wind lifts it. The long hair flows in one large S-curve across the canvas. The hair tips dissolve into ink brush strokes and drifting ink droplets.
+
+Lighting: a single key light, cool moonlight from the upper left, with a rim light on the hair and shoulders.
+
+Background: a pale, softly washed moonlit river at night with a faint large moon, low detail, muted colors. The lower third of the image is almost empty, just pale wash, so that text can be placed there later.

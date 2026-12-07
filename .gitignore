@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.claude/
+*.log
+
+# 立绘/ 是 prototype/public/art/ 的中文命名副本，内容完全相同，不重复提交
+立绘/

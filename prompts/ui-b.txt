@@ -1,0 +1,13 @@
+Use your built-in image generation tool to create ONE image, then save it as a PNG file named `ui-b.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+This image is a sheet of brush-painted shapes that will be cut apart and used as masks for a game interface.
+- Square image, 1:1 aspect ratio, 1024x1024 or larger.
+- Pure white background (#FFFFFF), completely flat and clean, no paper texture, no shadows.
+- Pure black sumi ink only. Real brush character: slightly rough edges, dry-brush streaks where noted. No grey wash, no color, no text, no letters, no numbers, no border, no grid lines, no labels.
+- Exactly FOUR separate shapes arranged in a 2 by 2 grid. Each shape is centered in its own quadrant, fills about 60 percent of that quadrant, and has wide empty white margins. Shapes must not touch each other or the image edges.
+
+The four shapes:
+- Top left: an enso, a single thick brush-stroke circle ring drawn in one motion, left slightly open at one point, with dry-brush streaks, empty white inside.
+- Top right: a burst of ink splatter: one medium blot in the middle with many small droplets flung outward in all directions.
+- Bottom left: ONE long horizontal brush stroke spanning most of the quadrant width, thick and wet at the left end, thinning into dry-brush streaks at the right end.
+- Bottom right: ONE bold diagonal slash brush stroke going from the lower left up to the upper right, fast and dry with streaks, with a few droplets flung off the end.

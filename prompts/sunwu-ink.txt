@@ -1,0 +1,15 @@
+Use your built-in image generation tool to create ONE illustration, then save it as a PNG file named `sunwu-ink.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+A reference image is attached. Match its PAINTING STYLE closely: traditional Chinese ink painting on xuan paper, hand-drawn brush linework, ink wash, lots of bare paper. IGNORE everything else in the reference: do not copy its text, numbers, seals, border, layout or its character.
+
+Hard requirements:
+- Portrait orientation, 2:3 aspect ratio, the largest size available (1024x1536 or larger).
+- Absolutely no text, numbers, letters, borders, frames, seals, stamps, signatures or watermarks anywhere.
+- It must look hand-painted, not digital: slightly irregular brush lines with dry-brush streaks, flat uneven ink washes, visible paper fiber, pigment pooling at stroke edges. No smooth digital gradients, no glossy highlights, no glow, no rim light, no cinematic lighting, no airbrushed skin, no detailed background scene.
+- Palette: ink black, grey ink wash, bare off-white paper, plus exactly ONE signature color: malachite green. Use that color as flat, opaque, clearly visible shapes on a wide sash across the chest, the inner underside of the hair, the cloak lining and the cords binding a bundle of bamboo slips. No other colors anywhere.
+- Composition: upper-body portrait. The head is in the upper left area of the image, the figure sits in the upper two thirds. Leave a clear margin on all four sides so no hair or clothing is cut off by the image edge. The lower third is empty bare paper. Background is bare paper with at most a few faint ink wash marks.
+- Hair is the star: extremely detailed long hair, every strand a single confident ink stroke with varying thickness, loose strands around the face, the hair flows in one large S-curve across the canvas, and the hair tips dissolve into ink strokes and drifting ink droplets. The inner underside of the hair is the signature color.
+- The face is drawn with few delicate fine ink lines in the manner of classical Chinese figure painting, elegant and attractive, with eyes tinted in the signature color.
+
+Character:
+A handsome young ancient Chinese military strategist of the Spring and Autumn period, adult man, lean and upright. Cold, sharp, unsmiling expression, narrow piercing eyes looking at the viewer, brows slightly lowered. Long black hair in a high topknot with a small crown pin, the rest falling long. One hand with long fingers holds a rolled bundle of bamboo slips at chest height. Layered robe with a few plates of lamellar armor on one shoulder suggested in ink.

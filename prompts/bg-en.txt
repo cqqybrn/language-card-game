@@ -1,0 +1,8 @@
+Use your built-in image generation tool to create ONE image, then save it as a PNG file named `bg-en.png` in the current working directory. Do not write any code or any other files. When done, reply with only the absolute path of the saved file and its pixel dimensions.
+
+Create a background drawing for the upper half of a card game table:
+- Landscape orientation, 3:2 aspect ratio, the largest size available (1536x1024 or larger).
+- A pen-and-ink landscape drawn with a dip pen in sepia ink on aged cream parchment, in the manner of an old copperplate engraving, hand-drawn look, pale and low contrast.
+- ALL drawn content must sit in the top quarter of the image: a distant far river bank on the horizon, with gentle English hills, hedgerows, a small stone bridge, a few oak trees and one distant church spire, drawn with fine lines and light hatching.
+- The lower three quarters must be almost completely blank parchment, with at most the faintest hint of water ripples near the very bottom edge, because game cards will be placed there.
+- Absolutely no people, no text, no lettering, no seals, no border, no frame, no compass rose. No color, only sepia ink and bare parchment.
