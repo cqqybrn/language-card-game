@@ -58,6 +58,52 @@ export async function timeoutFixture(real=false):Promise<D1Audit>{
   return audit;
 }
 
+/** Signed zh/en short questions, explicit private picks, commit default and
+ * prior-native-UID selection. No synthetic quiz, forced grade or state injection. */
+export async function lockedSelectionFixture():Promise<D1Audit>{
+  let now=3000;
+  const host=await D1Host.create({seed:77,energy:20,hands:[["zh07"],["en08","en09","en10"]],
+    decks:[["zh01","zh01","zh03"],[]],rank:"D1",languages:["zh","en"]},()=>now);
+  const zh=host.forSide(0),en=host.forSide(1);
+  host.begin();
+  assert.equal(zh.view().answerPolicy,"answer-locks-play");
+  const enBefore=en.view(),zhBefore=zh.view().own;
+  zh.send({op:"prepare",uid:1,choice:{slot:2}});now+=400;
+  const z=respond(host,0,zh,true);
+  assert.equal(z.feedback?.settlement,"selection-pending");assert.equal(z.question,null);
+  assert.deepEqual(z.own,zhBefore);assert.deepEqual(en.view(),enBefore);
+  const p=z.selection!;assert.equal(p.count,1);assert.equal(p.options.length,2);
+  assert.throws(()=>zh.send({op:"cancel",token:p.token}),/selection-locked/);
+  assert.deepEqual(zh.view(),z);
+  const zPaid=zh.send({op:"select",token:p.token,ids:[p.options[1].id]});
+  assert.equal(zPaid.feedback?.settlement,"settled");assert.equal(zPaid.own.energy,17);
+  assert.deepEqual(en.view(),enBefore);
+  zh.send({op:"commit"});
+  const zhCommitted=zh.view();
+  en.send({op:"prepare",uid:5,choice:{slot:3}});now+=400;
+  const c=respond(host,1,en,true),pick=c.selection!;
+  assert.equal(c.feedback?.settlement,"selection-pending");assert.equal(pick.options.length,2);
+  const chaucer=en.send({op:"select",token:pick.token,ids:[pick.options[1].id]});
+  assert.equal(chaucer.feedback?.settlement,"settled");
+  en.send({op:"prepare",uid:6,choice:{slot:4}});now+=400;
+  const shakespeare=respond(host,1,en,true),defaultPick=shakespeare.selection!;
+  assert.equal(defaultPick.count,2);assert.equal(defaultPick.options.length,6);
+  assert.equal(shakespeare.own.asked,1);assert.deepEqual(zh.view(),zhCommitted);
+  const settled=en.send({op:"commit"});
+  assert.equal(settled.phase,"settled");assert.equal(settled.feedback?.settlement,"settled");
+  assert.equal(settled.own.asked,2);assert.equal(settled.own.right,2);
+  assert.deepEqual(settled.own.hand.filter(c=>c.cost===0).map(c=>c.id),
+    defaultPick.options.slice(0,2).map(o=>o.value.kind==="definition"?o.value.id:null));
+  host.begin();
+  en.send({op:"prepare",uid:7,choice:{historyUid:5}});now+=400;
+  const memoir=respond(host,1,en,true);
+  assert.equal(memoir.selection,null);assert.equal(memoir.feedback?.settlement,"settled");
+  en.send({op:"commit"});zh.send({op:"commit"});
+  assert.ok(en.view().own.hand.some(c=>c.id==="en08"&&c.uid!==5));
+  const audit=host.audit();assert.deepEqual(await replayD1(audit),audit);
+  return audit;
+}
+
 function digest(audit:D1Audit){return createHash("sha256").update(JSON.stringify(audit)).digest("hex");}
 async function main(){
   const mode=process.argv[2]??"--fixed";
@@ -77,7 +123,8 @@ async function main(){
   }
   if(!["--fixed","--real"].includes(mode))throw Error("usage: fixture-entry.ts [--fixed|--real]");
   for(const [fixture,audit] of [["seed77-ja-en",await seed77Fixture()],
-    ["zh-en-timeout",await timeoutFixture(mode==="--real")]] as const){
+    ["zh-en-timeout",await timeoutFixture(mode==="--real")],
+    ["zh-en-locked-selection",await lockedSelectionFixture()]] as const){
     console.log(JSON.stringify({fixture,mode,replay:"deepEqual",sha256:digest(audit),audit}));
   }
 }

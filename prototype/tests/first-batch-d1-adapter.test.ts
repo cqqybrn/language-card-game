@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import { test } from "node:test";
 import { loadRanked, verifySealedBank, verifySealedSupplement, supplementApprovals } from "../src/content/registry";
 import { D1Host, replayD1, SHORT_LIMIT_MS, type D1Config, type D1Audit } from "../src/first-batch/d1-adapter";
-import { seed77Fixture, timeoutFixture } from "../src/first-batch/fixture-entry";
+import { seed77Fixture, timeoutFixture, lockedSelectionFixture } from "../src/first-batch/fixture-entry";
 const issues=(a:D1Audit)=>a.events.flatMap(e=>e.kind==="player"&&e.issued?[e.issued]:[]);
 const phases=["roundStart","planning","1-placement","2-snapshot","3-ordinary","4-yomi-decide",
   "5-yomi-resolve","6-yomi-count","6.5-ultimate","7-combat","7-afterCombat","7-roundEnd","settled"];
 const issued=(h:D1Host)=>issues(h.audit()).at(-1)!;
 const noMutation=(h:D1Host,fn:()=>unknown,pattern:RegExp)=>{
-  const before=h.audit();assert.throws(fn,pattern);assert.deepEqual(h.audit(),before);
+  const before=h.audit(),views=[h.forSide(0).view(),h.forSide(1).view()];
+  assert.throws(fn,pattern);assert.deepEqual(h.audit(),before);
+  assert.deepEqual([h.forSide(0).view(),h.forSide(1).view()],views);
 };
 
 test("seed77 ja/en full round: actual signed prompts and shuffled answers, actual word class, seven steps and replay",async()=>{
@@ -26,7 +29,7 @@ test("seed77 ja/en full round: actual signed prompts and shuffled answers, actua
 test("three languages use only loadRanked signed short questions; approved prompt, exact choices, answer and class",async()=>{
   const a=await seed77Fixture(),b=await timeoutFixture();
   const supplements=(await Promise.all(supplementApprovals.map(x=>verifySealedSupplement(x.file)))).flat();
-  for(const x of [...issues(a),...issues(b)]){
+  for(const x of [...issues(a),...issues(b),...issues(await lockedSelectionFixture())]){
     const q=x.q,meta=q.meta!,lang=x.view.lang;
     const pool=await loadRanked(lang,"D1");assert.ok(pool.questionIds().includes(meta.id));
     const row=[...await verifySealedBank(lang),...supplements].find(r=>r.id===meta.id);
@@ -49,7 +52,7 @@ test("three languages use only loadRanked signed short questions; approved promp
 test("authenticated capabilities, no hidden side state, validation before issue, replay-resistant answer requests",async()=>{
   let now=1;
   const cfg:D1Config={seed:29,energy:3,rank:"D1",languages:["en","ja"],
-    hands:[["en25","nu02","en08"],["nu02","nu02"]]};
+    hands:[["en25","nu02","en14"],["nu02","nu02"]]};
   const h=await D1Host.create(cfg,()=>now),a=h.forSide(0),b=h.forSide(1);h.begin();
   const before=b.view();
   noMutation(h,()=>a.send({op:"prepare",uid:1,choice:{slot:7,target:1}}),/illegal-slot/);
@@ -152,6 +155,7 @@ test("unsupported ranks/languages fail closed",async()=>{
   await assert.rejects(D1Host.create({...cfg,rank:"D2"} as unknown as D1Config),/unsupported-d1-profile/);
   await assert.rejects(D1Host.create({...cfg,languages:["ko","en"]} as unknown as D1Config),/unsupported-d1-profile/);
   await assert.rejects(D1Host.create({...cfg,hands:[["ja01"],[]]}),/wrong-fixture-language/);
+  await assert.rejects(D1Host.create({...cfg,classes:["ja","en"]}),/wrong-fixture-language/);
 });
 
 test("real service 3s expiry settles paid miss and replays",{timeout:15000},async()=>{
@@ -199,4 +203,118 @@ test("entire Japanese signed short shoe consumes each qid once including supplem
   assert.equal(Math.random,random);
   assert.equal(a.view().question,null);
   assert.ok(issues(h.audit()).some(x=>x.seal.file.startsWith("D1-supplement-")));
+});
+
+test("full signed zh/en locked selection fixture: actual pick values, exact question classes and once-only payment",async()=>{
+  const a=await lockedSelectionFixture(),s=a.game.state,q=issues(a);
+  assert.deepEqual(q.map(x=>[x.side,x.q.meta!.id,x.q.cls]),[
+    [0,"zh_d1_s_a_093","a"],[1,"en_d1_s_a_065","a"],
+    [1,"en_d1_s_v_058","v"],[1,"en_d1_s_a_008","a"]]);
+  assert.deepEqual(s.trace.filter(x=>x.event==="phase").map(x=>x.phase),[...phases,...phases]);
+  assert.deepEqual(s.players.map(p=>[p.asked,p.right,p.streak]),[[1,1,1],[3,3,3]]);
+  for(const side of [0,1] as const)assert.deepEqual(s.players[side].words.map(w=>[w.resourceClass,w.sourceClass,w.questionId]),
+    q.filter(x=>x.side===side).map(x=>[x.q.cls,x.q.cls,x.q.meta!.id]));
+  assert.deepEqual(s.trace.filter(x=>x.event==="paid").map(x=>(x.data as {id:string}).id),["zh07","en08","en09","en10"]);
+  assert.deepEqual(s.trace.filter(x=>x.event==="selection").map(t=>(t.data as {values:unknown[]}).values),[
+    [{kind:"deck",uid:4,id:"zh03"}],[{kind:"definition",id:"en01"}],
+    [{kind:"definition",id:"en01"},{kind:"definition",id:"en02"}]]);
+  assert.ok(s.players[0].hand.some(c=>c.uid===4&&c.id==="zh03"));
+  assert.deepEqual(s.trace.filter(x=>x.event==="generated").map(t=>t.data),[
+    {s:1,uid:11,id:"en01",cost:1},{s:1,uid:12,id:"en01",cost:0},{s:1,uid:13,id:"en02",cost:0}]);
+  assert.deepEqual(s.trace.filter(x=>x.event==="hand-copy").map(t=>t.data),[{s:1,origin:5,uid:15,id:"en08"}]);
+  assert.equal(s.trace.filter(x=>x.event==="question").length,4);
+  assert.deepEqual(await replayD1(a),a);
+});
+
+test("locked real question: ownership, strict shapes, no reroll, no deadline extension or duplicate settlement",async()=>{
+  let now=100;
+  const h=await D1Host.create({seed:77,energy:20,rank:"D1",languages:["en","zh"],hands:[["en09","en08"],["zh07"]],
+    decks:[[],["zh01","zh01"]]},()=>now);
+  const a=h.forSide(0),b=h.forSide(1);assert.equal(a.view().answerPolicy,"answer-locks-play");h.begin();
+  const own=a.view().own,enemy=b.view();
+  const q=a.send({op:"prepare",uid:1,choice:{slot:2}}).question!,correct=issued(h).q.answer;
+  noMutation(h,()=>a.send({op:"select",token:"pick:1:0:1:1",ids:["pick:1:0:1:1:0","pick:1:0:1:1:1"]}),/invalid-selection-token/);
+  noMutation(h,()=>a.send({op:"commit"}),/question-pending/);
+  const answer=a.send({op:"answer",requestId:q.requestId,answer:correct});
+  assert.equal(answer.feedback?.correct,true);assert.equal(answer.feedback?.settlement,"selection-pending");
+  assert.deepEqual(answer.own,own);assert.deepEqual(b.view(),enemy);
+  const sel=answer.selection!,ids=sel.options.slice(0,2).map(o=>o.id);
+  assert.equal(sel.count,2);assert.equal(sel.options.length,6);
+  const send=(raw:unknown)=>a.send(raw);
+  const select={op:"select",token:sel.token,ids},cancel={op:"cancel",token:sel.token};
+  for(const raw of [
+    {...select,side:0},{...select,correct:true},{...select,ids:[]},{...select,ids:[ids[0],ids[0]]},
+    {...select,ids:[ids[0],sel.token+":99"]},{...select,ids:[ids[0],2]},
+    {...select,ids:Object.assign([...ids],{extra:true})},{...select,ids:Array(2)},
+    {...select,ids:{0:ids[0],1:ids[1],length:2}},{...select,token:1},{...select,token:"pick:1:0:1:9"},
+    {...cancel,ids},{...cancel,side:0},{...cancel,token:null},
+    {op:"answer",requestId:q.requestId,answer:correct},{op:"prepare",uid:1,choice:{slot:2}},
+    {op:"prepare",uid:2,choice:{slot:4}},
+  ])noMutation(h,()=>send(raw),/invalid|question-pending/);
+  noMutation(h,()=>b.send(select),/invalid-selection-token/);
+  noMutation(h,()=>b.send(cancel),/invalid-selection-token/);
+  noMutation(h,()=>send(cancel),/selection-locked/);
+  const saved=a.view().selection!;sel.options[0].id="modified";assert.deepEqual(a.view().selection,saved);
+  // The 3s clock is for answers only. No extra candidate deadline is invented.
+  now=q.deadline+1;assert.equal(h.expireDue(),0);
+  noMutation(h,()=>send({op:"answer",requestId:q.requestId,answer:correct}),/invalid-answer-request/);
+  const paid=send(select);
+  assert.equal(paid.selection,null);assert.equal(paid.feedback?.settlement,"settled");
+  assert.equal(paid.own.asked,1);assert.equal(paid.own.right,1);assert.equal(paid.own.streak,1);
+  assert.equal(paid.own.energy,15);assert.equal(paid.own.hand.length,1);assert.equal(paid.own.plans.length,1);
+  assert.deepEqual(paid.own.words.map(w=>[w.resourceClass,w.sourceClass,w.questionId]),[[q.cls,q.cls,issued(h).q.meta!.id]]);
+  assert.deepEqual(b.view(),enemy);
+  noMutation(h,()=>send(select),/invalid-selection-token/);noMutation(h,()=>send(cancel),/invalid-selection-token/);
+  a.send({op:"commit"});b.send({op:"commit"});h.begin();
+  noMutation(h,()=>send(select),/invalid-selection-token/);
+  assert.equal(issues(h.audit()).length,1);assert.deepEqual(await replayD1(h.audit()),h.audit());
+});
+
+test("signed candidate cards wrong and expiry settle immediately, zero/one candidates auto-finish",async()=>{
+  for(const mode of ["wrong","expiry","zero","one"] as const){
+    let now=100;
+    const deck=mode==="zero"?[]:mode==="one"?["zh01" as const]:["zh01" as const,"zh01" as const];
+    const h=await D1Host.create({seed:77,energy:20,rank:"D1",languages:["zh","en"],hands:[["zh07"],[]],decks:[deck,[]]},()=>now);
+    const a=h.forSide(0),b=h.forSide(1);h.begin();const enemy=b.view();
+    const q=a.send({op:"prepare",uid:1,choice:{slot:2}}).question!,correct=issued(h).q.answer;
+    if(mode==="expiry"){
+      now=q.deadline;noMutation(h,()=>a.send({op:"answer",requestId:q.requestId,answer:correct}),/expired-request/);
+      assert.equal(h.expireDue(),1);assert.equal(h.expireDue(),0);
+    }else a.send({op:"answer",requestId:q.requestId,answer:mode==="wrong"?(correct+1)%q.options.length:correct});
+    const v=a.view(),right=mode==="zero"||mode==="one";
+    assert.equal(v.question,null);assert.equal(v.selection,null);assert.equal(v.feedback?.correct,right);
+    assert.equal(v.feedback?.settlement,"settled");assert.equal(v.own.energy,17);assert.equal(v.own.asked,1);
+    assert.equal(v.own.words.length,right?1:0);assert.deepEqual(b.view(),enemy);
+    noMutation(h,()=>a.send({op:"answer",requestId:q.requestId,answer:correct}),/invalid-answer-request/);
+    a.send({op:"commit"});b.send({op:"commit"});
+    assert.equal(a.view().own.hand.length,mode==="zero"?0:1);
+    if(right){assert.equal(h.audit().game.state.rng,77);assert.equal(a.view().own.board[1]?.keywords.includes("shield"),mode==="zero");}
+    assert.equal(issues(h.audit()).length,1);assert.deepEqual(await replayD1(h.audit()),h.audit());
+  }
+});
+
+// Compatibility is semantic, not a claim that v2 audit bytes equal v1.
+// Remove only the known additions at their precise paths; hash the whole rest.
+test("ordinary seed77 frozen audit semantics survive the exact known schema additions",async()=>{
+  for(const [audit,expected,professions,baseTarget] of [
+    [await seed77Fixture(),"a76919ed29b41d591909ae0961debb90097dd0faa56c73879345e58d293a275f",["ja",undefined],false],
+    [await timeoutFixture(),"dc1be159d446b1e61e6fa57f3ec9e890f41aae0653bb9115abefea21478090c6",["zh","en"],true]
+  ] as const){
+    const projected=JSON.parse(JSON.stringify(audit));
+    for(const e of projected.events){
+      if(e.feedback){assert.equal(e.feedback.settlement,"settled");delete e.feedback.settlement;}
+      if(e.kind==="expiry")for(const r of e.settled){assert.equal(r.feedback.settlement,"settled");delete r.feedback.settlement;}
+    }
+    const settled=projected.game.state.trace.filter((t:{event:string})=>t.event==="settled");
+    assert.equal(settled.length,1);
+    for(const players of [projected.game.state.players,settled[0].data.players]){
+      for(const side of [0,1]){
+        assert.equal(players[side].profession,professions[side]);delete players[side].profession;
+      }
+      if(baseTarget)for(const k of ["plans","history","allHistory"]){
+        assert.equal(players[1][k][0].baseTargetSlot,1);delete players[1][k][0].baseTargetSlot;
+      }
+    }
+    assert.equal(createHash("sha256").update(JSON.stringify(projected)).digest("hex"),expected);
+  }
 });

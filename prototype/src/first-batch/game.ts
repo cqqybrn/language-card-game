@@ -106,8 +106,14 @@ export class FirstBatchGame {
         const values=selectionValues(q.selection,cmd.ids);
         this.#finish(s,q,true,values);log(this.#g,"selection",{side:s,token:cmd.token,values});break;}
       case "cancel":{const s=cmd.side,q=this.#pending[s];if(!q?.selection||q.selection.token!==cmd.token)throw Error("invalid-selection-token");
-        this.#pending[s]=null;log(this.#g,"selection-cancelled",{side:s,token:cmd.token});break;}
-      case "commit":this.#check(cmd.side);this.#g.players[cmd.side].committed=true;log(this.#g,"commit",{side:cmd.side});if(this.#g.players.every(p=>p.committed))resolve(this.#g);break;
+        throw Error("selection-locked");}
+      case "commit":{const s=cmd.side,q=this.#pending[s];
+        if(q?.selection){
+          // An answered play is locked. Commit accepts the frozen displayed default.
+          const values=q.selection.options.slice(0,q.selection.count).map(o=>o.value);
+          this.#finish(s,q,true,values);log(this.#g,"selection",{side:s,token:q.selection.token,values});
+        }
+        this.#check(s);this.#g.players[s].committed=true;log(this.#g,"commit",{side:cmd.side});if(this.#g.players.every(p=>p.committed))resolve(this.#g);break;}
       default:throw Error("operation-unbound");
     }
     this.#commands.push(structuredClone(cmd));return result;

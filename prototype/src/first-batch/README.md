@@ -135,14 +135,21 @@ assertions are unchanged.
   based, without replacement; when there are 0/1 options or all options must
   be taken there is no unnecessary RNG draw or follow-up command.
 - `{op:"select",side,token,ids:string[]}` independently confirms exactly
-  count distinct IDs. Same-side action/commit is blocked while pending.
-  Wrong token, wrong side, duplicates, already consumed requests and
-  pre-answer selection reject without payment, grading or reward.
-  `{op:"cancel",side,token}` cancels an already graded selection (not an
-  outstanding question): no payment, plan, streak or word; re-preparing the
-  same unchanged pool does not reroll its values. Token serial is per side,
-  not exposed via enemy views. The next valid select or automatic result
-  finalizes the original paid play and quiz reward exactly once.
+  count distinct IDs. The answer locks the play; same-side prepare/attach/
+  exchange and repeat answer are blocked while pending. Wrong token, wrong
+  side, duplicates, already consumed requests and pre-answer selection reject
+  without payment, grading or reward. Legacy `{op:"cancel",side,token}` with a
+  valid token rejects with `selection-locked`, retaining the identical
+  frozen selection: no payment, plan, streak, word or re-issued question.
+  The player may still select. Explicit commit with a locked selection
+  takes exactly count values in the displayed frozen order (these providers
+  have no other printed default), finishes once, then commits; a still
+  unanswered question blocks commit. Token serial is per side, not exposed
+  via enemy views. The opposite side may commit first. The original paid
+  play, learning reward and native origin are finalized exactly once.
+  No new selection timer is created; a future existing planning deadline
+  must use the same default path. True exit abandons the match.
+  Rule clarification: 38bb805 section 2.1 and construction boundary section 3.
 - At reveal the paid `Play.selection` is normalized typed values, never
   client-created payloads. Use `resolveSelection(g,currentLegal,count,preferred)`:
   if preferred values have become invalid, choose the wrong-answer legal pool;
@@ -150,13 +157,14 @@ assertions are unchanged.
   select, cancel or unilateral action is permitted while resolving. For
   ordinary preselected scalar options use `select`, `directionalSlot`,
   `wordTargets` and the correct card's legal pool.
-- D1 host's legacy `prepare/answer/commit` return contract remains unchanged.
-  Its future candidate-enabled player surface must forward `select/cancel`
-  with authenticated side and expose the core selection only on that side.
-  D1 transport and fixtures are owned by its independent slice, not edited here.
-  The old authenticated-reject test in 26c9245 names en08 as unbound: after
-  this binding merge its fixture must use another still-unbound English ID
-  (e.g. en14), without weakening its rejection assertions.
+- D1 host forwards `select/cancel` using authenticated side only, checks
+  token/option ownership and field shape, and exposes core selection only for
+  the owner. Its view includes the pre-play hint
+  `answerPolicy:"answer-locks-play"`; grading feedback is private and marks
+  `settlement:"selection-pending"` until select or default commit actually
+  finishes (then `settled`). Unanswered paid questions still block commit.
+  The older authenticated-reject test now uses still-unbound en14 rather
+  than newly bound en08; no rejection assertion is weakened.
 
 ### Native origin / constrained extra contract
 
@@ -227,7 +235,7 @@ aura already in round.ts. Do not change the old engine, question banks,
 D1 adapter, static blueprint or ultimate implementation in the four slices.
 
 Tests: `tests/first-batch-shared.test.ts` covers paid correct/wrong, private
-candidate and token rejection, cancellation, zero/one and stale instance
+candidate and token rejection, locked cancel/default commit, zero/one and stale instance
 fallback, opponent hidden-action independence, multi-selection, affix cap
 and 0-cost attach, real history/UID copy, pending/arrived, nu04 base slot,
 nu16 pre-reveal public eligibility/shared origin, en23 Re entity-only and

@@ -24,7 +24,7 @@ function fixture(hands:Config["hands"],decks:Config["decks"]=[[],[]],seed=77){
   const reject=(f:()=>unknown,re:RegExp)=>{const audit=g.audit();assert.throws(f,re);assert.deepEqual(g.audit(),audit);};
   return {g,send,view,state,begin,end,find,play,select,attach,replay,reject};
 }
-test("paid answer creates private immutable instance candidates; token is one-shot, cancellation pays and awards nothing",()=>{
+test("paid answer creates private immutable instance candidates; token is one-shot, legacy cancel retains locked selection",()=>{
   const x=fixture([["zh07"],["en08"]],[["zh01","zh01","zh03"],[]]);x.begin();
   const uid=x.find(0,"zh07"),q=x.send({op:"prepare",side:0,uid,choice:{slot:2}})!;
   assert.equal(x.view(0).selection,null);assert.equal(x.view(1).selection,null);
@@ -36,17 +36,16 @@ test("paid answer creates private immutable instance candidates; token is one-sh
   x.reject(()=>x.send({op:"answer",side:0,id:q.id,answer:0}),/invalid-answer/);
   x.reject(()=>x.send({op:"select",side:1,token:a.token,ids:[a.options[0].id]}),/invalid-selection-token/);
   x.reject(()=>x.send({op:"select",side:0,token:a.token,ids:["bad"]}),/invalid-selection/);
-  x.reject(()=>x.send({op:"commit",side:0}),/question-pending/);
-  x.send({op:"cancel",side:0,token:a.token});assert.equal(x.view(0).own.asked,0);
+  x.reject(()=>x.send({op:"cancel",side:0,token:a.token}),/selection-locked/);
+  assert.deepEqual(x.view(0).selection,a);assert.equal(x.view(0).own.asked,0);
   assert.equal(x.view(0).own.energy,60);assert.equal(x.view(0).own.words.length,0);
   const enemyBefore=x.view(1);
-  x.play(0,"zh07",{slot:2},true);const b=x.view(0).selection!;
-  assert.notEqual(a.token,b.token);assert.deepEqual(a.options.map(o=>o.value),b.options.map(o=>o.value));
-  x.reject(()=>x.send({op:"select",side:0,token:a.token,ids:[a.options[0].id]}),/invalid-selection-token/);
-  const pick=b.options[1];x.select(0,[pick.id]);
+  x.reject(()=>x.send({op:"prepare",side:0,uid,choice:{slot:2}}),/question-pending/);
+  x.reject(()=>x.send({op:"select",side:0,token:a.token+":stale",ids:[a.options[0].id]}),/invalid-selection-token/);
+  const pick=a.options[1];x.select(0,[pick.id]);
   assert.deepEqual(x.view(1),enemyBefore);
   assert.equal(x.view(0).own.energy,57);assert.equal(x.view(0).own.words.length,1);
-  x.reject(()=>x.send({op:"select",side:0,token:b.token,ids:[pick.id]}),/invalid-selection-token/);
+  x.reject(()=>x.send({op:"select",side:0,token:a.token,ids:[pick.id]}),/invalid-selection-token/);
   assert.equal(x.view(0).own.hand.length,0);x.end();
   assert.equal(pick.value.kind,"deck");if(pick.value.kind==="deck"){const uid=pick.value.uid;assert.ok(x.view(0).own.hand.some(c=>c.uid===uid));}
   assert.equal(x.state().players[0].deck.length,2);x.replay();
@@ -162,4 +161,17 @@ test("Memoir stale preselected origin falls back to another available native his
   const a=x.play(0,"en22",{slot:1});const b=x.play(0,"nu06",{slot:2});x.end();
   x.begin();x.play(0,"en10",{historyUid:a},true);x.play(0,"en10",{historyUid:a},true);x.end();
   assert.deepEqual(x.state().budget[0],[a,b]);assert.deepEqual(x.view(0).own.hand.map(c=>c.id),["en22","nu06"]);x.replay();
+});
+
+test("locked selection defaults to displayed order on commit, exactly once after the opponent commits",()=>{
+  const x=fixture([["en09"],[]]);x.begin();x.play(0,"en09",{slot:2},true);
+  const q=x.view(0).selection!;assert.equal(q.count,2);
+  x.send({op:"commit",side:1});assert.deepEqual(x.view(0).selection,q);
+  assert.equal(x.view(0).own.energy,60);assert.equal(x.view(0).own.asked,0);
+  x.send({op:"commit",side:0});
+  assert.equal(x.state().phase,"settled");assert.equal(x.view(0).own.asked,1);
+  assert.equal(x.view(0).own.words.length,1);assert.equal(x.view(0).own.streak,1);
+  assert.deepEqual(x.view(0).own.hand.map(c=>c.id),q.options.slice(0,2).map(o=>o.value.kind==="definition"?o.value.id:null));
+  assert.equal(x.state().trace.filter(t=>t.event==="selection").length,1);
+  x.reject(()=>x.send({op:"commit",side:0}),/not-planning/);x.replay();
 });
