@@ -1,6 +1,6 @@
 import { DEF, ULT } from './cards';
 import { CFG, pick, rnd, type Agent, type Game } from './engine';
-import { canAttach, canPlay, finishAttach, finishPlay, ultTargets } from './plan-actions';
+import { canAttach, canPlay, finishAttach, selectAndFinishPlay, ultTargets } from './plan-actions';
 import { settleShort } from './question-session';
 import type { Quiz } from './quiz';
 import type { CardInst, Option, QuizResult, RoundPlan, Side } from './types';
@@ -85,7 +85,7 @@ export class AiAgent implements Agent {
         }
       }
       if (!canPlay(g, s, plan, c, slot, target)) continue;
-      finishPlay(g, s, plan, c, slot, target, answer(c));
+      await selectAndFinishPlay(g, s, plan, c, slot, target, answer(c));
     }
 
     if (p.ultReady) {

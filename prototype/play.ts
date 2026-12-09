@@ -1,3 +1,4 @@
+import { seedRandom } from './src/sim-rng';
 /**
  * JSONL: respond to requestId with one exact options action (zero-based slots/indexes;
  * -1 means no target). For subsetOf/permutationOf descriptors supply an array instead.
@@ -11,6 +12,8 @@
  * {"requestId":7,"op":"inspect"} repeats the current request without consuming it.
  * {"op":"quit"} or EOF aborts. The terminal message is end (winner/round), aborted,
  * or error/game_failed (nonzero exit). Errors on illegal input retain the current request.
+ * view.phase labels setup/roundStart/plan/reveal/postReveal/finished; end.requestCounts
+ * counts unique request IDs (including afterPlan = reveal + postReveal).
  * Fixed clock is for local testing,
  * not competitive timing; --clock real enforces the existing question limits.
  */
@@ -43,17 +46,6 @@ function args() {
   return { side: Number(side) as Side, lang: lang as Lang, clock, seed, acc, ult } as const;
 }
 
-function seedRandom(seed: number) {
-  // Mulberry32. Local CLI only: all existing Game/Quiz/FX randomness already goes through Math.random.
-  let state = seed;
-  return () => {
-    let x = state = (state + 0x6d2b79f5) >>> 0;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const emit = (packet: unknown) => process.stdout.write(JSON.stringify(packet) + '\n');
 async function play() {
   let cfg: ReturnType<typeof args>;
@@ -66,7 +58,24 @@ async function play() {
   const enemy = (1 - cfg.side) as Side;
   const languages: [Lang, Lang] = cfg.side === 0 ? [cfg.lang, cfg.lang === 'zh' ? 'en' : 'zh'] : [cfg.lang === 'zh' ? 'en' : 'zh', cfg.lang];
   const banks = languages.map((lang) => new Quiz(lang));
-  const io = new JsonlSession(emit);
+  const emptyCounts=()=>({total:0,quiz:0,synth:0,choice:0,plan:0,mulligan:0,other:0});
+  const requestCounts={all:emptyCounts(),afterPlan:emptyCounts(),reveal:emptyCounts(),postReveal:emptyCounts()};
+  let latestRequestId=0;
+  const send=(packet:unknown)=>{
+    // Requests are monotonically numbered; inspect re-emits the same ID and must not double count.
+    const r=packet as {requestId?:number;kind?:string;view?:{phase?:string}};
+    if(typeof r?.requestId==='number' && r.requestId>latestRequestId && r.view) {
+      latestRequestId=r.requestId;
+      const kind=r.kind==='choose'?'choice':r.kind==='quiz'||r.kind==='synth'||r.kind==='plan'||r.kind==='mulligan'?r.kind:'other';
+      const count=(group:ReturnType<typeof emptyCounts>)=>{group.total++;group[kind]++;};
+      count(requestCounts.all);
+      if(r.view.phase==='reveal'||r.view.phase==='postReveal') {
+        count(requestCounts.afterPlan);count(requestCounts[r.view.phase]);
+      }
+    }
+    emit(packet);
+  };
+  const io = new JsonlSession(send);
   const human = new TextAgent(io, banks[cfg.side], cfg.clock);
   const ai = new AiAgent(cfg.acc, banks[enemy]);
   const g = new Game({
@@ -81,9 +90,9 @@ async function play() {
   process.stdin.on('error', () => io.close('input_error'));
   try {
     await runGame(g);
-    emit({ kind: 'end', winner: g.winner, round: g.round, side: cfg.side, view: stateView(g, cfg.side) });
+    emit({ kind: 'end', requestCounts, winner: g.winner, round: g.round, side: cfg.side, view: stateView(g, cfg.side) });
   } catch (err) {
-    if (err instanceof PlayAborted) emit({ kind: 'aborted', reason: err.message, round: g.round });
+    if (err instanceof PlayAborted) emit({ kind: 'aborted', requestCounts, reason: err.message, round: g.round });
     else {
       emit({ kind: 'error', code: 'game_failed' });
       process.exitCode = 1;

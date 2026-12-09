@@ -36,15 +36,15 @@ export function visibleSpots(g: Game, s: Side, opponentPlan?: RoundPlan): number
 export function stateView(g: Game, s: Side, plan?: RoundPlan, frozenEnemy?: PublicPlayer, opponentPlan?: RoundPlan) {
   const p = g.p[s];
   return {
-    round: g.round, first: g.round ? g.first : null, event: g.eventName || null,
+    phase: g.phase, round: g.round, first: g.round ? g.first : null, event: g.eventName || null,
     me: {
       ...publicPlayer(g, s), hand: p.hand.map((c) => card(g, s, c)),
       words: p.words.map((w) => ({ ...w })), wordCap: g.wordCap(s),
       rerolls: p.rerolls, free: p.free, forgive: p.forgive, see: p.see,
       deckCount: p.deck.length, lastPlays: p.lastPlays.map((r) => ({ ...r })),
-      futures: p.futures.map((f) => ({ round: f.round, card: card(g, s, f.card), slot: f.slot, target: f.target, correct: f.correct })),
+      futures: p.futures.map((f) => ({ round: f.round, card: card(g, s, f.card), slot: f.slot, target: f.target, correct: f.correct, choice: f.choice })),
       reserved: p.slots.map((_, i) => i).filter((i) => g.reserved(s, i)),
-      plan: plan ? { plays: plan.plays.map((pl) => ({ card: card(g, s, pl.card), slot: pl.slot, target: pl.target, correct: pl.correct })),
+      plan: plan ? { plays: plan.plays.map((pl) => ({ card: card(g, s, pl.card), slot: pl.slot, target: pl.target, correct: pl.correct, choice: pl.choice })),
         ult: plan.ult ? { ...plan.ult } : null } : null,
     },
     opponent: frozenEnemy ?? publicPlayer(g, (1 - s) as Side),

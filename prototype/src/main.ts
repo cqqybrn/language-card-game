@@ -4,7 +4,7 @@ import { BLESS, CLS_NAME, DEF, KW_DESC, KW_NAME, RARITY_NAME, STARTER, ULT, UP, 
 import { CFG, Game, pick, type Agent } from './engine';
 import { Quiz, type LongQ, type MidQ, type Question, type ShortQ } from './quiz';
 import { runGame } from './run';
-import { canAttach, canPlay, finishAttach, finishPlay, ultTargets } from './plan-actions';
+import { canAttach, canPlay, finishAttach, selectAndFinishPlay, ultTargets } from './plan-actions';
 import { checkAnswer, settleShort } from './question-session';
 import type { CardInst, Lang, Minion, Option, QuizResult, RoundPlan, Side, WordClass } from './types';
 
@@ -48,6 +48,7 @@ const S = {
   debugQ: null as Question | null,
   timeLeft: 0,
   timerId: 0,
+  planDeadline: 0,
   speed: 700,
 };
 
@@ -131,8 +132,18 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
   });
 }
 
-function chooseModal(title: string, opts: Option[]): Promise<number> {
+function chooseModal(title: string, opts: Option[], deadline?: number): Promise<number> {
   return new Promise((resolve) => {
+    if (deadline !== undefined && deadline <= performance.now()) { resolve(0); return; }
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (i: number) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      closeModal();
+      resolve(i);
+    };
     const html = opts.map((o, i) => `
       <button class="choice ${o.rarity ? 'r-' + o.rarity : ''} ${o.tag ?? ''}" data-i="${i}">
         <span class="ch-name">${esc(o.label)}${o.rarity ? `<em>${RARITY_NAME[o.rarity]}</em>` : ''}</span>
@@ -140,9 +151,9 @@ function chooseModal(title: string, opts: Option[]): Promise<number> {
       </button>`).join('');
     openModal(`<div class="q-title">${esc(title)}</div><div class="choices">${html}</div>`, 'pick');
     modal.querySelectorAll<HTMLElement>('[data-i]').forEach((b) => (b.onclick = () => {
-      closeModal();
-      resolve(Number(b.dataset.i));
+      finish(Number(b.dataset.i));
     }));
+    if (deadline !== undefined) timer = setTimeout(() => finish(0), Math.max(0, deadline - performance.now()));
   });
 }
 
@@ -240,7 +251,7 @@ const human: Agent = {
       render();
     });
   },
-  choose: (_g, _s, _kind, title, opts) => chooseModal(title, opts),
+  choose: (_g, _s, _kind, title, opts) => chooseModal(title, opts, S.phase === 'plan' && S.busy && S.cfg.timer ? S.planDeadline : undefined),
   async quiz(_g, _s, tier, title) {
     const r = await runQuiz(tier, title);
     return { correct: r.correct, remain: r.remain };
@@ -252,6 +263,7 @@ const human: Agent = {
 function startTimer() {
   clearInterval(S.timerId);
   S.timeLeft = S.cfg.timer;
+  S.planDeadline = performance.now() + S.cfg.timer * 1000;
   if (!S.cfg.timer) return;
   S.timerId = window.setInterval(() => {
     S.timeLeft--;
@@ -291,7 +303,7 @@ async function commit(c: CardInst, slot: number, target: number) {
     correct = settleShort(g, 0, r.q as ShortQ, r);
   }
   if (wager) S.wager = false;
-  const played = finishPlay(g, 0, S.plan, c, slot, target, correct, wager);
+  const played = await selectAndFinishPlay(g, 0, S.plan, c, slot, target, correct, wager);
   S.toast = !played ? '加注失败' : d.wc ? (correct ? `答对了，${d.name}会带着加成登场` : `答错了，${d.name}只有基础效果`) : `${d.name}已就位`;
   S.busy = false;
   afterPlay();

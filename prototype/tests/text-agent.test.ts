@@ -134,6 +134,15 @@ async function wholeGame(lang: Lang, side: Side, illegal = false, seed = 42) {
     const [code] = await c.done;
     assert.equal(code, 0, c.stderr());
     assert.ok(end && [-1, 0, 1].includes(end.winner) && end.round >= 1);
+    const requests=transcript.filter(r=>r.requestId!==undefined);
+    const summarize=(rs:any[])=>({total:rs.length,quiz:rs.filter(r=>r.kind==='quiz').length,
+      synth:rs.filter(r=>r.kind==='synth').length,choice:rs.filter(r=>r.kind==='choose').length,
+      plan:rs.filter(r=>r.kind==='plan').length,mulligan:rs.filter(r=>r.kind==='mulligan').length,other:0});
+    assert.deepEqual(end.requestCounts.all,summarize(requests));
+    assert.deepEqual(end.requestCounts.afterPlan,summarize(requests.filter(r=>['reveal','postReveal'].includes(r.view.phase))));
+    assert.deepEqual(end.requestCounts.reveal,summarize(requests.filter(r=>r.view.phase==='reveal')));
+    assert.deepEqual(end.requestCounts.postReveal,summarize(requests.filter(r=>r.view.phase==='postReveal')));
+    assert.ok(requests.filter(r=>r.kind==='choose' && r.title.endsWith('?????')).every(r=>r.view.phase==='plan'));
     assert.ok(transcript.some((r) => r.kind === 'plan'));
     assert.ok(transcript.some((r) => r.kind === 'quiz' && r.question.tier === 'short'));
     if (illegal) assert.equal(errors, 3);
@@ -361,13 +370,31 @@ test('fixture: full plan action path, affix, wager failure/success, targets, ult
   assert.equal(p.ultReady, true);
   assert.equal(p.upgrades.length, 2);
   p.words = [{ cls: 'n', word: 'book', gloss: '书' }];
-  const fx = g.fx(0, 'xuanzang', { slot: 1, target: -1, correct: true });
-  assert.equal(last().choiceKind, 'word');
-  await reply({ op: 'choose', index: 0 });
-  assert.equal(last().choiceKind, 'class');
-  await reply({ op: 'choose', index: 1 });
-  await fx;
-  assert.deepEqual(p.words.map((w) => w.cls), ['v', 'v']);
+  p.energy = 10;
+  const x = g.inst('xuanzang'); p.hand = [x];
+  const next = text.plan(g, 0);
+  await reply({op:'play',uid:x.uid,slot:0,target:-1});
+  await reply({op:'answer',index:1});
+  assert.equal(last().choiceKind,'word');
+  const wordRequest = last();
+  await reply({op:'choose',index:999});
+  assert.equal(last().code,'illegal_action');
+  assert.equal(p.energy,10);
+  await reply({op:'choose',index:0},wordRequest.requestId);
+  assert.equal(last().choiceKind,'class');
+  const classRequest=last();
+  await reply({op:'choose',index:0},wordRequest.requestId);
+  assert.equal(last().code,'stale_request');
+  await reply({op:'choose',index:1},classRequest.requestId);
+  assert.equal(p.energy,7);
+  await reply({op:'endPlan'});
+  const xp=await next;
+  assert.equal(xp.plays[0].choice?.wordClass,'v');
+  // No post-reveal choice request; selected word transformed and copied.
+  const forbid=async()=>{throw Error('post-reveal choose');};
+  g.agents[0].choose=g.agents[1].choose=forbid;
+  await g.resolveRound([xp,{plays:[],ult:null}]);
+  assert.deepEqual(p.words.map(w=>w.cls),['v','n','v']);
 });
 
 test('mulligan ownership, duplicates, and direct shared action legality', async () => {

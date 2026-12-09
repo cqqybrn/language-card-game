@@ -1,3 +1,4 @@
+import type { ChoicePlan } from './choice-plan';
 export type Side = 0 | 1;
 export type Lang = 'zh' | 'en';
 export type WordClass = 'n' | 'v' | 'a';
@@ -75,6 +76,7 @@ export interface Plan {
   slot: number;
   target: number;
   correct: boolean;
+  choice?: ChoicePlan;
   done?: boolean;
 }
 
@@ -84,6 +86,7 @@ export interface RoundPlan {
 }
 
 export interface PlayRec {
+  choice?: ChoicePlan;
   id: string;
   slot: number;
   target: number;
@@ -91,6 +94,7 @@ export interface PlayRec {
 }
 
 export interface Future {
+  choice?: ChoicePlan;
   round: number;
   card: CardInst;
   slot: number;

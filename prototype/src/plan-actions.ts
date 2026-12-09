@@ -1,3 +1,4 @@
+import { preselect, type ChoicePlan } from './choice-plan';
 import { DEF, ULT } from './cards';
 import type { Game } from './engine';
 import type { CardInst, RoundPlan, Side } from './types';
@@ -33,7 +34,7 @@ export function ultTargets(g: Game, s: Side, plan: RoundPlan): number[] {
 }
 
 /** Called only after legality has been checked and (if required) answerShort has settled. */
-export function finishPlay(g: Game, s: Side, plan: RoundPlan, c: CardInst, slot: number, target: number, correct: boolean, wager = false): boolean {
+export function finishPlay(g: Game, s: Side, plan: RoundPlan, c: CardInst, slot: number, target: number, correct: boolean, wager = false, choice?: ChoicePlan): boolean {
   if (!canPlay(g, s, plan, c, slot, target, wager)) throw new Error('Illegal play');
   const p = g.p[s];
   if (wager) {
@@ -49,7 +50,7 @@ export function finishPlay(g: Game, s: Side, plan: RoundPlan, c: CardInst, slot:
     }
   }
   g.pay(s, c);
-  plan.plays.push({ card: c, slot, target, correct });
+  plan.plays.push({ card: c, slot, target, correct, choice });
   return true;
 }
 
@@ -79,4 +80,11 @@ export function planActions(g: Game, s: Side, plan: RoundPlan): PlanAction[] {
   if (plan.ult) actions.push({ op: 'cancelUlt' });
   actions.push({ op: 'endPlan' });
   return actions;
+}
+
+/** All interactive agents share the same preselection operation before payment. */
+export async function selectAndFinishPlay(g: Game, s: Side, plan: RoundPlan, c: CardInst, slot: number, target: number, correct: boolean, wager = false) {
+  if (!canPlay(g,s,plan,c,slot,target,wager)) throw new Error('Illegal play');
+  const choice = wager && !correct ? undefined : await preselect(g,s,plan,c,slot,target,correct);
+  return finishPlay(g,s,plan,c,slot,target,correct,wager,choice);
 }

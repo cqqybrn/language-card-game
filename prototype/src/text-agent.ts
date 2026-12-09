@@ -1,6 +1,6 @@
 import { DEF } from './cards';
 import type { Agent, Game } from './engine';
-import { finishAttach, finishPlay, planActions, type PlanAction } from './plan-actions';
+import { finishAttach, selectAndFinishPlay, planActions, type PlanAction } from './plan-actions';
 import { QuestionSession, questionView, settleShort, validOrder } from './question-session';
 import type { Quiz, ShortQ } from './quiz';
 import { publicPlayer, stateView, type PublicPlayer } from './state-view';
@@ -115,7 +115,7 @@ export class TextAgent implements Agent {
           const r = await this.askQuestion(g, s, q, `${d.name} · 答对：${d.bonus ?? ''}`);
           correct = settleShort(g, s, q, r);
         }
-        if (a.op === 'play') finishPlay(g, s, plan, c, a.slot, a.target, correct, a.wager);
+        if (a.op === 'play') await selectAndFinishPlay(g, s, plan, c, a.slot, a.target, correct, a.wager);
         else finishAttach(g, s, c, g.p[s].hand.find((c) => c.uid === a.targetUid)!, correct);
       }
     } finally {
