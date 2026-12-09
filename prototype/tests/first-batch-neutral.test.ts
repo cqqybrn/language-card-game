@@ -116,6 +116,73 @@ test("nu03 snapshot occupied: stealth at resolution gives noTarget, not hero fal
   }
 });
 
+test("nu03 sixth lane: missing opposing lane is noTarget, legal empty opposing lane is hero1, both sides and answer outcomes",()=>{
+  for(const attacker of [0,1] as const)for(const right of [false,true])for(const enemySix of [false,true]){
+    const defender:Side=attacker===0?1:0;
+    const hands:Config["hands"]=[[],[]];
+    hands[attacker]=["zh26","nu03"];
+    hands[defender]=enemySix?["zh26"]:[];
+    const x=fixture(hands);x.begin();
+    x.play(attacker,"zh26",{slot:1});
+    if(enemySix)x.play(defender,"zh26",{slot:2});
+    x.end();x.begin();
+    const uid=x.play(attacker,"nu03",{slot:6},right);x.end();
+    assert.equal(x.state().snapshotSix?.[attacker],true);
+    assert.equal(x.state().snapshotSix?.[defender],enemySix);
+    assert.equal(x.state().snapshot?.[attacker][5]?.uid,uid);
+    assert.equal(x.state().snapshot?.[defender][5],null);
+    const hero=x.events("hero-damage","3-ordinary",2);
+    assert.deepEqual(hero.map(t=>{const {s,n}=t.data as {s:number;n:number};return [s,n];}),right&&enemySix?[[defender,1]]:[]);
+    assert.equal(x.events("unit-damage","3-ordinary",2).length,0);
+    const misses=x.events("no-target","3-ordinary",2).filter(t=>(t.data as {id:string}).id==="nu03");
+    assert.deepEqual(misses.map(t=>t.data),right&&!enemySix?[{s:attacker,id:"nu03"}]:[]);
+    assert.equal(x.view(attacker).own.asked,1);assert.equal(x.state().rng,77);x.replay();
+  }
+});
+
+test("nu03 sixth lane: snapshot empty but opposing Lu Ban dies before ordinary entry, no legal lane remains",()=>{
+  for(const attacker of [0,1] as const)for(const right of [false,true]){
+    const defender:Side=attacker===0?1:0;
+    const hands:Config["hands"]=[[],[]];
+    hands[attacker]=["zh26","nu06","nu11","nu03"];hands[defender]=["zh26"];
+    const x=fixture(hands);x.begin();x.play(attacker,"zh26",{slot:1});
+    x.play(attacker,"nu06",{slot:2});const lu=x.play(defender,"zh26",{slot:2});
+    x.end();assert.equal(x.unit(defender,2)?.hp,2);
+    x.begin();x.play(attacker,"nu11",{slot:4});x.play(attacker,"nu03",{slot:6},right);x.end();
+    assert.equal(x.state().snapshotSix?.[defender],true);
+    assert.equal(x.state().snapshot?.[defender][5],null);
+    assert.ok(x.events("death","3-ordinary",2).some(t=>(t.data as {uid:number}).uid===lu));
+    assert.equal(x.events("hero-damage","3-ordinary",2).length,0);
+    assert.equal(x.events("no-target","3-ordinary",2).filter(t=>(t.data as {id:string}).id==="nu03").length,right?1:0);
+    x.replay();
+  }
+});
+
+test("nu03 sixth lane: retained occupied sixth remains legal even after Lu Ban leaves; shield absorbs native 1",()=>{
+  for(const attacker of [0,1] as const)for(const right of [false,true]){
+    const defender:Side=attacker===0?1:0;
+    const hands:Config["hands"]=[[],[]];
+    hands[attacker]=["zh26","nu03"];
+    hands[defender]=["zh26","nu06","nu04","nu06"];
+    const x=fixture(hands);x.begin();
+    x.play(attacker,"zh26",{slot:1});x.play(defender,"zh26",{slot:2});x.end();
+    x.begin();const target=x.play(defender,"nu06",{slot:6});
+    x.play(defender,"nu04",{slot:5});x.end();
+    assert.ok(x.unit(defender,6)?.keywords.includes("shield"));
+    x.begin();x.play(defender,"nu06",{slot:2});
+    x.play(attacker,"nu03",{slot:6},right);x.end();
+    assert.equal(x.state().snapshotSix?.[defender],true);
+    assert.equal(x.state().snapshot?.[defender][5]?.uid,target);
+    assert.ok(!x.state().snapshot?.[defender].some(u=>u?.ids.includes("zh26")));
+    assert.equal(x.events("hero-damage","3-ordinary",3).length,0);
+    assert.equal(x.events("unit-damage","3-ordinary",3).length,0);
+    const shields=x.events("shield","3-ordinary",3).map(t=>t.data as {s:number;i:number;uid:number;n:number});
+    assert.deepEqual(shields.map(d=>[d.s,d.i,d.uid,d.n]),right?[[defender,6,target,1]]:[]);
+    assert.equal(x.events("no-target","3-ordinary",3).filter(t=>(t.data as {id:string}).id==="nu03").length,0);
+    x.replay();
+  }
+});
+
 test("nu04 base recorded slot, correct bonus shield, zero/one RNG and redundant neighbors",()=>{
   for(const right of [false,true]){
     const x=fixture([["nu06","nu06","nu04"],[]]);x.begin();

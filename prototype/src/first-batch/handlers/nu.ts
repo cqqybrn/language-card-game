@@ -1,7 +1,7 @@
 import {recordBaseTarget,nativeRecord,baseComponent,budgetAvailable,extra,borrowOrigins} from "../budget";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {KEYWORDS,type Keyword} from "../../content/first-batch";
-import { at, other, grant, keyword, def, empty, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
+import { at, other, grant, keyword, def, empty, exists, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, wordTargets } from "../targeting";
 import { self, bonus, type Handler, type UnitContext } from "../handler-api";
@@ -38,7 +38,9 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     // The opposing lane's emptiness is fixed at step 2, after actual placement.
     // Step 3 may remove or create a unit, but cannot switch the locked branch.
     const i=p.choice.slot!,e=other(s);
-    if(!g.snapshot![e][i-1])hero(g,e,1);
+    // A nonexistent sixth lane is not an empty lane; retained occupied sixth slots still exist.
+    if(i===6&&(!g.snapshotSix![e]||!exists(g,e,i)))noTarget(g,s,"nu03");
+    else if(!g.snapshot![e][i-1])hero(g,e,1);
     else if(legalEnemy(g,s,i))damage(g,e,i,1);
     else noTarget(g,s,"nu03");
   }},
