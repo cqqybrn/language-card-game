@@ -1,6 +1,6 @@
 import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,keyword,log,random,type State,type Side,type Card,type Play} from "./state";
-import {adjacent,legalEnemy,select,priorityLegal} from "./targeting";
-import {extra} from "./budget";
+import {adjacent,legalEnemy,select,priorityUseful} from "./targeting";
+import {extra,reHost,reShieldTargets} from "./budget";
 import {KEYWORDS,type DesignId} from "../content/first-batch";
 const prefixes=["en01","en02","en04","en05"];
 export const AFFIX_IDS=["en01","en02","en03","en04","en05","en06"] as const;
@@ -12,7 +12,7 @@ export function canAttach(g:State,s:Side,a:Card,h:Card){
   if(["en01","en04","en06"].includes(a.id))return d.type==="minion";
   if(a.id==="en03")return d.type==="spell";
   if(a.id==="en02")return d.type==="minion"||["en19","en12","zh12","ja11"].includes(h.id);
-  if(a.id==="en05")return ["平","巧"].includes(d.rarity)&&!d.mechanics.includes("past")&&["en12","en19","en25"].includes(h.id);
+  if(a.id==="en05")return ["平","巧"].includes(d.rarity)&&!d.mechanics.includes("past")&&reHost(h.id);
   return false;
 }
 export function attach(g:State,s:Side,a:Card,h:Card,correct:boolean){
@@ -51,12 +51,15 @@ export function affixAfter(g:State,s:Side,p:Play){
     }
     if(a.id==="en05"){
       if(p.card.id==="en19"){
-        const candidates=[2,3,4,5,6].filter(i=>i!==p.choice.target&&priorityLegal(g,s,i)&&!g.priority.some(m=>m.side===s&&m.slot===i)&&[1,2,3,4,5,6].some(j=>j<i&&(at(g,s,j)||at(g,other(s),j))&&!g.priority.some(m=>m.slot===j)));
+        const candidates=[2,3,4,5,6].filter(i=>i!==p.choice.target&&priorityUseful(g,s,i));
         const i=select(g,candidates,a.correct?p.choice.repeatTarget:undefined);
         if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"priority",slot:i});
-      }else if(p.card.id==="en25"||p.card.id==="en12"){
+      }else if(p.card.id==="nu04"){
+        const i=select(g,reShieldTargets(g,s,p),a.correct?p.choice.repeatTarget:undefined);
+        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"shield",slot:i});
+      }else if(p.card.id==="en25"||p.card.id==="en12"||p.card.id==="en23"){
         const i=select(g,[1,2,3,4,5,6].filter(i=>legalEnemy(g,s,i)),a.correct?p.choice.repeatTarget:undefined);
-        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:5});
+        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:p.card.id==="en23"?1:5});
       }
     }
   }

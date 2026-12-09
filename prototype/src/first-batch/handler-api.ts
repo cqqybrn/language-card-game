@@ -1,3 +1,4 @@
+import type {CandidateContext,CandidateSpec} from "./candidates";
 import { findUnit, grant, type State, type Side, type Play, type Card, type Choice, type Unit } from "./state";
 export type Context = { g:State; side:Side; play:Play; hit?:boolean; guessedUid?:number; four:boolean; ownCount:number; roundPlays?:readonly Play[]; forceHit?:(uid:number)=>void };
 /** Trusted, synchronous validator; never inspect the opponent's hidden hand/plans. */
@@ -5,6 +6,7 @@ export type PlanContext = {g:State;side:Side;card:Card;choice:Choice;ally:(slot:
 export type UnitContext = {g:State;side:Side;unit:Unit;slot:number};
 export type Handler = {
   validate?: (c:PlanContext)=>string|undefined;
+  candidates?: (c:CandidateContext)=>CandidateSpec;
   placement?: (c:Context)=>void;
   early?: (c:Context)=>void;
   ordinary?: (c:Context)=>void;
