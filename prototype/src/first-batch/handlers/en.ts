@@ -1,8 +1,8 @@
 import {AFFIX_IDS} from "../affix";
 import {resolveSelection,type CandidateValue} from "../candidates";
-import {generationPool,generated,legalDefinition} from "../generation";
+import {generationPool,generated,legalDefinition,deckPool,evolveFromDeck} from "../generation";
 import {extra,budgetAvailable} from "../budget";
-import { at, exists, other, findUnit, grant, keyword, def, has, empty, summon, locate, move, flip, random, log, type State, type Side, type Play } from "../state";
+import { at, exists, other, grant, def, has, nearest, random, log, uid, type State, type Side, type Play, type Unit, type Player } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
 import { self, bonus, type Handler } from "../handler-api";
@@ -10,6 +10,8 @@ const affixes=(profession:"zh"|"en"|"ja"|undefined="en"):CandidateValue[]=>
   generationPool(profession,d=>AFFIX_IDS.includes(d.id as typeof AFFIX_IDS[number])).map(id=>({kind:"definition",id}));
 const countAffixes=(hand:readonly Play["card"][])=>hand.filter(x=>def(x.id).type==="affix").length;
 const memoirPool=(g:State,s:Side)=>g.players[s].lastHistory.filter(r=>legalDefinition(r.card.id,g.players[s].profession??"en")&&budgetAvailable(g,s,r.card.uid));
+const discountTypes=(own:Readonly<Player>,excludedUid?:number)=>[...new Set(own.lastHistory.map(x=>def(x.card.id).type))]
+  .filter((x):x is "spell"|"minion"=>x!=="affix"&&own.hand.some(h=>h.uid!==excludedUid&&h.cost>=2&&def(h.id).type!=="affix"&&def(h.id).type!==x));
 export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   en11:{},
   en13:bonus("shield",false),
@@ -44,7 +46,8 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(legalEnemy(g,s,i))damage(g,e,i,5+add);
     else if(!at(g,e,i)){const j=select(g,adjacent(i).filter(k=>legalEnemy(g,s,k)),p.correct?p.choice.bonusTarget:undefined);if(j!==undefined)damage(g,e,j,5+add);else if(!adjacent(i).some(k=>at(g,e,k)))hero(g,e,2+add);}
   }},
-  en16:{ordinary:c=>{const {g,side:s,play:p}=c,own=g.players[s];const pool=[...new Set(own.lastHistory.map(x=>def(x.card.id).type))].filter((x):x is "spell"|"minion"=>x!=="affix"&&own.hand.some(h=>h.cost>=2&&def(h.id).type!=="affix"&&def(h.id).type!==x));
+  en16:{validate:c=>{if(c.choice.historyType!==undefined&&!discountTypes(c.g.players[c.side],c.card.uid).includes(c.choice.historyType))return "illegal-history-type";},
+    ordinary:c=>{const {g,side:s,play:p}=c,own=g.players[s];const pool=discountTypes(own);
     const t=select(g,pool,p.correct?p.choice.historyType:undefined);if(t)own.discount={round:g.round+1,type:t==="minion"?"spell":"minion"};else grant(self(c),"shield");
   }},
   en18:{ordinary:c=>{if(c.play.card.affixes.length)hero(c.g,other(c.side),c.play.correct?2:1);}},
@@ -63,4 +66,35 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(legalEnemy(g,s,i))damage(g,other(s),i,2);
     if(p.correct){const j=select(g,adjacent(i).filter(k=>legalEnemy(g,s,k)),p.choice.bonusTarget);if(j!==undefined)damage(g,other(s),j,1);}
   }},
+  en24:{roundEnd:({g,side:s,unit:u})=>{
+    if(u.token)return;
+    const cost=def("en24").cost+1;
+    const eligible=(x:Play["card"])=>def(x.id).type==="minion"&&def(x.id).cost===cost;
+    const pick=random(g,deckPool(g,s,eligible,g.players[s].profession??"en"));
+    if(pick)evolveFromDeck(g,s,u,pick.uid,eligible,g.players[s].profession??"en");
+    else log(g,"no-target",{s,id:"en24",uid:u.uid});
+  }},
+  en28:{ordinary:c=>{
+    const {g,side:s,play:p}=c,u=self(c);if(!u)return;
+    const i=nearest(g,s,g.players[s].board.indexOf(u)+1);
+    if(i===undefined){log(g,"no-target",{s,id:p.card.id});return;}
+    // The death ledger stores actual deaths' original definition/form stats,
+    // never the current damaged or buffed panel. Pick one whole record.
+    const dead=g.players[s].dead.filter(r=>def(r.id).type==="minion"&&
+      Number.isSafeInteger(r.cost)&&Number.isSafeInteger(r.atk)&&Number.isSafeInteger(r.hp));
+    const highest=Math.max(...dead.map(r=>r.cost));
+    const pick=random(g,dead.filter(r=>r.cost===highest));
+    const atk=pick?Math.min(5,pick.atk):2,hp=pick?Math.min(5,pick.hp):2;
+    const id=uid(g),creation:Unit={uid:id,origins:[id],ids:[],id:"first-batch/token/creation",
+      atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:false,token:true};
+    if(p.correct)grant(creation,"reborn");
+    g.players[s].board[i-1]=creation;
+    log(g,"summon",{s,i,u:creation});
+  }},
+  en29:{ordinary:c=>{if(c.play.correct)grant(self(c),"shield",c.g.round);},
+    afterCombat:({g,side:s,unit:u,slot})=>{
+      const entry=g.players[s].allHistory.find(r=>r.card.id==="en29"&&u.origins.includes(r.card.uid));
+      if(entry&&legalEnemy(g,s,slot))damage(g,other(s),slot,g.round-entry.round+1);
+      else log(g,"no-target",{s,id:"en29",uid:u.uid});
+    }},
 };
