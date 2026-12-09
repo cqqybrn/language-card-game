@@ -33,11 +33,15 @@ function plannedKeywords(own:Readonly<Player>,slot:number,round:number):Keyword[
 export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   nu01:{ordinary:c=>randomWord(c.g,c.side)},
   nu02:bonus("stealth"),
-  nu03:{ordinary:c=>{if(c.play.correct){const u=self(c);if(!u)return;const i=c.g.players[c.side].board.indexOf(u)+1;
-    if(legalEnemy(c.g,c.side,i))damage(c.g,other(c.side),i,1);
-    else if(!at(c.g,other(c.side),i))hero(c.g,other(c.side),1);
-    else noTarget(c.g,c.side,"nu03");
-  }}},
+  nu03:{ordinary:c=>{
+    const {g,side:s,play:p}=c;if(!p.correct||!self(c))return;
+    // The opposing lane's emptiness is fixed at step 2, after actual placement.
+    // Step 3 may remove or create a unit, but cannot switch the locked branch.
+    const i=p.choice.slot!,e=other(s);
+    if(!g.snapshot![e][i-1])hero(g,e,1);
+    else if(legalEnemy(g,s,i))damage(g,e,i,1);
+    else noTarget(g,s,"nu03");
+  }},
   nu04:{ordinary:c=>{const {g,side:s,play:p}=c,u=self(c);if(!u)return;
     const slot=g.players[s].board.indexOf(u)+1,neighbors=adjacent(slot).filter(i=>!!at(g,s,i));
     const pool=neighbors.filter(i=>!keyword(g,at(g,s,i)!,"shield"));

@@ -65,6 +65,57 @@ test("nu02, nu03, nu05, nu06 native/non-native, stealth timing, actual opposing 
   }
 });
 
+test("nu03 snapshot occupied: earlier removal never becomes hero damage; opposite ordinary order remains unit damage",()=>{
+  for(const right of [false,true])for(const removedFirst of [false,true]){
+    const x=fixture([["nu03","nu11"],["nu01"]]);x.begin();
+    const uid=x.find(1,"nu01");
+    if(removedFirst)x.play(0,"nu11",{slot:5});
+    x.play(0,"nu03",{slot:2},right);
+    if(!removedFirst)x.play(0,"nu11",{slot:5});
+    x.play(1,"nu01",{slot:2});x.end();
+    assert.equal(x.state().snapshot?.[1][1]?.uid,uid);
+    assert.equal(x.events("hero-damage","3-ordinary").length,0);
+    const damage=x.events("unit-damage","3-ordinary").map(t=>t.data as {uid:number;n:number});
+    assert.deepEqual(damage.map(d=>[d.uid,d.n]),[[uid,right&&!removedFirst?1:2]]);
+    const missed=x.events("no-target","3-ordinary").filter(t=>(t.data as {id:string}).id==="nu03");
+    assert.equal(missed.length,right&&removedFirst?1:0);
+    assert.equal(x.state().rng,77);x.replay();
+  }
+});
+
+test("nu03 snapshot empty: earlier or later summon cannot change hero branch",()=>{
+  for(const right of [false,true])for(const summonFirst of [false,true]){
+    const attacker:Side=summonFirst?1:0,defender:Side=summonFirst?0:1;
+    const x=fixture(summonFirst?[["zh11"],["nu03"]]:[["nu03"],["zh11"]]);x.begin();
+    x.play(attacker,"nu03",{slot:2},right);x.play(defender,"zh11",{target:2});x.end();
+    assert.equal(x.state().snapshot?.[defender][1],null);
+    const summon=x.events("summon","3-ordinary");assert.equal(summon.length,1);
+    assert.equal(x.events("unit-damage","3-ordinary").length,0);
+    const hero=x.events("hero-damage","3-ordinary");
+    assert.equal(hero.length,right?1:0);
+    if(right){
+      assert.deepEqual(hero.map(t=>{const {s,n}=t.data as {s:number;n:number};return [s,n];}),[[defender,1]]);
+      const ordinary=x.state().trace.filter(t=>t.phase==="3-ordinary");
+      assert.equal(ordinary.findIndex(t=>t.event==="summon")<ordinary.findIndex(t=>t.event==="hero-damage"),summonFirst);
+    }
+    assert.equal(x.state().rng,77);x.replay();
+  }
+});
+
+test("nu03 snapshot occupied: stealth at resolution gives noTarget, not hero fallback",()=>{
+  for(const right of [false,true])for(const stealthFirst of [false,true]){
+    const attacker:Side=stealthFirst?1:0,defender:Side=stealthFirst?0:1;
+    const x=fixture(stealthFirst?[["nu02"],["nu03"]]:[["nu03"],["nu02"]]);x.begin();
+    const uid=x.play(defender,"nu02",{slot:2},true);x.play(attacker,"nu03",{slot:2},right);x.end();
+    assert.equal(x.state().snapshot?.[defender][1]?.uid,uid);
+    assert.equal(x.events("hero-damage","3-ordinary").length,0);
+    const misses=x.events("no-target","3-ordinary").filter(t=>(t.data as {id:string}).id==="nu03");
+    assert.equal(misses.length,right&&stealthFirst?1:0);
+    assert.equal(x.events("unit-damage","3-ordinary").length,right&&!stealthFirst?1:0);
+    assert.equal(x.state().rng,77);x.replay();
+  }
+});
+
 test("nu04 base recorded slot, correct bonus shield, zero/one RNG and redundant neighbors",()=>{
   for(const right of [false,true]){
     const x=fixture([["nu06","nu06","nu04"],[]]);x.begin();
