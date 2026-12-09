@@ -16,14 +16,15 @@ function setup(hands:Config["hands"],seed=77,first:Side=0){
   const cfg:Config={hands,seed,hp:100,energy:60,first};
   const g=new FirstBatchGame(cfg,questions()),send=g.dispatch.bind(g),state=()=>g.audit().state,view=(s:Side)=>g.view(s);
   const find=(s:Side,id:DesignId)=>{const c=view(s).own.hand.find(x=>x.id===id);assert.ok(c,id);return c.uid;};
-  function play(s:Side,id:DesignId,choice:Choice,right=false,preferredUid?:number){
+  function play(s:Side,id:DesignId,choice:Choice,right=false,preferredUid?:number|"left"|"right"){
     const before=view(s).own,uid=find(s,id),q=send({op:"prepare",side:s,uid,choice});
     assert.equal(!!q,def(id).question.native,id);
     if(q){assert.equal(def(id).question.wordClass,"any");send({op:"answer",side:s,id:q.id,answer:right?0:1});}
     const menu=view(s).selection;
     if(menu){
       assert.equal(right,true);assert.equal(view(s===0?1:0).selection,null);
-      const pick=preferredUid===undefined?menu.options[0]:menu.options.find(o=>"uid" in o.value&&o.value.uid===preferredUid);
+      const pick=preferredUid===undefined?menu.options[0]:menu.options.find(o=>
+        ("uid" in o.value&&o.value.uid===preferredUid)||(o.value.kind==="direction"&&o.value.direction===preferredUid));
       assert.ok(pick);send({op:"select",side:s,token:menu.token,ids:[pick.id]});
     }
     const after=view(s).own;
@@ -84,11 +85,11 @@ test("ja04: nonnative, snapshot UID follows moved new enemy; old, arrived and hi
   const z=setup([["ja04"],["nu02"]],77,1);z.begin();const j=z.play(0,"ja04",{slot:2});z.play(1,"nu02",{slot:2},true);z.end();
   assert.equal(z.result(j).boards[1][1]?.frozen,false);z.replay();
 });
-test("ja05 choosing a visible adjacent instance or random legal neighbor; permanent shield, self fallback, miss",()=>{
+test("ja05 choosing a visible adjacent direction or random legal neighbor; permanent shield, self fallback, miss",()=>{
   for(const right of [false,true]){
     const x=setup([["nu06","nu06","ja05"],[]]);x.begin();
     const left=x.play(0,"nu06",{slot:1}),rightUid=x.play(0,"nu06",{slot:3});
-    const uid=x.play(0,"ja05",{slot:2},right,rightUid);x.end();
+    const uid=x.play(0,"ja05",{slot:2},right,"right");x.end();
     const r=x.result(uid),shields=[left,rightUid].filter(v=>x.byUid(r.boards,0,v)?.keywords.includes("shield"));
     assert.equal(shields.length,1);if(right)assert.deepEqual(shields,[rightUid]);
     assert.equal(x.state().rng===77,right);x.replay();
@@ -163,18 +164,18 @@ test("ja09 both printed forms, kana damage and hero fallback, correct temporary 
     assert.equal(u.temporary.shield===1,right);assert.equal(x.events("3-ordinary",enemy?"unit-damage":"hero-damage").length,form);x.replay();
   }
   const x=setup([["ja09","ja11"],[]]);x.begin();const uid=x.play(0,"ja09",{slot:1,form:0});x.end();
-  x.begin();x.play(0,"ja11",{target:1},true);x.end();assert.equal(x.view(0).own.board[0]?.form,1);assert.equal(x.view(0).own.board[0]?.uid,uid);assert.equal(x.events("3-ordinary","hero-damage").length,0);x.replay();
+  x.begin();x.play(0,"ja11",{target:1,targetUid:uid},true);x.end();assert.equal(x.view(0).own.board[0]?.form,1);assert.equal(x.view(0).own.board[0]?.uid,uid);assert.equal(x.events("3-ordinary","hero-damage").length,0);x.replay();
 });
 test("ja10 answer-only; ja11 non-form shield or flip, ja12 nonnative keywords and damage retained",()=>{
   for(const right of [false,true]){
-    const x=setup([["ja10","ja11"],[]]);x.begin();const uid=x.play(0,"ja10",{slot:1},right),spell=x.play(0,"ja11",{target:1},right);x.end();
+    const x=setup([["ja10","ja11"],[]]);x.begin();const uid=x.play(0,"ja10",{slot:1},right),spell=x.play(0,"ja11",{target:1,targetUid:uid},right);x.end();
     const u=x.byUid(x.result(spell,"3-ordinary").boards,0,uid)!;
     assert.equal(u.keywords.includes("shield"),true);assert.equal(u.temporary.firstStrike===1,right);
     assert.equal(x.events("3-ordinary","hero-damage").length,right?1:0);x.replay();
     for(const form of [0,1] as const){
       const y=setup([["ja12","ja11"],["nu02"]]);y.begin();const a=y.play(0,"ja12",{slot:1,form});y.play(1,"nu02",{slot:1});y.end();
       const old=y.view(0).own.board[0]!;assert.equal(old.form,form);assert.deepEqual(old.keywords,[form===0?"pierce":"cleave"]);assert.equal(y.state().players[0].asked,0);
-      y.begin();const j=y.play(0,"ja11",{target:1},right);y.end();const u=y.byUid(y.result(j,"3-ordinary").boards,0,a)!;
+      y.begin();const j=y.play(0,"ja11",{target:1,targetUid:a},right);y.end();const u=y.byUid(y.result(j,"3-ordinary").boards,0,a)!;
       assert.deepEqual(u.keywords,[form===0?"cleave":"pierce"]);assert.equal(u.hp,Math.max(1,u.maxHp-(old.maxHp-old.hp)));assert.equal(u.temporary.firstStrike===2,right);y.replay();
     }
   }
@@ -269,4 +270,154 @@ test("nonexistent opposing sixth lane neither guesses nor gains Zeami miss shiel
   // Independently awarded answer shield remains, while Zeami never sees a miss.
   assert.equal(x.byUid(r.boards,0,a)?.temporary.shield,2);
   assert.equal(x.events("5-yomi-resolve","redundant").length,0);x.replay();
+});
+test("§8 ja04 freezes the original UID or logs freezeNoTarget without cancelling the fixed guess",()=>{
+  for(const stealth of [false,true]){
+    const x=setup([["ja04","ja14",...(stealth?[]:["en25" as const])],["nu02"]],77,1);x.begin();
+    const a=x.play(0,"ja04",{slot:2}),b=x.play(1,"nu02",{slot:2},stealth);
+    x.play(0,"ja14",{slot:4});if(!stealth)x.play(0,"en25",{slot:3,target:2});x.end();
+    assert.equal(x.result(a).hit,true);
+    const miss=x.events("5-yomi-resolve","freezeNoTarget");assert.equal(miss.length,1);
+    assert.deepEqual(miss[0].data,{s:0,uid:a,targetUid:b,reason:stealth?"stealth":"absent"});
+    assert.equal(x.events("5-yomi-resolve","freeze").length,0);
+    assert.equal((x.events("6-yomi-count","guess-count").find(t=>(t.data as {s:number}).s===0)!.data as {n:number}).n,1);x.replay();
+  }
+  const x=setup([["ja04","ja14"],["nu06","en25"]],77,1);x.begin();
+  const a=x.play(0,"ja04",{slot:2});x.play(0,"ja14",{slot:4});const b=x.play(1,"nu06",{slot:2});x.play(1,"en25",{slot:3,target:2});x.end();
+  const guess=x.events("4-yomi-decide","guess").find(t=>(t.data as {uid:number}).uid===a)!;
+  assert.deepEqual(guess.data,{s:0,uid:a,hit:true,guessedUid:b});
+  assert.equal(x.events("5-yomi-resolve","yomi-result").some(t=>(t.data as Effect).uid===a),false);
+  assert.equal((x.events("6-yomi-count","guess-count").find(t=>(t.data as {s:number}).s===0)!.data as {n:number}).n,1);
+  assert.equal(x.events("6-yomi-count","unit-damage").length,1);x.replay();
+});
+test("§8 ja09 kana uses the actual sixth-lane legality and snapshot empty rather than later emptiness",()=>{
+  for(const right of [false,true])for(const enemySix of [false,true]){
+    const x=setup([["zh26","ja09"],enemySix?["zh26"]:[]]);x.begin();x.play(0,"zh26",{slot:1});
+    if(enemySix)x.play(1,"zh26",{slot:1});x.end();
+    x.begin();const a=x.play(0,"ja09",{slot:6,form:1},right);x.end();
+    assert.equal(x.events("3-ordinary","hero-damage").length,enemySix?1:0);
+    assert.equal(x.events("3-ordinary","no-target").length,enemySix?0:1);
+    assert.equal(x.byUid(x.result(a,"3-ordinary").boards,0,a)?.temporary.shield===2,right);x.replay();
+  }
+  for(const right of [false,true]){
+    const x=setup([["ja09"],["nu06","zh20"]],77,1);x.begin();
+    const a=x.play(0,"ja09",{slot:1,form:1},right);
+    const b=x.play(1,"nu06",{slot:1});x.play(1,"zh20",{slot:3});x.end();
+    assert.equal(x.result(a,"3-ordinary").boards[1][4]?.uid,b);
+    assert.equal(x.events("3-ordinary","hero-damage").length,0);assert.equal(x.events("3-ordinary","unit-damage").length,0);
+    assert.equal(x.events("3-ordinary","no-target").length,1);x.replay();
+    const y=setup([["ja09"],["zh11"]],77,1);y.begin();
+    y.play(0,"ja09",{slot:1,form:1},right);y.play(1,"zh11",{target:1});y.end();
+    assert.equal(y.events("3-ordinary","hero-damage").length,1);assert.equal(y.events("3-ordinary","unit-damage").length,0);y.replay();
+    const z=setup([["ja09"],["nu02"]],77,1);z.begin();
+    z.play(0,"ja09",{slot:1,form:1},right);z.play(1,"nu02",{slot:1},true);z.end();
+    assert.equal(z.events("3-ordinary","hero-damage").length,0);assert.equal(z.events("3-ordinary","unit-damage").length,0);assert.equal(z.events("3-ordinary","no-target").length,1);z.replay();
+  }
+  const x=setup([["ja09"],["zh01"]]);x.begin();x.play(0,"ja09",{slot:1,form:1});x.play(1,"zh01",{slot:1},true);x.end();
+  assert.equal(x.events("3-ordinary","shield").length,1);assert.equal(x.events("3-ordinary","hero-damage").length,0);x.replay();
+});
+test("§8 ja05 direction needs known friendly occupancy; follows side not previous neighbor UID",()=>{
+  const x=setup([["nu06","ja05","nu06","zh20"],[]]);x.begin();
+  const left=x.play(0,"nu06",{slot:1}),uid=x.find(0,"ja05");
+  const prior=x.g.audit();
+  assert.throws(()=>x.send({op:"prepare",side:0,uid,choice:{slot:2,direction:"right"}}),/illegal-neighbor/);assert.deepEqual(x.g.audit(),prior);
+  const right=x.play(0,"nu06",{slot:3});
+  const a=x.play(0,"ja05",{slot:2},true,"left");x.play(0,"zh20",{slot:4});x.end();
+  const r=x.result(a);assert.equal(r.boards[0][3]?.uid,a);assert.equal(r.boards[0][2]?.uid,right);assert.equal(r.boards[0][2]?.keywords.includes("shield"),true);
+  assert.equal(x.byUid(r.boards,0,left)?.keywords.includes("shield"),false);assert.equal(x.events("5-yomi-resolve","random").length,0);x.replay();
+  const y=setup([["nu06","ja05","zh20"],[]]);y.begin();const b=y.play(0,"nu06",{slot:1});const j=y.play(0,"ja05",{slot:2,direction:"left"},true);y.play(0,"zh20",{slot:4});y.end();
+  assert.equal(y.byUid(y.result(j).boards,0,b)?.keywords.includes("shield"),true);assert.equal(y.events("5-yomi-resolve","random").length,0);y.replay();
+});
+test("§8 ja05 selected shielded side is redundant, current arrival is a valid known candidate",()=>{
+  const x=setup([["nu06","nu04","ja05","nu06"],[]]);x.begin();
+  const left=x.play(0,"nu06",{slot:1});x.play(0,"nu04",{slot:2});x.end();
+  x.begin();const right=x.play(0,"nu06",{slot:3}),a=x.play(0,"ja05",{slot:2,direction:"left"},true);x.end();
+  const r=x.result(a);assert.equal(x.byUid(r.boards,0,left)?.keywords.includes("shield"),true);
+  assert.equal(x.byUid(r.boards,0,right)?.keywords.includes("shield"),false);
+  assert.equal(x.events("5-yomi-resolve","redundant").length,1);
+  assert.equal(x.events("5-yomi-resolve","random").length,0);x.replay();
+  const y=setup([["en11","ja05"],[]]);y.begin();const arrival=y.play(0,"en11",{slot:1});y.end();
+  y.begin();const j=y.play(0,"ja05",{slot:2,direction:"left"},true);y.end();
+  assert.equal(y.byUid(y.result(j).boards,0,arrival)?.keywords.includes("shield"),true);y.replay();
+});
+test("c3c3e50 ja11 explicit actual UID stays locked across movement for both grades; rejects foreign UID",()=>{
+  for(const right of [false,true]){
+    const x=setup([["ja12","nu06","zh20","ja11"],["nu06"]]);x.begin();
+    const a=x.play(0,"ja12",{slot:1,form:0}),b=x.play(0,"nu06",{slot:4}),enemy=x.play(1,"nu06",{slot:3});x.end();
+    x.begin();x.play(0,"zh20",{slot:3});
+    const spell=x.find(0,"ja11"),before=x.g.audit();
+    assert.throws(()=>x.send({op:"prepare",side:0,uid:spell,choice:{target:1,targetUid:enemy}}),/illegal-ally-uid/);
+    assert.deepEqual(x.g.audit(),before);
+    assert.throws(()=>x.send({op:"prepare",side:0,uid:spell,choice:{target:1,targetUid:b}}),/illegal-ally-uid/);
+    assert.deepEqual(x.g.audit(),before);
+    const j=x.play(0,"ja11",{target:1,targetUid:a},right);x.end();
+    const r=x.result(j,"3-ordinary"),u=r.boards[0][4]!;
+    assert.equal(u.uid,a);assert.equal(u.form,1);assert.equal(u.temporary.firstStrike===2,right);
+    const action=x.events("3-ordinary","flip-target")[0].data;
+    assert.deepEqual(action,{s:0,uid:j,targetUid:a,lockedUid:a,actualUid:a,fallback:false});
+    assert.equal(x.events("3-ordinary","random").length,0);x.replay();
+  }
+});
+test("c3c3e50 ja11 maps actual plan UID through initial merge and actual fallback placement, not through a later merge",()=>{
+  for(const right of [false,true]){
+    const x=setup([["ja09","zh01","ja11"],[]]);x.begin();const old=x.play(0,"ja09",{slot:2,form:0});x.end();
+    x.begin();const plan=x.play(0,"zh01",{slot:2});const j=x.play(0,"ja11",{target:2,targetUid:plan},right);x.end();
+    const u=x.byUid(x.result(j,"3-ordinary").boards,0,plan)!;
+    assert.ok(u.origins.includes(old));assert.equal(u.keywords.includes("shield"),true);assert.equal(u.temporary.firstStrike===2,right);
+    assert.deepEqual(x.events("3-ordinary","flip-target")[0].data,{s:0,uid:j,targetUid:plan,lockedUid:plan,actualUid:plan,fallback:false});x.replay();
+    const y=setup([["zh26","ja09","ja11","ja12"],[]]);y.begin();y.play(0,"zh26",{slot:1});y.end();
+    y.begin();y.play(0,"ja09",{slot:1,form:0});const intended=y.play(0,"ja12",{slot:6,form:0});
+    const k=y.play(0,"ja11",{target:6,targetUid:intended},right);y.end();
+    const u2=y.result(k,"3-ordinary").boards[0][4]!;
+    assert.equal(u2.uid,intended);assert.equal(u2.form,1);assert.equal(u2.temporary.firstStrike===2,right);y.replay();
+    const z=setup([["nu06","ja09","ja11","zh01"],[]]);z.begin();const other=z.play(0,"nu06",{slot:1}),prior=z.play(0,"ja09",{slot:5,form:0});z.end();
+    z.begin();const f=z.play(0,"ja11",{target:5,targetUid:prior},right),merged=z.play(0,"zh01",{slot:5});z.end();
+    const outcome=z.events("3-ordinary","flip-target")[0].data;
+    assert.deepEqual(outcome,{s:0,uid:f,targetUid:other,lockedUid:prior,actualUid:prior,fallback:true});
+    const r=z.result(f,"3-ordinary");assert.equal(z.byUid(r.boards,0,other)?.keywords.includes("shield"),true);
+    assert.equal(z.byUid(r.boards,0,merged)?.keywords.includes("shield"),false);assert.equal(z.events("3-ordinary","random").length,1);z.replay();
+  }
+});
+test("c3c3e50 ja11 absent target uses actual unit pool, no old-slot auto replacement or zero-target RNG",()=>{
+  for(const right of [false,true])for(const hasOther of [false,true]){
+    const x=setup([["ja09","ja11",...(hasOther?["nu06" as const]:[])],["en25"]]);x.begin();
+    const prior=x.play(0,"ja09",{slot:2,form:0}),other=hasOther?x.play(0,"nu06",{slot:5}):undefined;x.end();
+    x.begin();const j=x.play(0,"ja11",{target:2,targetUid:prior},right);x.play(1,"en25",{slot:1,target:2});x.end();
+    const r=x.result(j,"3-ordinary");assert.equal(x.byUid(r.boards,0,prior),undefined);
+    if(hasOther){const u=x.byUid(r.boards,0,other!)!;assert.equal(u.keywords.includes("shield"),true);assert.equal(u.temporary.firstStrike===2,right);}
+    else assert.equal(x.events("3-ordinary","no-target").length,1);
+    assert.equal(x.events("3-ordinary","random").length,0);x.replay();
+  }
+});
+test("§8 copied token from native yomi does not register a second guess",()=>{
+  const x=setup([["ja03","ja14","en06"],[]]);x.begin();
+  const a=x.find(0,"ja03"),affix=x.find(0,"en06"),q=x.send({op:"attach",side:0,uid:affix,host:a})!;
+  x.send({op:"answer",side:0,id:q.id,answer:0});x.play(0,"ja03",{slot:2});x.play(0,"ja14",{slot:5});x.end();
+  const guesses=x.events("4-yomi-decide","guess");assert.equal(guesses.length,1);
+  assert.equal((guesses[0].data as {uid:number;hit:boolean}).uid,a);
+  assert.equal((guesses[0].data as {uid:number;hit:boolean}).hit,true);
+  assert.equal(x.view(0).own.board[0]?.token,true);
+  assert.deepEqual(x.state().budget[0],[a]);assert.equal(x.events("6-yomi-count","hero-damage").length,1);x.replay();
+});
+test("c3c3e50 ja11 failed planned placement has no entity mapping; use actual legal random pool",()=>{
+  const x=setup([["zh26","nu06","nu06","nu06","nu06","ja10","ja12","ja11"],[]]);x.begin();
+  x.play(0,"zh26",{slot:1});for(let i=2;i<=5;i++)x.play(0,"nu06",{slot:i});x.end();
+  x.begin();x.play(0,"ja10",{slot:1});const a=x.play(0,"ja12",{slot:6,form:0});
+  const j=x.play(0,"ja11",{target:6,targetUid:a},true);x.end();
+  assert.equal(x.view(0).own.hand.some(c=>c.uid===a),true);
+  assert.equal(x.events("1-placement","future-return").length,1);
+  const r=x.events("3-ordinary","flip-target")[0].data as {lockedUid:number;actualUid?:number;targetUid:number;fallback:boolean};
+  assert.equal(r.lockedUid,a);assert.equal(r.actualUid,undefined);assert.equal(r.fallback,true);
+  assert.notEqual(r.targetUid,a);assert.ok(x.byUid(x.result(j,"3-ordinary").boards,0,r.targetUid)?.keywords.includes("shield"));
+  assert.equal(x.events("3-ordinary","random").length,1);x.replay();
+});
+test("c3c3e50 ja11 already shielded original is redundant; correct first strike remains on that same unit",()=>{
+  for(const right of [false,true]){
+    const x=setup([["zh01","nu06","ja11"],[]]);x.begin();const a=x.play(0,"zh01",{slot:1},true),b=x.play(0,"nu06",{slot:3});
+    const j=x.play(0,"ja11",{target:1,targetUid:a},right);x.end();
+    const r=x.result(j,"3-ordinary"),u=x.byUid(r.boards,0,a)!;
+    assert.equal(u.temporary.shield,1);assert.equal(u.keywords.includes("shield"),false);
+    assert.equal(u.temporary.firstStrike===1,right);assert.equal(x.byUid(r.boards,0,b)?.keywords.includes("shield"),false);
+    assert.equal(x.events("3-ordinary","redundant").length,1);assert.equal(x.events("3-ordinary","random").length,0);x.replay();
+  }
 });

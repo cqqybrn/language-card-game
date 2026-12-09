@@ -1,10 +1,13 @@
 import { resolveSelection, type CandidateContext, type CandidateValue } from "../candidates";
-import { at, other, grant, keyword, def, has, exists, flip, log, type Unit, type Card } from "../state";
+import { at, other, grant, keyword, def, has, exists, flip, log, random, type Unit, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy } from "../targeting";
 import { self, type Context, type Handler } from "../handler-api";
 
 const slots=[1,2,3,4,5,6];
+const directions=["left","right"] as const;
+type Direction=typeof directions[number];
+const adjacentSlot=(i:number,d:Direction)=>i+(d==="left"?-1:1);
 const yomi=(card:Card)=>def(card.id).mechanics.some(m=>m==="yomiCome"||m==="yomiEmpty");
 const unitPick=(uid:number):CandidateValue=>({kind:"unit",uid});
 // A card-instance pick remains the same UID whether still held or already paid.
@@ -87,28 +90,42 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     missShield(c);
   }},
   ja04:{yomi:c=>{
-    if(c.hit){const u=guessed(c);if(u&&!keyword(c.g,u,"stealth"))u.frozen=true;else noTarget(c);}
+    if(c.hit){
+      const u=guessed(c),data={s:c.side,uid:c.play.card.uid,targetUid:c.guessedUid};
+      if(!u||keyword(c.g,u,"stealth"))log(c.g,"freezeNoTarget",{...data,reason:u?"stealth":"absent"});
+      else if(u.frozen)log(c.g,"redundant",{...data,id:c.play.card.id,effect:"freeze"});
+      else {u.frozen=true;log(c.g,"freeze",{...data,slot:c.g.players[other(c.side)].board.indexOf(u)+1});}
+    }
     missShield(c);
   }},
   ja05:{
     validate:c=>{
       if(c.choice.target!==undefined&&(!adjacent(c.choice.slot!).includes(c.choice.target)||!exists(c.g,c.side,c.choice.target)||!c.ally(c.choice.target)))return "illegal-neighbor";
-      if(c.choice.direction!==undefined&&!exists(c.g,c.side,c.choice.slot!+(c.choice.direction==="left"?-1:1)))return "illegal-neighbor";
+      if(c.choice.direction!==undefined){
+        const i=adjacentSlot(c.choice.slot!,c.choice.direction);
+        if(!exists(c.g,c.side,i)||!c.ally(i)||c.choice.target!==undefined&&c.choice.target!==i)return "illegal-neighbor";
+      }
     },
     candidates:c=>{
-      const n=adjacent(c.choice.slot!),pool=ownPool(c,n,"shield");
-      const i=c.choice.target??(c.choice.direction===undefined?undefined:c.choice.slot!+(c.choice.direction==="left"?-1:1));
-      return {pool:i===undefined?pool:pool.filter(p=>p.kind==="unit"&&p.uid===ownSlots(c)[i-1]),count:1};
+      const ids=ownSlots(c),anchor=c.choice.slot!;
+      return {pool:directions.flatMap(direction=>{
+        const i=adjacentSlot(anchor,direction);
+        return ids[i-1]!==undefined&&(c.choice.target===undefined||c.choice.target===i)&&
+          (c.choice.direction===undefined||c.choice.direction===direction)?
+          [{kind:"direction" as const,direction}]:[];
+      }),count:1};
     },
     yomi:c=>{
       if(c.hit){
         const u=self(c);if(!u)return;
-        const board=c.g.players[c.side].board;
-        const neighbors=adjacent(board.indexOf(u)+1).flatMap(i=>board[i-1]?[board[i-1]!]:[]);
-        const pool=neighbors.filter(v=>!v.keywords.includes("shield"));
-        if(pool.length)give(c,selectUnit(c,pool),"shield");
-        else if(!neighbors.length)give(c,u,"shield");
-        else redundant(c);
+        const board=c.g.players[c.side].board,anchor=board.indexOf(u)+1;
+        const neighbors=adjacent(anchor).flatMap(i=>board[i-1]?[board[i-1]!]:[]);
+        const preferred=c.play.correct?c.play.selection?.[0]:undefined;
+        const pick=preferred?.kind==="direction"?at(c.g,c.side,adjacentSlot(anchor,preferred.direction)):null;
+        const pool=neighbors.filter(v=>!keyword(c.g,v,"shield"));
+        const target=pick??random(c.g,pool)??(!neighbors.length?u:null);
+        if(!target||keyword(c.g,target,"shield"))redundant(c);
+        else give(c,target,"shield");
       }
       missShield(c);
     }
@@ -135,6 +152,7 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       // Guessing/guess count are about this round's played cards; the host
       // independently suppresses step-five effects of absent minions.
       const pool=(c.roundPlays??[]).filter(p=>p.card.uid!==c.play.card.uid&&yomi(p.card)&&
+        (def(p.card.id).type==="spell"||p.unitUid!==undefined)&&
         ((p.choice.slot??p.choice.target)!<6||c.g.snapshotSix?.[other(c.side)]));
       const pick=choose(c,pool.map(p=>cardPick(p.card)));
       if(pick?.kind==="hand")c.forceHit?.(pick.uid);else noTarget(c);
@@ -142,20 +160,48 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   },
   ja09:{ordinary:c=>{
     const u=self(c);if(!u)return;
-    const {g,side:s}=c,e=other(s),i=g.players[s].board.indexOf(u)+1;
+    const {g,side:s}=c,e=other(s),i=c.play.choice.slot!;
     if(c.play.choice.form===1){
-      if(legalEnemy(g,s,i))damage(g,e,i,1);
-      else if(!at(g,e,i))hero(g,e,1);
+      if(i===6&&!g.snapshotSix?.[e])noTarget(c);
+      else if(!g.snapshot![e][i-1])hero(g,e,1);
+      else if(legalEnemy(g,s,i))damage(g,e,i,1);
       else noTarget(c);
     }
     if(c.play.correct)give(c,u,"shield",true);
   }},
   ja10:{ordinary:c=>{if(c.play.correct)hero(c.g,other(c.side),1);}},
-  ja11:{ordinary:c=>{
-    const u=at(c.g,c.side,c.play.choice.target!);if(!u){noTarget(c);return;}
-    if(!flip(u))give(c,u,"shield");
-    if(c.play.correct)grant(u,"firstStrike",c.g.round);
-  }},
+  ja11:{
+    validate:c=>{
+      const uid=c.choice.targetUid;if(uid===undefined)return;
+      const own=c.g.players[c.side],i=c.choice.target;
+      if(own.board.some((u,j)=>u?.uid===uid&&(i===undefined||i===j+1)&&exists(c.g,c.side,j+1)))return;
+      const legalPlan=(p:typeof own.plans[number])=>p.card.uid===uid&&(i===undefined||p.choice.slot===i)&&
+        p.choice.slot!==undefined&&exists(c.g,c.side,p.choice.slot)&&def(p.card.id).type==="minion";
+      if(own.plans.some(p=>legalPlan(p)&&!def(p.card.id).mechanics.includes("future"))||
+        own.futures.some(p=>legalPlan(p)&&p.round===c.g.round))return;
+      return "illegal-ally-uid";
+    },
+    ordinary:c=>{
+      // The shared host must normalize the pre-quiz target into targetUid
+      // for BOTH grades (101). Explicit UIDs already use this contract.
+      const {g,side:s,play:p}=c,uid=p.choice.targetUid;
+      const plan=c.roundPlays?.find(q=>q.card.uid===uid&&def(q.card.id).type==="minion");
+      const actual=plan?plan.unitUid:uid;
+      const board=g.players[s].board,pool=board.filter((u):u is Unit=>!!u);
+      const locked=actual===undefined?undefined:pool.find(u=>u.uid===actual);
+      // Never follow an original UID through origins into a newer merged
+      // entity, and never use the new occupant of the old physical slot.
+      const u=locked??random(g,pool);
+      if(uid===undefined)log(g,"target-unlocked",{s,uid:p.card.uid,id:p.card.id});
+      if(!u){noTarget(c);return;}
+      log(g,"flip-target",{s,uid:p.card.uid,targetUid:u.uid,lockedUid:uid,actualUid:actual,fallback:!locked});
+      if(!flip(u)){
+        if(keyword(g,u,"shield"))redundant(c);
+        else give(c,u,"shield");
+      }
+      if(p.correct)grant(u,"firstStrike",g.round);
+    }
+  },
   // Both printed faces are instantiated by unit(); no additional entry effect.
   ja12:{},
   ja13:{
