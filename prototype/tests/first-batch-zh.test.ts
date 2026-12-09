@@ -96,15 +96,48 @@ test("zh09 afterCombat only surviving source creates adjacent ink, chosen side a
   const dead=fixture([["zh09"],["zh22"]]);dead.begin();dead.play(0,"zh09",{slot:3},true);dead.play(1,"zh22",{slot:3});dead.end();
   assert.equal(present(dead.state()).length,0);assert.equal(logs(dead.state(),"summon").length,0);dead.replay();
 });
-test("zh10 four from snapshot, wrong hero; correct occupied enemy or empty hero",()=>{
-  for(const right of [false,true])for(const four of [false,true]){
-    const x=fixture([four?["zh10","nu06","nu06","nu06"]:["zh10"],["nu06"]]);x.begin();
+test("zh09 confirmed persistent direction follows the same native surviving UID at its new slot",()=>{
+  const x=fixture([["zh09","zh02","zh16","zh02","zh02"],[]]);x.begin();
+  const id=x.play(0,"zh09",{slot:2,direction:"right"},true);x.end();
+  assert.ok(board(x.state())[2]?.token);
+  x.begin();x.play(0,"zh02",{target:2,direction:"right"});x.play(0,"zh16",{target:2});x.end();
+  assert.equal(board(x.state())[3]?.uid,id);assert.ok(board(x.state())[4]?.token);
+  assert.equal(board(x.state())[2],null);assert.equal(x.state().rng,77);
+  x.begin();x.end(); // right is occupied: only the left is legal
+  assert.ok(board(x.state())[2]?.token);assert.equal(x.state().rng,77);
+  x.begin();x.play(0,"zh02",{target:4,direction:"left"});x.play(0,"zh02",{target:4,direction:"right"});x.end();
+  assert.equal(board(x.state())[3]?.uid,id);
+  assert.ok(board(x.state())[4]?.token);assert.equal(board(x.state())[2],null);
+  assert.equal(logs(x.state(),"random","7-afterCombat").length,0);x.replay();
+});
+test("zh10 four from snapshot: wrong hero, correct visible enemy, empty or early-stealthed fallback",()=>{
+  for(const right of [false,true])for(const four of [false,true])for(const target of ["visible","empty","stealth"] as const){
+    const enemies:DesignId[]=target==="empty"?[]:target==="stealth"?["nu06","zh15"]:["nu06"];
+    const x=fixture([four?["zh10","nu06","nu06","nu06"]:["zh10"],enemies]);x.begin();
     if(four)for(const slot of [1,2,3])x.play(0,"nu06",{slot});
-    const id=x.play(0,"zh10",{slot:4,target:5},right);x.play(1,"nu06",{slot:5});x.end();
-    const result=x.result(id),n=four?3:1;
-    assert.equal(result.heroes[1],right?200:200-n);assert.equal(result.boards[1][4]?.hp,right?5-n:5);x.replay();
+    const id=x.play(0,"zh10",{slot:4,target:5},right);
+    if(target!=="empty")x.play(1,"nu06",{slot:5});
+    if(target==="stealth")x.play(1,"zh15",{slot:4});
+    x.end();
+    const r=x.result(id),n=four?3:1,redirected=right&&target==="visible";
+    assert.equal(r.heroes[1],redirected?200:200-n);
+    assert.equal(r.boards[1][4]?.hp,target==="empty"?undefined:redirected?5-n:5);
+    if(target==="stealth")assert.equal(r.boards[1][4]?.temporary.stealth,1);
+    assert.equal(logs(x.state(),"no-target","3-ordinary").length,0);
+    assert.equal(x.state().rng,77);x.replay();
   }
-  const empty=fixture([["zh10"],[]]);empty.begin();const id=empty.play(0,"zh10",{slot:1,target:5},true);empty.end();assert.equal(empty.result(id).heroes[1],199);empty.replay();
+});
+test("zh10 preselected visible enemy from prior round becomes stealthed at reveal; both answers deal the same native hero damage",()=>{
+  for(const right of [false,true])for(const four of [false,true]){
+    const x=fixture([four?["zh10","nu06","nu06","nu06"]:["zh10"],["nu06","zh15"]]);x.begin();
+    x.play(1,"nu06",{slot:5});x.end();
+    x.begin();if(four)for(const slot of [1,2,3])x.play(0,"nu06",{slot});
+    const id=x.play(0,"zh10",{slot:4,target:5},right);x.play(1,"zh15",{slot:4});x.end();
+    const r=x.result(id);assert.equal(r.heroes[1],200-(four?3:1));
+    assert.equal(r.boards[1][4]?.hp,5);assert.equal(r.boards[1][4]?.temporary.stealth,2);
+    assert.equal(logs(x.state(),"no-target","3-ordinary").length,0);
+    assert.equal(x.state().rng,77);x.replay();
+  }
 });
 test("zh11 snapshot count remains three after first summon, right first-strike; occupied target rejected",()=>{
   for(const right of [false,true]){
@@ -302,6 +335,20 @@ test("zh28 cap four actual words, only hero when enemy board really empty, no ex
   const id=x.play(0,"zh28",{slot:1},true);x.end();
   assert.equal(x.result(id).heroes[1],179);assert.equal(x.state().players[0].words.length,2);
   assert.equal(logs(x.state(),"random","3-ordinary").length,0);x.replay();
+});
+test("zh28 confirmed auto-spend uses oldest four actual resource UIDs including universal words; leaves newer actual earned quiz word",()=>{
+  const x=fixture([["zh22","zh22","zh22","zh22","zh29","zh28"],[]]);x.begin();
+  for(const i of [1,2,3,4])x.play(0,"zh22",{slot:i},true);x.end();
+  x.begin();x.play(0,"zh29",{slot:5});x.end();
+  const oldest=x.state().players[0].words;
+  assert.equal(oldest.length,4);assert.equal(oldest[0].resourceClass,"w");
+  x.begin();x.play(0,"zh28",{slot:1},true);
+  const all=x.state().players[0].words;assert.equal(all.length,5);
+  const earned=all[4];assert.ok(earned.questionId);
+  x.end();
+  const spent=logs(x.state(),"word-discard","3-ordinary").at(-1)?.data as {uids:number[]};
+  assert.deepEqual(spent.uids,oldest.map(w=>w.uid));
+  assert.deepEqual(x.state().players[0].words,[earned]);x.replay();
 });
 test("all independently completed Chinese cards use actual independent n/v/a questions",()=>{
   const choices:Partial<Record<DesignId,Choice>>={

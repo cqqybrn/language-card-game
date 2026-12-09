@@ -128,8 +128,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   zh10:{ordinary:c=>{
     const {g,side:s,play:p}=c,n=c.four?3:1;
     if(p.correct&&p.choice.target!==undefined&&legalEnemy(g,s,p.choice.target))damage(g,other(s),p.choice.target,n);
-    else if(!p.correct||p.choice.target===undefined||!at(g,other(s),p.choice.target))hero(g,other(s),n);
-    else noTarget(c,"hidden-enemy");
+    else hero(g,other(s),n); // Invalid correct-answer target falls back to the native hero damage.
   }},
   zh11:{ordinary:c=>{const {g,side:s,play:p}=c,u=summon(g,s,p.choice.target!,c.ownCount===3?"tiger":"ink",c.ownCount===3?3:1,c.ownCount===3?2:1);if(!u)noTarget(c,"occupied-slot");else if(p.correct)grant(u,"firstStrike",g.round);}},
   zh12:{ordinary:c=>{const {g,side:s,play:p}=c,u=at(g,s,p.choice.target!);for(const v of c.four?g.players[s].board:[u])if(v)v.extra=true;if(p.correct)grant(u,"firstStrike",g.round);}},
