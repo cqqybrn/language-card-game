@@ -5,6 +5,7 @@ import { checkAnswer } from "../question-session";
 import { gameSeed, seedRandom } from "../sim-rng";
 import { FirstBatchGame, type Command, type Config, type Question, type Questions } from "./game";
 import { def, type Choice, type Side } from "./state";
+import { KEYWORDS } from "../content/first-batch";
 
 export type D1Language = "zh" | "en" | "ja";
 export type D1Config = Config & { languages: [D1Language, D1Language]; rank: "D1" };
@@ -13,15 +14,17 @@ const SIDES = [0, 1] as const;
 type SideCommand = Extract<Command, {side: Side}>;
 export type PlayerCommand = {op:"prepare";uid:number;choice:Choice} |
   {op:"attach";uid:number;host:number} | {op:"exchange";uid:number} | {op:"commit"} |
-  {op:"answer";requestId:string;answer:number};
+  {op:"answer";requestId:string;answer:number} | {op:"select";token:string;ids:string[]} |
+  {op:"cancel";token:string};
 export type QuestionView = {requestId:string;lang:D1Language;rank:"D1";tier:"short";cls:Question["cls"];
   prompt:string;options:string[];issuedAt:number;deadline:number};
 type Seal = {file:string;commit:string;sealSHA256:string};
 type Issued = {side:Side;view:QuestionView;q:ShortQ;seal:Seal};
 export type Feedback = {requestId:string;questionId:string;correct:boolean;reason:"answer"|"expired";
   answeredAt:number;remainMs:number;answer:number|null;correctIndex:number;correctAnswer:string;
+  settlement:"selection-pending"|"settled";
   explanation:string;word:string;gloss:string;glossLang:string;sourceRef:string;license:string;seal:Seal};
-type View = ReturnType<FirstBatchGame["view"]> & {question:QuestionView|null;feedback:Feedback|null};
+type View = ReturnType<FirstBatchGame["view"]> & {question:QuestionView|null;feedback:Feedback|null;answerPolicy:"answer-locks-play"};
 export type PlayerEndpoint = Readonly<{view:()=>View;send:(command:unknown)=>View}>;
 type Event = {kind:"begin";at:number} |
   {kind:"player";side:Side;at:number;command:PlayerCommand;issued?:Issued;feedback?:Feedback} |
@@ -47,6 +50,7 @@ function drawShort(bank:RankedQuiz,rng:()=>number):ShortQ {
 function record(x:unknown):Record<string,unknown> {
   if(!x||typeof x!=="object"||Array.isArray(x)||
     ![Object.prototype,null].includes(Object.getPrototypeOf(x)))throw Error("invalid-command");
+  for(const d of Object.values(Object.getOwnPropertyDescriptors(x)))if(!("value" in d))throw Error("invalid-command-fields");
   return x as Record<string,unknown>;
 }
 function exact(x:Record<string,unknown>,keys:string[]) {
@@ -56,17 +60,42 @@ function positive(x:unknown):number {
   if(typeof x!=="number"||!Number.isSafeInteger(x)||x<=0)throw Error("invalid-number");
   return x;
 }
+// Dense JSON-shaped arrays only: no holes, custom keys, accessors or duplicates.
+function list(raw:unknown,valid:(x:unknown)=>boolean,reason:string):unknown[] {
+  if(!Array.isArray(raw)||Object.getPrototypeOf(raw)!==Array.prototype||
+    Reflect.ownKeys(raw).length!==raw.length+1)throw Error(reason);
+  const values:unknown[]=[];
+  for(let i=0;i<raw.length;i++){
+    const d=Object.getOwnPropertyDescriptor(raw,String(i));
+    if(!d||!("value" in d)||!valid(d.value))throw Error(reason);
+    values.push(d.value);
+  }
+  if(new Set(values).size!==values.length)throw Error(reason);
+  return values;
+}
+function token(raw:unknown):string {
+  if(typeof raw!=="string"||!/^pick:[1-9]\d*:[01]:[1-9]\d*:[1-9]\d*$/.test(raw))throw Error("invalid-selection-token");
+  return raw;
+}
 function choice(raw:unknown):Choice {
-  const c=record(raw);
+  const c=record(raw),out:Record<string,unknown>={};
   for(const k of Reflect.ownKeys(c)){
     if(typeof k!=="string")throw Error("invalid-choice-field");
     const value=c[k];
-    if(["slot","target","bonusTarget","targetUid","affixTarget","repeatTarget"].includes(k))positive(value);
+    if(["slot","target","bonusTarget","targetUid","affixTarget","repeatTarget","wordUid","historyUid"].includes(k))positive(value);
     else if(k==="form"){if(value!==0&&value!==1)throw Error("invalid-form");}
     else if(k==="historyType"){if(value!=="spell"&&value!=="minion")throw Error("invalid-history-type");}
+    else if(k==="direction"){if(value!=="left"&&value!=="right")throw Error("invalid-direction");}
+    else if(k==="wordClass"){if(value!=="n"&&value!=="v"&&value!=="a")throw Error("invalid-word-class");}
+    else if(k==="targets"||k==="targetUids"||k==="keywords"){
+      out[k]=list(value,x=>k==="keywords"?KEYWORDS.some(v=>v===x):
+        typeof x==="number"&&Number.isSafeInteger(x)&&x>0&&(k==="targetUids"||x<=6),"invalid-choice-list");
+      continue;
+    }
     else throw Error("invalid-choice-field");
+    out[k]=value;
   }
-  return structuredClone(c) as Choice;
+  return out as Choice;
 }
 function parse(raw:unknown):PlayerCommand {
   const c=record(raw);
@@ -78,6 +107,10 @@ function parse(raw:unknown):PlayerCommand {
     case "answer":exact(c,["op","requestId","answer"]);
       if(typeof c.requestId!=="string"||typeof c.answer!=="number"||!Number.isSafeInteger(c.answer)||c.answer<0)throw Error("invalid-answer");
       return {op:c.op,requestId:c.requestId,answer:c.answer};
+    case "select":{exact(c,["op","token","ids"]);const t=token(c.token);
+      const ids=list(c.ids,x=>typeof x==="string"&&x.startsWith(t+":")&&/^(0|[1-9]\d*)$/.test(x.slice(t.length+1)),"invalid-selection");
+      return {op:c.op,token:t,ids:ids as string[]};}
+    case "cancel":exact(c,["op","token"]);return {op:c.op,token:token(c.token)};
     default:throw Error("invalid-player-operation");
   }
 }
@@ -107,6 +140,8 @@ export class D1Host {
     if(cfg.rank!=="D1"||!Array.isArray(cfg.languages)||cfg.languages.length!==2||
       cfg.languages.some(l=>!["zh","en","ja"].includes(l)))throw Error("unsupported-d1-profile");
     if(cfg.first!==undefined&&cfg.first!==0&&cfg.first!==1)throw Error("invalid-side");
+    if(cfg.classes!==undefined&&(!Array.isArray(cfg.classes)||cfg.classes.length!==2||
+      SIDES.some(s=>cfg.classes![s]!==cfg.languages[s])))throw Error("wrong-fixture-language");
     for(const s of SIDES)for(const id of [...cfg.hands[s],...(cfg.decks?.[s]??[])]){
       const cls=def(id).cls;
       if(cls!=="neutral"&&cls!==cfg.languages[s])throw Error("wrong-fixture-language:"+id);
@@ -144,17 +179,18 @@ export class D1Host {
     if(a.kind!=="answer"||a.at>=p.view.deadline)throw Error("unexpected-grade-time");
     return checkAnswer(p.q,answer);
   }
-  #finish(s:Side,p:Issued,at:number,answer:number|null):Feedback {
+  #gradeFeedback(s:Side,p:Issued,at:number,answer:number|null):Feedback {
     const m=p.q.meta!;
     const feedback:Feedback={requestId:p.view.requestId,questionId:m.id,
       correct:answer!==null&&checkAnswer(p.q,answer),reason:answer===null?"expired":"answer",
+      settlement:this.#game.view(s).selection?"selection-pending":"settled",
       answeredAt:at,remainMs:Math.max(0,p.view.deadline-at),answer,correctIndex:p.q.answer,
       correctAnswer:p.q.options[p.q.answer],explanation:m.explanation,word:p.q.word,gloss:p.q.gloss,
       glossLang:m.glossLang,sourceRef:m.sourceRef,license:m.license,seal:p.seal};
     this.#pending[s]=null;this.#feedback[s]=feedback;return feedback;
   }
   #view(s:Side):View {
-    return structuredClone({...this.#game.view(s),question:this.#pending[s]?.view??null,feedback:this.#feedback[s]});
+    return structuredClone({...this.#game.view(s),question:this.#pending[s]?.view??null,feedback:this.#feedback[s],answerPolicy:"answer-locks-play"});
   }
   forSide(s:Side):PlayerEndpoint {
     if(s!==0&&s!==1)throw Error("invalid-side");
@@ -168,9 +204,17 @@ export class D1Host {
       if(!p||p.view.requestId!==c.requestId||c.answer>=p.view.options.length)throw Error("invalid-answer-request");
       if(at>=p.view.deadline)throw Error("expired-request");
       this.#dispatch({op:"answer",side:s,id:p.q.meta!.id,answer:c.answer},at,"answer");
-      event.feedback=this.#finish(s,p,at,c.answer);
+      event.feedback=this.#gradeFeedback(s,p,at,c.answer);
     }else {
+      const selection=this.#game.view(s).selection;
+      if(c.op==="select"||c.op==="cancel"){
+        if(!selection||selection.token!==c.token)throw Error("invalid-selection-token");
+        if(c.op==="select"&&(c.ids.length!==selection.count||c.ids.some(id=>!selection.options.some(o=>o.id===id))))throw Error("invalid-selection");
+      }
       const result=this.#dispatch({...c,side:s},at,"action");
+      if(selection&&(c.op==="select"||c.op==="commit")&&this.#feedback[s]){
+        this.#feedback[s]={...this.#feedback[s]!,settlement:"settled"};
+      }
       if(result){event.issued=this.#pending[s]!;this.#feedback[s]=null;}
     }
     this.#events.push(structuredClone(event));this.#lastAt=at;
@@ -192,7 +236,7 @@ export class D1Host {
       const p=this.#pending[s];if(!p||at<p.view.deadline)continue;
       const coreCommand={op:"answer",side:s,id:p.q.meta!.id,answer:0} as const;
       this.#dispatch(coreCommand,at,"expiry");
-      const feedback=this.#finish(s,p,at,null);
+      const feedback=this.#gradeFeedback(s,p,at,null);
       settled.push({side:s,requestId:p.view.requestId,feedback,coreCommand});
     }
     if(settled.length){this.#events.push(structuredClone({kind:"expiry",at,settled}));this.#lastAt=at;}

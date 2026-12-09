@@ -1,5 +1,146 @@
 # 第一批 D1 独立题库适配（开发夹具，非正式入口）
 
+## Current integration freeze (shared host, 2026-12-10)
+
+This section supersedes the historical standalone-adapter notes below.
+The worktree started from main 6d54de589fb3e032d2682cc6c9c530023cf9f357
+and merged independently passed fb97f02ac88f9786fbe287ad6cae27acf3e18782
+with `git merge --no-ff fb97f02 -m "Merge reviewed shared private selection baseline"`
+(no overlapping changed paths against ad70c290). Integration baseline:
+b527fe197bd3a6693db015171c2753e739eeea7e. The coordinator explicitly
+expanded the scope in msg_8404378767ed / msg_acf5b2fe9195 to implement
+the answer-lock decision from 38bb805 (rule section 2.1 and construction
+boundary section 3). Only the host/fixture adapter files and tests, the
+minimal core `game.ts` lock/default path, shared contract test/README and
+this document are modified after that baseline. No handlers, 96 mid-question
+work, question data, old engine, legacy CLI, dependencies, main, design
+materials or D:/cardgame are changed. This is a local review candidate,
+not a main merge or publish.
+
+### Current player and audit contract
+
+- `forSide` is the authenticated-side capability; the trusted host stays
+  private. Before choosing a play the view already contains
+  `answerPolicy:"answer-locks-play"`. A question still has its original
+  strict request shape. `select {token,ids}` and legacy `cancel {token}`
+  reject extra fields/side claims, malformed token, non-dense or duplicate
+  ID lists, wrong option count, IDs outside the frozen request and wrong
+  side/obsolete token. Shared preselection fields (historyUid/wordUid,
+  direction, wordClass and arrays) are validated against the core shape;
+  core validates actual ownership. Explicit config classes must agree with
+  D1 languages. The former en08 unbound fixture now uses en14 with the
+  exact same handler-unbound rejection.
+- Only the owning side sees the frozen core selection and graded feedback.
+  A correctly answered multi-candidate play consumes its quiz ticket but
+  does not yet pay, remove the card, add a plan, increment asked/right/
+  streak or award a word. Feedback is `settlement:"selection-pending"`,
+  distinct from the correct grade. Select finishes in the trusted core
+  exactly once; the private feedback view becomes `settled`. Audit
+  retains the original grade event plus the accepted select/commit and
+  the core paid/selection/native-origin trace, not a second quiz answer.
+- Legacy cancel returns `selection-locked` without mutation; repeated
+  prepare/answer cannot re-issue and reroll. Until answered, commit is
+  blocked. After an answer leaves a selection pending, explicit commit
+  takes the first count frozen options in display order (current printed
+  cards have no competing default), calls the same core finish once,
+  then commits. Opponent may commit first; their private view reveals no
+  candidate/token, answer or resource delta. No new wait window or selection
+  timer is introduced. The existing 3s timer is only for unanswered D1
+  questions; a future planning deadline must use the same default path.
+  True exit abandons the match. Wrong/expired answers and 0/1 legal options
+  settle directly under existing card rules.
+- en10 is *preselected native history UID*, not a new multi-candidate
+  request: authentic correct answer copies the selected previous actual
+  origin; do not invent a new gameplay rule. The host does not implement
+  96 mid questions or new handlers.
+
+### Executed gates (not instructions to install dependencies)
+
+The independent tree had no node_modules. Reused existing local dependency
+directory via an ignored directory junction; no installation or dependency
+edit. Node v24.11.0 / npm 11.6.1. Executed from integration root:
+
+```powershell
+$src=(Resolve-Path ../first-batch-d1-adapter-integrated/prototype/node_modules).Path
+New-Item -ItemType Junction -Path prototype/node_modules -Target $src | Out-Null
+cd prototype
+npm run check
+npm run build
+node --import tsx --test tests/first-batch-shared.test.ts tests/first-batch-d1-adapter.test.ts
+node --import tsx --test tests/first-batch-d1-adapter.test.ts
+node --import tsx --test tests/*.test.ts src/*.test.ts
+$fixed=Join-Path $env:TEMP 'shared-host-fixed.jsonl'
+$real=Join-Path $env:TEMP 'shared-host-real.jsonl'
+node --import tsx src/first-batch/fixture-entry.ts --fixed | Set-Content -Encoding UTF8 $fixed
+node --import tsx src/first-batch/fixture-entry.ts --replay $fixed
+node --import tsx src/first-batch/fixture-entry.ts --real | Set-Content -Encoding UTF8 $real
+node --import tsx src/first-batch/fixture-entry.ts --replay $real
+```
+
+Check/build PASS; full suite **130/130, 0 fail** (125 baseline + 4
+host tests + 1 shared test; D1 host targeted 13/13). Full log locally
+in TEMP/shared-host-full-tests.log. Old 40-card representative digest,
+both frozen 100-game aggregates and CLI 24-packet exact transcript digest
+all passed unchanged (values in historical evidence below). Existing
+complete Japanese 279-short shoe and content seals passed.
+
+Current fixed audit SHA-256 (UTF-8 JSON.stringify, each JSONL replay verified
+full deepEqual and exact SHA):
+
+| Fixture | SHA-256 |
+|---|---|
+| seed77-ja-en | 0862ee6795c42a2a46ddfc956b9983a09b28f3e66b0e74ab1cba73c66ab82753 |
+| zh-en-timeout | 42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2 |
+| zh-en-locked-selection | 98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf |
+
+The ordinary seed77 paths are NOT byte-identical to the historical audits:
+fb adds profession at live/settled snapshot paths, plus en25 baseTargetSlot
+in the timeout play's plans/history/allHistory at those paths; host adds
+feedback settlement. The regression explicitly checks the values at these
+precise paths, removes only these known version additions, then hashes the
+entire remaining JSON (including commands, qids, seals, choices, feedback,
+resource/board/combat/phase trace). Both old hashes in the historical table
+match. No old archive is relabelled as a new byte-identical audit; current
+`--replay` compares full current schema.
+
+New locked fixture has two full zh/en rounds through all seven steps
+(including the reserved 6.5 phase), only signed short questions:
+
+| Paid card | Signed qid / actual cls | Result |
+|---|---|---|
+| zh07 UID1 | zh_d1_s_a_093 / a | frozen 2 choose 1, cancel locked, explicit pick deck UID4 zh03 |
+| en08 UID5 | en_d1_s_a_065 / a | frozen 2 choose 1, explicit pick en01 generated cost1 UID11 |
+| en09 UID6 | en_d1_s_v_058 / v | frozen 6 choose 2, commit default en01/en02 generated cost0 UID12/13 |
+| en10 UID7 | en_d1_s_a_008 / a | round2 preselect origin UID5, native copy en08 UID15 |
+
+The two additional seal hashes are en_d1_s_v_058
+9fa64a4457ba98764aab3e37c0810475c4b35c495c959e69d07545cebbd5ab58 and
+en_d1_s_a_008 253eb6d9c0509e2fa0ed971e717fd1ab9ff2ff97f8f0ac836ff2b07eb6af63c8
+(both D1-en-sealed.json). Actual sourceClass/resourceClass and signed qid
+match the questions; final asked/right/streak zh 1/1/1, en 3/3/3;
+HP20/26, energy20/19. Exactly 4 paid traces / 4 questions / 3 post-answer
+selection traces; no repeated paid effect. The fixture checks pre-payment
+own-state equality, opposing-side privacy and opponent-first commit.
+Additional host tests cover wrong and expired signed candidate-card answers,
+0/1 automatic completion without RNG, malformed/duplicate/foreign/stale
+tokens and arrays, wrong side, repeated answer/prepare, locked cancel,
+valid select after answer deadline (no invented timer), one settlement,
+and replay. Failure assertions compare both complete host audit and both
+views before/after.
+
+Real service timeout run: en d1:1:2 issued 1796847892619,
+deadline 1796847895619, expiry 1796847895651 = 3032ms; answer null,
+grade false, exact paid miss, both sides settled. Current real timeout SHA
+263ded2f06e49c39b6422afd7c547dc48d662d138eb9ecc11e7a4c8a86fac92d;
+all three real-mode JSONL rows replayed deepEqual. Clock-dependent SHA
+is not a cross-run invariant.
+
+## Historical standalone adapter evidence (6d54de5; superseded)
+
+The following preserves the original scope, commands and hashes as historical
+evidence, not current commands or claims of current implementation.
+
+
 ## 范围与基线
 
 总管授权 msg_c391dac2b269；已复核题库基线 f0aea532（含签核补题与安全拼接），共享规则候选 a90c1d21700e005b4d686e2a5d67e3b65781d9fe 尚在独立复核。仅在本开发 worktree 执行：

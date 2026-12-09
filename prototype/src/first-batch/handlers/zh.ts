@@ -1,3 +1,5 @@
+import {deckMerges,resolveSelection} from "../candidates";
+import {takeDeck} from "../generation";
 import { at, other, findUnit, grant, keyword, def, has, empty, summon, locate, move, flip, random, log, type State, type Side, type Play } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
@@ -5,6 +7,14 @@ import { self, bonus, type Handler } from "../handler-api";
 export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   zh01:{placement:c=>{if(c.play.correct)grant(self(c),"shield",c.g.round);}},
   zh03:{},
+  zh07:{
+    candidates:c=>({pool:deckMerges(c.own),count:1,sample:2}),
+    ordinary:c=>{const {g,side:s,play:p}=c;
+      const pick=resolveSelection(g,deckMerges(g.players[s]),1,p.correct?p.selection:undefined)[0];
+      if(pick?.kind==="deck"&&takeDeck(g,s,pick.uid,"zh"))return;
+      grant(self(c),"shield");
+    }
+  },
   zh22:bonus("shield",false),
   zh26:{},
   zh10:{ordinary:c=>{
