@@ -19,9 +19,14 @@ const validEnemy=(c:PlanContext)=>c.choice.target!==undefined&&exists(c.g,other(
 function mergedParticipants(g:State,s:Side,u:Unit){
   if(u.origins.length<2)return;
   if(u.ids.includes("zh04")){
-    grant(u,"firstStrike");
     const p=g.players[s],records=[...p.plans,...p.allHistory];
-    if(records.some(r=>r.card.id==="zh04"&&r.correct&&u.origins.includes(r.card.uid)))grant(u,"shield");
+    const originals=[...new Map(records.filter(r=>r.card.id==="zh04"&&u.origins.includes(r.card.uid)).map(r=>[r.card.uid,r])).values()];
+    if(originals.length){
+      grant(u,"firstStrike");
+      const shieldGranted=!keyword(g,u,"shield")&&originals.some(r=>r.correct);
+      if(shieldGranted)grant(u,"shield");
+      log(g,"zh04-merge",{s,uid:u.uid,sourceUids:originals.map(r=>r.card.uid),shieldGranted});
+    }
   }
   if(u.ids.includes("zh05"))grant(u,"cleave");
   if(u.ids.includes("zh06"))grant(u,"pierce");
@@ -57,6 +62,9 @@ function plannedKeywords(c:CandidateContext):Keyword[]{
   }
   return keys;
 }
+// 101 shared copy provenance/budget API still required: ordinary generated
+// units may be copied by zh24 using its own native origin; copied units may not.
+// Frozen extra(copy) rejects all tokens and cannot safely distinguish them.
 function eligibleCopy(g:State,s:Side,u:Unit|null){
   if(!u||u.token)return undefined;
   const r=nativeRecord(g,u.uid);
@@ -141,9 +149,15 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       const {g,side:s,play:p}=c,pool=slots.filter(i=>empty(g,s,i));
       const count=Math.min(2,Math.max(0,4-g.players[s].board.filter(Boolean).length),pool.length);
       if(!count){grant(self(c),"shield");return;}
-      const legal:CandidateValue[]=pool.map(slot=>({kind:"slot",slot}));
-      const preferred:CandidateValue[]|undefined=p.correct&&p.choice.targets?p.choice.targets.map(slot=>({kind:"slot",slot})):undefined;
-      for(const pick of resolveSelection(g,legal,count,preferred))
+      let placed=0;
+      // The announced order stays frozen even when live capacity shrinks.
+      // Honor every still-legal preference before sampling only the deficit.
+      if(p.correct)for(const slot of p.choice.targets??[]){
+        if(placed>=count)break;
+        if(empty(g,s,slot)&&summon(g,s,slot,"ink",1,1))placed++;
+      }
+      const remaining:CandidateValue[]=pool.filter(slot=>empty(g,s,slot)).map(slot=>({kind:"slot",slot}));
+      for(const pick of resolveSelection(g,remaining,count-placed))
         if(pick.kind==="slot")summon(g,s,pick.slot,"ink",1,1);
     }
   },

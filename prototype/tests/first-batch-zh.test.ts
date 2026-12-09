@@ -91,8 +91,14 @@ test("zh09 afterCombat only surviving source creates adjacent ink, chosen side a
     if(right){assert.equal(board(x.state())[3]?.uid,ink.uid);assert.equal(x.state().rng,77);}else assert.notEqual(x.state().rng,77);
     x.begin();x.end();assert.equal(present(x.state()).length,3);x.replay();
   }
-  const full=fixture([["zh09","nu06","nu06"],[]]);full.begin();full.play(0,"nu06",{slot:2});full.play(0,"zh09",{slot:3,direction:"right"},true);full.play(0,"nu06",{slot:4});full.end();
-  assert.equal(logs(full.state(),"summon").length,0);assert.equal(logs(full.state(),"zh09-shield","7-afterCombat").length,1);assert.equal(full.state().rng,77);full.replay();
+  const full=fixture([["zh09","nu06","nu06"],["zh23"]]);full.begin();full.play(0,"nu06",{slot:2});full.play(0,"zh09",{slot:3,direction:"right"},true);full.play(0,"nu06",{slot:4});full.end();
+  assert.equal(logs(full.state(),"summon").length,0);
+  const shield=logs(full.state(),"zh09-shield","7-afterCombat");assert.equal(shield.length,1);
+  assert.deepEqual(shield[0].data,{s:0,uid:board(full.state())[2]?.uid,until:1});
+  assert.equal(board(full.state())[2]?.temporary.shield,undefined);assert.equal(board(full.state())[2]?.keywords.includes("shield"),false);
+  assert.equal(full.state().rng,77);full.begin();full.play(1,"zh23",{target:3});full.end();
+  assert.equal(board(full.state())[2],null);assert.equal(logs(full.state(),"zh09-shield","7-afterCombat").length,1);
+  full.replay();
   const dead=fixture([["zh09"],["zh22"]]);dead.begin();dead.play(0,"zh09",{slot:3},true);dead.play(1,"zh22",{slot:3});dead.end();
   assert.equal(present(dead.state()).length,0);assert.equal(logs(dead.state(),"summon").length,0);dead.replay();
 });
@@ -303,10 +309,72 @@ test("zh04/05/06 only grant permanent merge keywords upon actual participation, 
     assert.ok(board(absorbed.state())[2]?.origins.includes(j));assert.ok(board(absorbed.state())[2]?.keywords.includes("pierce"));absorbed.replay();
   }
 });
-test("zh14 stale choice falls back to actual legal pool without rolling zero/one; snapshot-four remains separate",()=>{
+test("zh04 original correct shield is restored only by a new merge, not by merely surviving another round",()=>{
+  for(const right of [false,true]){
+    const x=fixture([["nu06","zh04","zh01"],["zh23"]]);x.begin();
+    x.play(0,"nu06",{slot:1});const m=x.play(0,"zh04",{slot:1},right);x.end();
+    assert.equal(board(x.state())[0]?.keywords.includes("shield"),right);
+    assert.ok(board(x.state())[0]?.keywords.includes("firstStrike"));
+    x.begin();x.play(1,"zh23",{target:1});x.end();
+    assert.equal(board(x.state())[0]?.keywords.includes("shield"),false);
+    assert.equal(board(x.state())[0]?.hp,right?7:4);
+    x.begin();x.end();assert.equal(board(x.state())[0]?.keywords.includes("shield"),false);
+    x.begin();const next=x.play(0,"zh01",{slot:1});x.end();
+    const u=board(x.state())[0]!;assert.ok(u.origins.includes(m)&&u.origins.includes(next));
+    const merges=logs(x.state(),"zh04-merge");assert.deepEqual(merges.map(t=>t.round),[1,4]);
+    assert.deepEqual(merges.at(-1)?.data,{s:0,uid:u.uid,sourceUids:[m],shieldGranted:right});
+    assert.equal(u.keywords.filter(k=>k==="shield").length,right?1:0);
+    assert.equal(u.keywords.filter(k=>k==="firstStrike").length,1);x.replay();
+  }
+});
+test("zh04 two original correct components grant one ordinary shield on a real merge; existing shield does not stack",()=>{
+  const x=fixture([["zh04","zh04","zh02","zh01"],["zh23","zh23"]]);x.begin();
+  const m1=x.play(0,"zh04",{slot:1},true),m2=x.play(0,"zh04",{slot:2},true);x.end();
+  assert.equal(board(x.state())[0]?.keywords.includes("shield"),false);assert.equal(board(x.state())[1]?.keywords.includes("shield"),false);
+  x.begin();const merge=x.play(0,"zh02",{target:1,direction:"right"});x.end();
+  const joined=x.result(merge).boards[0][0]!;assert.ok(joined.origins.includes(m1)&&joined.origins.includes(m2));
+  assert.equal(joined.keywords.filter(k=>k==="shield").length,1);assert.equal(joined.keywords.filter(k=>k==="firstStrike").length,1);
+  assert.deepEqual(logs(x.state(),"zh04-merge").map(t=>t.data),[{s:0,uid:joined.uid,sourceUids:[m1,m2],shieldGranted:true}]);
+  x.begin();x.play(0,"zh01",{slot:1});x.end();
+  assert.equal(board(x.state())[0]?.keywords.filter(k=>k==="shield").length,1);assert.equal(board(x.state())[0]?.temporary.shield,undefined);
+  assert.equal((logs(x.state(),"zh04-merge").at(-1)?.data as {shieldGranted:boolean}).shieldGranted,false);
+  x.begin();x.play(1,"zh23",{target:1});x.play(1,"zh23",{target:1});x.end();
+  assert.equal(board(x.state())[0]?.hp,3);assert.equal(board(x.state())[0]?.keywords.includes("shield"),false);
+  assert.equal(logs(x.state(),"shield","3-ordinary").length,1);x.replay();
+});
+test("zh04 does not prolong an already-active temporary shield into an ordinary shield",()=>{
+  const x=fixture([["zh01","zh04"],[]]);x.begin();x.play(0,"zh01",{slot:1},true);
+  const m=x.play(0,"zh04",{slot:1},true);x.end();
+  const merged=x.result(m).boards[0][0]!;
+  assert.equal(merged.temporary.shield,1);assert.equal(merged.keywords.includes("shield"),false);assert.ok(merged.keywords.includes("firstStrike"));
+  assert.equal(board(x.state())[0]?.temporary.shield,undefined);assert.equal(board(x.state())[0]?.keywords.includes("shield"),false);
+  x.replay();
+});
+test("zh14 shrink to one uses first still-legal frozen pick in announced order, wrong uses random",()=>{
+  for(const right of [false,true])for(const order of [[4,5],[5,4]]){
+    const x=fixture([["nu06","zh14","nu06"],[]]);x.begin();x.play(0,"nu06",{slot:1});
+    x.play(0,"zh14",{slot:3,targets:order},right);x.play(0,"nu06",{slot:2});x.end();
+    assert.equal(present(x.state()).length,4);
+    const summons=logs(x.state(),"summon");assert.equal(summons.length,1);
+    if(right){assert.ok(board(x.state())[order[0]-1]?.token);assert.equal(x.state().rng,77);}
+    else assert.notEqual(x.state().rng,77);x.replay();
+  }
+});
+test("zh14 invalid first frozen slot uses next legal selection even when other choices are available",()=>{
   const x=fixture([["zh14","nu06","nu06"],[]]);x.begin();
   x.play(0,"zh14",{slot:3,targets:[4,5]},true);x.play(0,"nu06",{slot:4});x.play(0,"nu06",{slot:1});x.end();
-  assert.equal(present(x.state()).length,4);assert.ok(!board(x.state())[3]?.token);assert.equal(logs(x.state(),"summon").length,1);x.replay();
+  assert.equal(present(x.state()).length,4);assert.ok(!board(x.state())[3]?.token);
+  assert.ok(board(x.state())[4]?.token);assert.equal(logs(x.state(),"summon").length,1);assert.equal(x.state().rng,77);x.replay();
+});
+test("zh14 preserves surviving preference then samples only the deficit, using live rather than snapshot capacity",()=>{
+  const x=fixture([["zh14","nu06"],[]]);x.begin();x.play(0,"zh14",{slot:3,targets:[4,5]},true);x.play(0,"nu06",{slot:4});x.end();
+  const summons=logs(x.state(),"summon");assert.equal(summons.length,2);assert.equal((summons[0].data as {i:number}).i,5);
+  assert.equal(logs(x.state(),"random","3-ordinary").length,1);assert.equal(present(x.state()).length,4);x.replay();
+  const y=fixture([["nu06","nu06","nu06","zh14","zh02"],[]]);y.begin();
+  y.play(0,"nu06",{slot:1});y.play(0,"nu06",{slot:2});y.play(0,"zh02",{target:1,direction:"right"});
+  y.play(0,"nu06",{slot:3});y.play(0,"zh14",{slot:4,targets:[5]},true);y.end();
+  assert.equal(y.state().snapshot![0].filter(Boolean).length,4);assert.equal(present(y.state()).length,4);
+  assert.ok(board(y.state())[4]?.token);assert.equal(y.state().rng,77);y.replay();
 });
 test("zh20 selected already-shielded and selected replaced UID fall back to actual useful unit",()=>{
   for(const stale of [false,true]){
@@ -324,10 +392,44 @@ test("zh21 two paid spells pick same keyword: second finds a distinct remaining 
   x.play(0,"zh21",{target:2},true,values=>{const i=values.findIndex(v=>JSON.stringify(v)===JSON.stringify(a));return [Math.max(0,i)];});
   x.end();assert.equal(board(x.state())[1]?.keywords.length,3);assert.equal(x.state().players[0].asked,2);x.replay();
 });
-test("zh24 no-copy full board/no native source yields own shield without consuming budget",()=>{
-  const x=fixture([["zh24","zh09"],[]]);x.begin();x.play(0,"zh09",{slot:2,direction:"right"},true);x.end();x.begin();
-  x.play(0,"zh24",{slot:4,direction:"left"},true);x.end();
-  assert.equal(x.state().budget[0].length,0);assert.ok(board(x.state())[3]?.keywords.includes("shield"));x.replay();
+test("zh24 a unit created by copy never becomes a new legal copy origin",()=>{
+  const x=fixture([["zh24","zh03","zh24"],[]]);x.begin();
+  const source=x.play(0,"zh03",{slot:2});x.play(0,"zh24",{slot:3,direction:"left"},true);x.end();
+  const copy=board(x.state())[3]!;assert.equal(copy.token,true);assert.equal(copy.atk,2);assert.equal(copy.hp,2);assert.deepEqual(x.state().budget[0],[source]);
+  x.begin();x.play(0,"zh24",{slot:5,direction:"left"},true);x.end();
+  assert.equal(x.state().budget[0].length,0);assert.ok(board(x.state())[4]?.keywords.includes("shield"));
+  assert.equal(board(x.state())[3]?.uid,copy.uid);assert.equal(logs(x.state(),"extra").length,1);x.replay();
+});
+// 101: ordinary generated source provenance and host-origin copy budget are
+// not represented by the frozen shared extra(copy) API. Keep this actual
+// acceptance fixture as TODO rather than assert the current wrong fallback.
+test.todo("zh24 ordinary generated ink copies to 2/2 charging Bi Sheng's native UID (101 shared API pending)",()=>{
+  const x=fixture([["zh11","zh24"],[]]);x.begin();x.play(0,"zh11",{target:2});x.end();
+  const ink=board(x.state())[1]!;assert.equal(ink.token,true);assert.equal(ink.atk,1);assert.deepEqual(ink.ids,[]);
+  x.begin();const bi=x.play(0,"zh24",{slot:3,direction:"left"},true);x.end();
+  const copy=board(x.state())[3]!;
+  assert.ok(copy?.token);assert.equal(copy.atk,2);assert.equal(copy.hp,2);assert.notEqual(copy.uid,ink.uid);
+  assert.equal(board(x.state())[1]?.uid,ink.uid);assert.deepEqual(x.state().budget[0],[bi]);
+  const extra=logs(x.state(),"extra").at(-1)?.data as {origin:number;component:{source:Unit}};
+  assert.equal(extra.origin,bi);assert.equal(extra.component.source.uid,ink.uid);x.replay();
+});
+test.todo("zh24 two distinct ordinary generated inks yield just one selected copy and one host budget (101 shared API pending)",()=>{
+  const x=fixture([["zh11","zh11","zh24"],[]]);x.begin();
+  x.play(0,"zh11",{target:2});x.play(0,"zh11",{target:4});x.end();
+  const ink=board(x.state())[3]!;
+  x.begin();const bi=x.play(0,"zh24",{slot:3,direction:"right"},true);x.end();
+  const copies=present(x.state()).filter(u=>u?.token&&u.atk===2&&u.hp===2);
+  assert.equal(copies.length,1);assert.equal(board(x.state())[0]?.uid,copies[0]?.uid);
+  assert.deepEqual(x.state().budget[0],[bi]);assert.equal(logs(x.state(),"extra").length,1);
+  const extra=logs(x.state(),"extra")[0].data as {origin:number;component:{source:Unit}};
+  assert.equal(extra.origin,bi);assert.equal(extra.component.source.uid,ink.uid);assert.equal(x.state().rng,77);x.replay();
+});
+test("zh24 no actual empty destination grants ordinary shield without rolling or charging even with native adjacent sources",()=>{
+  const x=fixture([["zh24","nu06","nu06","nu06","nu06"],[]]);x.begin();
+  for(const slot of [1,2,4,5])x.play(0,"nu06",{slot});
+  x.play(0,"zh24",{slot:3,direction:"right"},true);x.end();
+  assert.equal(present(x.state()).length,5);assert.ok(board(x.state())[2]?.keywords.includes("shield"));
+  assert.equal(x.state().budget[0].length,0);assert.equal(x.state().rng,77);x.replay();
 });
 test("zh28 cap four actual words, only hero when enemy board really empty, no extra RNG",()=>{
   const x=fixture([["zh22","zh22","zh22","zh22","zh22","zh28"],[]]);x.begin();
