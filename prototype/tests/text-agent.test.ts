@@ -369,6 +369,10 @@ test('fixture: full plan action path, affix, wager failure/success, targets, ult
   await synth;
   assert.equal(p.ultReady, true);
   assert.equal(p.upgrades.length, 2);
+  // Isolate the nested-choice path from the earlier quiz streak. The fixed
+  // noun reward cannot become a wildcard below streak 3; both reward branches
+  // are exercised separately below.
+  p.streak = 0;
   p.words = [{ cls: 'n', word: 'book', gloss: '书' }];
   p.energy = 10;
   const x = g.inst('xuanzang'); p.hand = [x];
@@ -396,6 +400,86 @@ test('fixture: full plan action path, affix, wager failure/success, targets, ult
   await g.resolveRound([xp,{plays:[],ult:null}]);
   assert.deepEqual(p.words.map(w=>w.cls),['v','n','v']);
 });
+
+for (const { draw, rewardClass } of [
+  { draw: 0.5, rewardClass: 'n' },
+  { draw: 0.01, rewardClass: 'w' },
+] as const) {
+  test(`fixture: Xuanzang preselects and copies the first word, retaining ${rewardClass} quiz reward`, async () => {
+    const { g, text, bank, last, reply } = fixture();
+    const p = g.p[0];
+    const x = g.inst('xuanzang');
+    const selected = { cls: 'n' as const, word: 'book', gloss: 'book' };
+    const original = { ...selected };
+    p.hand = [x];
+    p.energy = 3;
+    p.words = [selected];
+    p.streak = 2; // A correct answer reaches the wildcard-eligible streak.
+    bank.short = () => ({ tier: 'short', prompt: 'q', options: ['wrong', 'right'], answer: 1,
+      word: 'river', gloss: 'river', cls: 'n' });
+
+    const legalReply = async (a: unknown) => {
+      assert.ok(last().options.some((o: unknown) => JSON.stringify(o) === JSON.stringify(a)),
+        `action not offered: ${JSON.stringify(a)}`);
+      await reply(a);
+    };
+    const pending = text.plan(g, 0);
+    assert.equal(last().kind, 'plan');
+    await legalReply({ op: 'play', uid: x.uid, slot: 0, target: -1 });
+    assert.equal(last().kind, 'quiz');
+    assert.equal(last().question.tier, 'short');
+
+    // Delegate to the real synchronous settlement, controlling only its one
+    // wildcard draw. No global RNG override spans an await or affects other
+    // games/tests; restore the instance method as well.
+    const settle = g.answerShort;
+    const priorRandom = Math.random;
+    let draws = 0, settlements = 0;
+    g.answerShort = (...args: Parameters<Game['answerShort']>) => {
+      settlements++;
+      const previous = Math.random;
+      Math.random = () => { draws++; return draw; };
+      try { return settle.apply(g, args); }
+      finally { Math.random = previous; }
+    };
+    try { await legalReply({ op: 'answer', index: 1 }); }
+    finally { g.answerShort = settle; }
+    assert.equal(Math.random, priorRandom);
+    assert.equal(settlements, 1);
+    assert.equal(draws, 1);
+    assert.equal(p.streak, 3);
+    const expectedReward = { cls: rewardClass, word: 'river', gloss: 'river' };
+    assert.deepEqual(p.words, [original, expectedReward]);
+    const earned = p.words[1];
+    assert.equal(p.words[0], selected);
+
+    assert.equal(last().choiceKind, 'word');
+    assert.deepEqual(last().choices.map((o: any) => o.label), ['book', 'river']);
+    await legalReply({ op: 'choose', index: 0 });
+    assert.equal(last().choiceKind, 'class');
+    await legalReply({ op: 'choose', index: 1 });
+    assert.equal(last().kind, 'plan');
+    assert.equal(p.energy, 0);
+    assert.ok(!p.hand.includes(x));
+    assert.deepEqual(p.words, [original, expectedReward]); // Preselection is not resolution.
+    await legalReply({ op: 'endPlan' });
+    const plan = await pending;
+    assert.equal(plan.plays.length, 1);
+    assert.equal(plan.plays[0].card, x);
+    assert.equal(plan.plays[0].slot, 0);
+    assert.equal(plan.plays[0].correct, true);
+    assert.deepEqual(plan.plays[0].choice?.word, original);
+    assert.equal(plan.plays[0].choice?.wordClass, 'v');
+
+    g.agents[0].choose = g.agents[1].choose = async () => { throw Error('post-reveal choose'); };
+    await g.resolveRound([plan, { plays: [], ult: null }]);
+    const converted = { ...original, cls: 'v' };
+    assert.deepEqual(p.words, [converted, expectedReward, converted]);
+    assert.equal(p.words[0], selected);
+    assert.equal(p.words[1], earned);
+    assert.notEqual(p.words[2], selected);
+  });
+}
 
 test('mulligan ownership, duplicates, and direct shared action legality', async () => {
   const { g, text, last, reply } = fixture();
