@@ -45,6 +45,8 @@ export interface FxCtx {
   target: number;
   correct: boolean;
   replay?: boolean;
+  /** 当前结算的祖先效果；独立触发（如 Re- 或大招逐张重现）从空链开始。 */
+  effectChain?: readonly string[];
 }
 
 export interface GameConfig {
@@ -632,12 +634,21 @@ export class Game {
 
   async fx(s: Side, id: string, ctx: FxCtx) {
     const f = FX[id];
-    if (f) await f(this, s, ctx);
+    if (!f) return;
+    // 复制与重现可以嵌套，但同一方的同一效果不能在自己的结算链中再次进入。
+    // 例如译者复制狄更斯，狄更斯又重现译者；异步选择时也必须截断循环。
+    const key = `${s}:${id}`;
+    const chain = ctx.effectChain ?? [];
+    if (chain.includes(key)) {
+      this.say(`效果结算：跳过循环触发的${DEF[id].name}`);
+      return;
+    }
+    await f(this, s, { ...ctx, effectChain: [...chain, key] });
   }
 
-  async replay(s: Side, rec: PlayRec) {
+  async replay(s: Side, rec: PlayRec, effectChain?: FxCtx['effectChain']) {
     this.say(`重现：${DEF[rec.id].name}`);
-    await this.fx(s, rec.id, { slot: rec.slot, target: rec.target, correct: rec.correct, replay: true });
+    await this.fx(s, rec.id, { slot: rec.slot, target: rec.target, correct: rec.correct, replay: true, effectChain });
     await this.tick();
   }
 

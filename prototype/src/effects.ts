@@ -165,7 +165,7 @@ export const FX: Record<string, Fx> = {
         const i = await g.agents[s].choose(g, s, 'replay', '狄更斯：重现上一轮的哪张牌？', list.map((r) => ({ label: DEF[r.id].name, desc: DEF[r.id].text })));
         rec = list[i] ?? list[0];
       }
-      await g.replay(s, rec);
+      await g.replay(s, rec, c.effectChain);
     }
     if (!c.replay) p.free += 1;
   },
@@ -315,7 +315,7 @@ export const FX: Record<string, Fx> = {
     }
     const id = g.p[e].slots[i]!.id;
     g.say(`无名译者复制了${DEF[id].name}的登场效果`);
-    await g.fx(s, id, { slot: c.slot, target: Math.floor(rnd() * 5), correct: false, replay: true });
+    await g.fx(s, id, { slot: c.slot, target: Math.floor(rnd() * 5), correct: false, replay: true, effectChain: c.effectChain });
   },
 };
 
