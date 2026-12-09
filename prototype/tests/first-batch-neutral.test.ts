@@ -170,6 +170,56 @@ test("nu09 non-native moves only roundStart to leftmost open unopposed slot",()=
   assert.equal(x.events("move","roundStart").length,1);assert.equal(x.view(0).own.asked,0);x.replay();
 });
 
+test("nu09 current legal slot can stay: @1 never oscillates, @2 moves left once, blocked @1 moves right once",()=>{
+  for(const [initial,enemy,expected] of [[1,false,1],[2,false,1],[1,true,2]] as const){
+    const x=fixture([["nu09"],enemy?["nu06"]:[]]);x.begin();
+    const uid=x.play(0,"nu09",{slot:initial});
+    if(enemy)x.play(1,"nu06",{slot:1});
+    x.end();assert.equal(x.unit(0,initial)?.uid,uid);
+    for(const round of [2,3]){
+      x.begin();assert.equal(x.unit(0,expected)?.uid,uid);
+      const movement=x.events("move","roundStart",round);
+      assert.equal(movement.length,round===2&&initial!==expected?1:0);
+      if(movement.length)assert.deepEqual(movement[0].data,{s:0,origin:uid,i:initial,dest:expected});
+      assert.equal(x.events("no-target","roundStart",round).filter(t=>(t.data as {id:string}).id==="nu09").length,0);
+      x.end();
+    }
+    assert.equal(x.state().rng,77);assert.equal(x.view(0).own.asked,0);x.replay();
+  }
+});
+
+test("nu09 empty legal pool stays put with noTarget; a closed occupied sixth slot is legal to retain",()=>{
+  const x=fixture([["nu09","nu06","nu06","nu06","nu06"],["nu06"]]);x.begin();
+  const uid=x.play(0,"nu09",{slot:1});
+  for(const i of [2,3,4,5])x.play(0,"nu06",{slot:i});
+  x.play(1,"nu06",{slot:1});x.end();x.begin();
+  assert.equal(x.unit(0,1)?.uid,uid);
+  assert.equal(x.events("move","roundStart",2).length,0);
+  assert.equal(x.events("no-target","roundStart",2).filter(t=>(t.data as {id:string}).id==="nu09").length,1);
+  x.end();assert.equal(x.events("random").length,x.events("backwater").length);x.replay();
+
+  const y=fixture([["zh26","nu09","nu06","nu06","nu06","nu06","nu06"],[]]);y.begin();
+  y.play(0,"zh26",{slot:1});for(const i of [2,3,4,5])y.play(0,"nu06",{slot:i});y.end();
+  y.begin();const traveler=y.play(0,"nu09",{slot:6});y.end();
+  y.begin();y.play(0,"nu06",{slot:1});y.end();
+  assert.ok(!y.view(0).own.board.some(u=>u?.ids.includes("zh26")));
+  assert.equal(y.unit(0,6)?.uid,traveler);
+  y.begin();assert.equal(y.unit(0,6)?.uid,traveler);
+  assert.equal(y.events("move","roundStart",4).length,0);
+  assert.equal(y.events("no-target","roundStart",4).filter(t=>(t.data as {id:string}).id==="nu09").length,0);
+  y.end();assert.equal(y.events("random").length,y.events("backwater").length);y.replay();
+});
+
+test("nu09 skips legal-looking but reserved future slot during roundStart",()=>{
+  const x=fixture([["nu09","en11"],[]]);x.begin();
+  const traveler=x.play(0,"nu09",{slot:3}),future=x.play(0,"en11",{slot:1});
+  x.end();assert.equal(x.unit(0,1),null);
+  assert.ok(x.view(0).own.futures.some(p=>p.card.uid===future&&p.choice.slot===1));
+  x.begin();assert.equal(x.unit(0,2)?.uid,traveler);assert.equal(x.unit(0,1),null);
+  assert.deepEqual(x.events("move","roundStart",2).map(t=>t.data),[{s:0,origin:traveler,i:3,dest:2}]);
+  x.end();assert.equal(x.unit(0,1)?.uid,future);assert.equal(x.state().rng,77);x.replay();
+});
+
 test("nu10 non-native rewards actual noun/verb/adjective resources, only shield persists",()=>{
   const x=fixture([["nu10","nu02","nu02","nu02","nu10"],[]],["n","v","a"]);
   x.begin();const empty=x.play(0,"nu10",{slot:5});x.end();

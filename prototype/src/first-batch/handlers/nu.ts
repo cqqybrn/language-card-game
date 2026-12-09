@@ -86,7 +86,11 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     }
   },
   nu09:{roundStart:({g,side:s,unit})=>{
-    const j=slots.find(i=>empty(g,s,i)&&!at(g,other(s),i));if(j===undefined)noTarget(g,s,"nu09");else move(g,s,unit.uid,j);
+    const current=g.players[s].board.indexOf(unit)+1;
+    // Staying in the actual current slot is legal even if its sixth slot has closed.
+    // Only a different destination must be open, empty, and unreserved.
+    const j=slots.find(i=>(i===current||empty(g,s,i))&&!at(g,other(s),i));
+    if(j===undefined)noTarget(g,s,"nu09");else if(j!==current)move(g,s,unit.uid,j);
   }},
   nu10:{ordinary:c=>{
     const {g,side:s}=c,u=self(c),words=g.players[s].words;
