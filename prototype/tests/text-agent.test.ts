@@ -142,7 +142,7 @@ async function wholeGame(lang: Lang, side: Side, illegal = false, seed = 42) {
     assert.deepEqual(end.requestCounts.afterPlan,summarize(requests.filter(r=>['reveal','postReveal'].includes(r.view.phase))));
     assert.deepEqual(end.requestCounts.reveal,summarize(requests.filter(r=>r.view.phase==='reveal')));
     assert.deepEqual(end.requestCounts.postReveal,summarize(requests.filter(r=>r.view.phase==='postReveal')));
-    assert.ok(requests.filter(r=>r.kind==='choose' && r.title.endsWith('?????')).every(r=>r.view.phase==='plan'));
+    assert.ok(requests.filter(r=>r.kind==='choose' && r.title.endsWith('出牌预选')).every(r=>r.view.phase==='plan'));
     assert.ok(transcript.some((r) => r.kind === 'plan'));
     assert.ok(transcript.some((r) => r.kind === 'quiz' && r.question.tier === 'short'));
     if (illegal) assert.equal(errors, 3);
@@ -251,7 +251,7 @@ test('privacy: freeze resources/keywords during AI planning; see reveals only au
   const planning = text.plan(g, 0);
   privacy(last());
   assert.deepEqual(last().view.opponent, snapshot);
-  assert.deepEqual(last().view.visibleEnemySpots, [2, 4]);
+  assert.deepEqual(last().view.visibleEnemySpots, [2, 3, 4]);
   assert.ok(!JSON.stringify(last()).includes('hidden'));
   await reply({ op: 'endPlan' });
   await planning;
@@ -324,17 +324,17 @@ test('fixture: full plan action path, affix, wager failure/success, targets, ult
   await reply({ op: 'attach', affixUid: pre.uid, targetUid: bard.uid });
   assert.equal(last().question.tier, 'short');
   await reply({ op: 'answer', index: 1 });
-  assert.equal(p.energy, 10); // Pre- correct refunds.
+  assert.equal(p.energy, 9); // Pre- correct no longer refunds.
   assert.deepEqual(bard.affixes, [{ id: 'pre', correct: true }]);
   await reply({ op: 'play', uid: bard.uid, slot: 1, target: -1, wager: true });
   await reply({ op: 'answer', index: 0 });
   assert.ok(p.hand.includes(bard));
-  assert.equal(p.energy, 9);
+  assert.equal(p.energy, 8);
   assert.equal(last().view.me.plan.plays.length, 0);
   const words = p.words.length;
   await reply({ op: 'play', uid: bard.uid, slot: 1, target: -1, wager: true });
   await reply({ op: 'answer', index: 1 });
-  assert.equal(p.energy, 8);
+  assert.equal(p.energy, 7);
   assert.equal(p.words.length, words + 2);
   assert.equal(last().view.me.plan.plays.length, 1);
   assert.ok(!last().options.some((a: any) => a.uid === bard.uid));

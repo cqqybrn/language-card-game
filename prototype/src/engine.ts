@@ -47,6 +47,9 @@ export interface FxCtx {
   target: number;
   correct: boolean;
   choice?: ChoicePlan;
+  repeatTarget?: boolean;
+  strictRepeat?: boolean;
+  capture?: ChoicePlan;
   observeComponent?: (key:string,outcome:BaseOutcome)=>void;
   replay?: boolean;
   /** 当前结算的祖先效果；独立触发（如 Re- 或大招逐张重现）从空链开始。 */
@@ -72,7 +75,6 @@ export class Game {
   readonly telemetry?: SimTelemetry;
   private readonly forcedFirst?: Side;
   private evolutions: {s:Side,uid:number,minionUid:number}[] = [];
-  private auraPlays: {s:Side,uid:number}[] = [];
   over = false;
   winner: Side | -1 | null = null;
   log: string[] = [];
@@ -164,13 +166,15 @@ export class Game {
         if (n) { n.kw.forEach((k) => set.add(k)); n.tmpKw.forEach((k) => set.add(k)); }
       }
     }
-    if (this.has(s,'zhuge') && this.count(s)===4) {
-      set.add('stealth');
-      // Observed base aura protection during reveal is a hit even if the board later changes.
-      for(const aura of this.auraPlays) if(aura.s===s) this.telemetry?.complete(aura.uid,'hit');
-    } else if(this.has(s,'zhuge') && p.zhugeForce===this.round) set.add('stealth');
+    this.refreshZhuge(s);
+    if (p.zhugeForce===this.round || p.slots.some(m=>m?.ids.includes('zhuge')&&m.zhugeActivated)) set.add('stealth');
     if (this.up(s, 'shiru') && p.streak >= 5) set.add('firstStrike');
     return set;
+  }
+
+  /** Four-character activation latches to the actual surviving Zhuge unit. */
+  refreshZhuge(s:Side) {
+    if(this.count(s)===4) for(const m of this.p[s].slots) if(m?.ids.includes('zhuge'))m.zhugeActivated=true;
   }
 
   private consume(s: Side, i: number, k: Keyword): boolean {
@@ -220,13 +224,13 @@ export class Game {
     };
   }
 
-  copyOf(m: Minion, full: boolean): Minion {
+  copyOf(m: Minion, full: boolean, size = 1): Minion {
     return {
       ...m, uid: this.uid++,
-      atk: full ? m.atk : 1, hp: full ? Math.max(1, m.hp) : 1,
-      baseAtk: full ? m.baseAtk : 1, baseHp: full ? m.baseHp : 1,
+      atk: full ? m.atk : size, hp: full ? Math.max(1, m.hp) : size,
+      baseAtk: full ? m.baseAtk : size, baseHp: full ? m.baseHp : size,
       kw: [...m.kw], tmpKw: [], extra: 0, mult: 1, cant: false, token: true, ids: [...m.ids],
-      evolving: false, keep: false,
+      evolving: false, keep: false, zhugeActivated: false,
     };
   }
 
@@ -281,6 +285,7 @@ export class Game {
       p.slots[i] = this.copyOf(m, false);
       this.say(`遗影：${m.name}留下了一个复制品`);
     }
+    this.refreshZhuge(s);
     return true;
   }
 
@@ -365,7 +370,6 @@ export class Game {
     this.pay(s, affix);
     target.affixes.push({ id: affix.id, correct });
     this.telemetry?.attach(s,affix.uid,affix.id,target.uid,correct);
-    if (correct && (affix.id === 'pre' || affix.id === 're')) p.energy += 1;
   }
 
   /** 这张随从牌本轮可以放到哪些格子 */
@@ -473,7 +477,9 @@ export class Game {
       p.energy = Math.min(CFG.maxEnergy, this.round + 1);
       p.flags = newFlags();
       p.see = p.seeNext;
+      p.seeLane = p.seeNextLane;
       p.seeNext = 0;
+      p.seeNextLane = undefined;
       for (let k = 0; k < CFG.drawPerRound; k++) this.draw(s);
       if (this.up(s, 'jingxiang') && p.hand.length > 0 && p.hand.length < CFG.handCap) {
         const c = p.hand[0];
@@ -525,13 +531,11 @@ export class Game {
     }
     for (const s of order) {
       const u = plans[s].ult;
-      if (u) await this.resolveUlt(s, u.target);
+      if (u) await this.resolveUlt(s, u.target, u.records, plans[other(s)].tobeDefense);
     }
     for (const s of order) {
       if (this.up(s, 'huanwei')) await this.reposition(s);
     }
-    for (const {s,uid} of this.auraPlays) this.telemetry?.complete(uid,this.has(s,'zhuge') && this.count(s)===4 ? 'hit' : 'noTarget');
-    this.auraPlays = [];
     this.checkOver();
     if (this.over) return;
     await this.combat();
@@ -621,29 +625,29 @@ export class Game {
       if (this.up(s, 'qiangxian')) this.addKw(unit, 'firstStrike');
     }
     if (this.up(s, 'chuzhen')) unit.tmpKw.push('shield');
+    if(affix('pre')?.correct&&!unit.tmpKw.includes('shield')&&!unit.kw.includes('shield'))unit.tmpKw.push('shield');
+    this.refreshZhuge(s);
     await this.tick();
     const times = affix('re') ? 2 : 1;
+    const captured:ChoicePlan={};
     for (let t = 0; t < times; t++) {
-      const result = await this.fx(s,c.id,{slot,target,correct,choice:forTrigger(choice,t),observeComponent:t===0&&this.telemetry?(key,outcome)=>this.telemetry?.component(c.uid,key,outcome):undefined});
+      const ctx=this.triggerContext(s,c,slot,target,correct,choice,captured,t);
+      const result = await this.fx(s,c.id,ctx);
       if (t===0) {
-        if (c.id==='zhuge' && this.telemetry) {
-          this.auraPlays.push({s,uid:c.uid});
-          if(this.count(s)===4) this.telemetry.complete(c.uid,'hit');
-        }
-        else if(c.id==='darwin' && this.telemetry) this.evolutions.push({s,uid:c.uid,minionUid:unit.uid});
+        if(c.id==='darwin' && this.telemetry) this.evolutions.push({s,uid:c.uid,minionUid:unit.uid});
         else this.telemetry?.complete(c.uid,result ?? 'notApplicable');
       }
       if (t===1 && affix('re')) this.telemetry?.affixEffect(c.uid,'re',result && result!=='pending' && result!=='notApplicable' ? result : 'otherMiss');
     }
     const un = affix('un');
-    if (un) { const result=this.strip(s,slot,un.correct); this.telemetry?.affixEffect(c.uid,'un',result); }
+    if (un) { const result=this.strip(s,slot,un.correct,choice?.unDirection); this.telemetry?.affixEffect(c.uid,'un',result); }
     const plural = affix('s');
     if (plural && !p.slots[slot]) this.telemetry?.affixEffect(c.uid,'s','noTarget');
     if (plural && p.slots[slot]) {
       const j = this.nearestEmpty(s, slot);
       if (j >= 0) {
         this.telemetry?.affixEffect(c.uid,'s','hit');
-        p.slots[j] = this.copyOf(p.slots[slot]!, plural.correct);
+        p.slots[j] = this.copyOf(p.slots[slot]!, false, plural.correct?2:1);
         this.say(`-s：${p.slots[slot]!.name}多了一个复制品`);
       } else this.telemetry?.affixEffect(c.uid,'s','noTarget');
     }
@@ -654,6 +658,7 @@ export class Game {
         this.say(`孪生：${p.slots[slot]!.name}多了一个复制品`);
       }
     }
+    this.refreshZhuge(s);
     if (times > 1 || un || plural || DEF[c.id].fx || DEF[c.id].bonus) await this.tick();
   }
 
@@ -669,14 +674,33 @@ export class Game {
     this.say(`${p.name}施放${d.name}`);
     await this.tick();
     if (affix('pre')) this.telemetry?.affixEffect(c.uid,'pre','hit');
+    const captured:ChoicePlan={};
     for (let t=0;t<times;t++) {
-      const result=await this.fx(s,c.id,{slot:-1,target,correct,choice:forTrigger(choice,t),observeComponent:t===0&&this.telemetry?(key,outcome)=>this.telemetry?.component(c.uid,key,outcome):undefined});
+      const result=await this.fx(s,c.id,this.triggerContext(s,c,-1,target,correct,choice,captured,t));
       if (t===0) this.telemetry?.complete(c.uid,result ?? 'notApplicable');
       if (t===1 && affix('re')) this.telemetry?.affixEffect(c.uid,'re',result && result!=='pending' && result!=='notApplicable' ? result : 'otherMiss');
     }
     const un = affix('un');
-    if (un) { const result=target >= 0 ? this.strip(s,target,un.correct) : 'noTarget'; this.telemetry?.affixEffect(c.uid,'un',result); }
+    if (un) { const result=target >= 0 ? this.strip(s,target,un.correct,choice?.unDirection) : 'noTarget'; this.telemetry?.affixEffect(c.uid,'un',result); }
     await this.tick();
+  }
+
+  private triggerContext(s:Side,c:CardInst,slot:number,target:number,correct:boolean,choice:ChoicePlan|undefined,captured:ChoicePlan,t:number):FxCtx {
+    const re=c.affixes.find(a=>a.id==='re');
+    if(t%2===0)for(const k of Object.keys(captured))delete captured[k as keyof ChoicePlan];
+    let selected=forTrigger(choice,t);
+    let repeatTarget=false;
+    if(re && t%2===1) {
+      repeatTarget=true;
+      if(!re.correct) selected={...forTrigger(choice,t-1),...captured};
+      else if(!selected) selected={};
+    }
+    let aim=selected?.target??target;
+    if(re?.correct&&t%2===1&&DEF[c.id].target) {
+      const legal=DEF[c.id].target==='ally'?this.minionSlots(s):this.minionSlots(other(s)).filter(i=>this.hittable(other(s),i));
+      if(!legal.includes(aim)&&legal.length)aim=legal[0];
+    }
+    return {slot,target:aim,correct,choice:selected,repeatTarget,strictRepeat:!!re&&!re.correct&&t%2===1,capture:t%2===0?captured:undefined,observeComponent:t===0&&this.telemetry?(key,outcome)=>this.telemetry?.component(c.uid,key,outcome):undefined};
   }
 
   async fx(s: Side, id: string, ctx: FxCtx) {
@@ -690,7 +714,9 @@ export class Game {
       this.say(`效果结算：跳过循环触发的${DEF[id].name}`);
       return;
     }
-    return await f(this, s, { ...ctx, effectChain: [...chain, key] });
+    const result=await f(this, s, { ...ctx, effectChain: [...chain, key] });
+    this.refreshZhuge(0);this.refreshZhuge(1);
+    return result;
   }
 
   async replay(s: Side, rec: PlayRec, effectChain?: FxCtx['effectChain']) {
@@ -701,11 +727,14 @@ export class Game {
   }
 
   /** Un-：移除敌方随从的关键词和临时状态 */
-  strip(s: Side, slot: number, wide: boolean): BaseOutcome {
+  strip(s: Side, slot: number, wide: boolean, direction?: number): BaseOutcome {
     const e = other(s);
     const base = this.p[e].slots[slot];
     const result = !base || !this.hittable(e,slot) ? 'predictionMiss' : base.kw.length || base.tmpKw.length || base.extra || base.mult !== 1 ? 'hit' : 'otherMiss';
-    const list = wide ? [slot - 1, slot, slot + 1] : [slot];
+    const adjacent=[slot-1,slot+1].filter(i=>this.hittable(e,i) && this.p[e].slots[i]!.kw.length+this.p[e].slots[i]!.tmpKw.length+this.p[e].slots[i]!.extra+Number(this.p[e].slots[i]!.mult!==1)>0);
+    const preferred=slot+(direction??-1);
+    const extra=adjacent.includes(preferred)?preferred:adjacent[0];
+    const list = wide && extra!==undefined ? [slot,extra] : [slot];
     for (const i of list) {
       const m = this.p[e].slots[i];
       if (!m || !this.hittable(e, i)) continue;
@@ -718,7 +747,7 @@ export class Game {
     return result;
   }
 
-  private async resolveUlt(s: Side, target: number) {
+  private async resolveUlt(s: Side, target: number, records?:NonNullable<ChoicePlan['record']>[], defense?:'enemy'|'ally') {
     const p = this.p[s];
     const e = other(s);
     const u = ULT[p.ult];
@@ -734,7 +763,7 @@ export class Game {
     const label = { full: '完整生效', weak: '被削弱', blocked: '被挡下', chaos: '失控' }[outcome];
     this.say(`攻防对答：进攻方${ra.correct ? '答对' : '答错'}，防守方${rd.correct ? '答对' : '答错'}，大招${label}——${u.outcomes[outcome]}`);
     if (rd.correct) this.addWord(e, this.wordSource(e));
-    await ULT_FX[u.id](this, s, outcome, target);
+    await ULT_FX[u.id](this, s, outcome, target, records, defense);
     await this.tick(`大招${label}`);
   }
 

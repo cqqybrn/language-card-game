@@ -31,7 +31,7 @@ test('win/loss/draw by appearance, side Wilson includes draws, mirror counts bot
   assert.equal(r.side[0].winRate,1/3);assert.deepEqual(r.side[0].wilson95,wilson(1,3));
   assert.ok(Math.abs(wilson(2500,5000)![1]-.5-.01385)<.0001);
 });
-test('manual accounting: random direction miss vs predicted spell miss, duplicate FX not duplicate play, generated/drawn/attached',async t=>{
+test('manual accounting: legal direction hit vs predicted spell miss, duplicate FX not duplicate play, generated/drawn/attached',async t=>{
   t.mock.method(Math,'random',()=>0);
   const telemetry=new SimTelemetry(),quiz=new Quiz('en'),agent=new AiAgent(0,quiz);
   const g=new Game({players:[{name:'a',cls:'en',deck:['re'],ult:'once'},{name:'b',cls:'en',deck:[],ult:'once'}],agents:[agent,agent],wordSource:()=>({cls:'n',word:'w',gloss:'g'}),telemetry});
@@ -40,14 +40,14 @@ test('manual accounting: random direction miss vs predicted spell miss, duplicat
   const [re,pre]=p.hand;
   const n=g.inst('newton'),b=g.inst('baibu'),a=g.inst('apprentice');p.hand.push(n,b,a);
   finishAttach(g,0,re,a,true);finishAttach(g,0,pre,n,false);
-  e.slots[0]=g.mk('bard'); // already left; random left misses, right could move.
+  e.slots[0]=g.mk('bard'); // already left; only right is legal.
   const plan:RoundPlan={plays:[],ult:null};
   finishPlay(g,0,plan,n,2,-1,false);
-  finishPlay(g,0,plan,b,-1,4,true);
+  finishPlay(g,0,plan,b,-1,3,true);
   finishPlay(g,0,plan,a,1,-1,false);
   await g.resolveRound([plan,{plays:[],ult:null}]);
   const {cards,affixes}=telemetry.sides[0];
-  assert.equal(cards.newton.base.randomMiss,1);assert.equal(cards.baibu.base.predictionMiss,1);
+  assert.equal(cards.newton.base.hit,1);assert.equal(cards.baibu.base.predictionMiss,1);
   assert.equal(cards.apprentice.played,1);assert.equal(cards.apprentice.base.hit,1);assert.equal(p.words.length,2);
   assert.equal(cards.baibu.answeredCorrect,1);
   assert.deepEqual(affixes.re,{drawn:1,generated:0,generatedObtained:0,obtained:1,attached:1,attachmentCorrect:1});

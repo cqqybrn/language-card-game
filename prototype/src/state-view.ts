@@ -29,8 +29,17 @@ export type PublicPlayer = ReturnType<typeof publicPlayer>;
 export function visibleSpots(g: Game, s: Side, opponentPlan?: RoundPlan): number[] {
   const see = g.p[s].see;
   if (!see || !opponentPlan) return [];
-  const spots = opponentPlan.plays.filter((pl) => DEF[pl.card.id].type === 'minion').map((pl) => pl.slot);
-  return [...new Set(see >= 2 ? spots : spots.slice(0, 1))];
+  const spots = opponentPlan.plays.map(pl=>DEF[pl.card.id].type==='minion'?pl.slot:pl.target);
+  return (see>=2?spots:spots.slice(0,1)).sort((a,b)=>a-b);
+}
+/** Exactly one type, no ID/name/UID or order. Unknown/empty preferred lane falls back
+ * to the lowest occupied planned lane, then the earliest play there. */
+export function visibleType(g:Game,s:Side,opponentPlan?:RoundPlan){
+  const p=g.p[s];if(!p.see||p.seeLane===undefined||!opponentPlan)return null;
+  const spots=visibleSpots(g,s,opponentPlan);if(!spots.length)return null;
+  const slot=spots.includes(p.seeLane)?p.seeLane:spots[0];
+  const pl=opponentPlan.plays.find(pl=>(DEF[pl.card.id].type==='minion'?pl.slot:pl.target)===slot);
+  return pl?{slot,type:DEF[pl.card.id].type}:null;
 }
 
 export function stateView(g: Game, s: Side, plan?: RoundPlan, frozenEnemy?: PublicPlayer, opponentPlan?: RoundPlan) {
@@ -49,5 +58,6 @@ export function stateView(g: Game, s: Side, plan?: RoundPlan, frozenEnemy?: Publ
     },
     opponent: frozenEnemy ?? publicPlayer(g, (1 - s) as Side),
     visibleEnemySpots: visibleSpots(g, s, opponentPlan),
+    visibleEnemyType: visibleType(g,s,opponentPlan),
   };
 }

@@ -1,3 +1,5 @@
+import { preselectDefense, preselectUlt } from './choice-plan';
+import { visibleSpots, visibleType } from './state-view';
 import './style.css';
 import { AiAgent } from './ai';
 import { BLESS, CLS_NAME, DEF, KW_DESC, KW_NAME, RARITY_NAME, STARTER, ULT, UP, WC_NAME } from './cards';
@@ -238,8 +240,8 @@ function recordsModal() {
 // ---------- 玩家的操作接口 ----------
 
 const human: Agent = {
-  plan() {
-    return new Promise((resolve) => {
+  plan(g,s) {
+    return new Promise((resolve,reject) => {
       S.phase = 'plan';
       S.plan = { plays: [], ult: null };
       S.sel = null;
@@ -248,7 +250,12 @@ const human: Agent = {
       S.planDone = resolve;
       S.toast = '出牌阶段：点手牌，再点格子';
       startTimer();
-      render();
+      S.busy=true;
+      void preselectDefense(g,s,S.plan).then(()=>{
+        S.busy=false;
+        if(S.autoConfirm)confirmPlan();
+        render();
+      },reject);
     });
   },
   choose: (_g, _s, _kind, title, opts) => chooseModal(title, opts, S.phase === 'plan' && S.busy && S.cfg.timer ? S.planDeadline : undefined),
@@ -329,7 +336,7 @@ function afterPlay() {
   if (S.autoConfirm) confirmPlan();
 }
 
-app.addEventListener('click', (ev) => {
+app.addEventListener('click', async (ev) => {
   const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (!el) return;
   const act = el.dataset.act!;
@@ -354,7 +361,7 @@ app.addEventListener('click', (ev) => {
     if (S.phase !== 'plan' || S.busy || !p.ultReady) return;
     const u = ULT[p.ult];
     if (S.plan.ult || S.ultPick) { S.plan.ult = null; S.ultPick = false; }
-    else if (u.target === 'none') S.plan.ult = { target: -1 };
+    else if (u.target === 'none') { S.busy=true; S.plan.ult=await preselectUlt(g,0,-1); S.busy=false; if(S.autoConfirm)confirmPlan(); }
     else { S.ultPick = true; S.sel = null; S.toast = u.target === 'ally' ? '点一个己方随从作为大招目标' : '点一个格子作为大招的战线'; }
     render();
     return;
@@ -488,9 +495,10 @@ function slotHTML(side: Side, i: number): string {
     }
     const me = g.p[0];
     if (S.phase === 'plan' && me.see > 0 && S.aiPlan) {
-      const spots = S.aiPlan.plays.filter((pl) => DEF[pl.card.id].type === 'minion').map((pl) => pl.slot);
-      const shown = me.see >= 2 ? spots : spots.slice(0, 1);
+      const shown = visibleSpots(g,0,S.aiPlan), typed=visibleType(g,0,S.aiPlan);
       if (shown.includes(i)) marks.push('<span class="mark peek">对手将在此出牌</span>');
+      if(typed?.slot===i || (typed?.slot===-1&&i===0))marks.push(`<span class="mark peek">${typed.slot===-1?'无指定格：':''}${typed.type==='minion'?'随从':'法术'}</span>`);
+      if(i===0&&shown.includes(-1))marks.push('<span class="mark peek">有无指定格的出牌</span>');
     }
   }
   if (S.plan.ult && S.plan.ult.target === i && ULT[g.p[0].ult].target === 'lane') marks.push('<span class="mark ultm">大招战线</span>');

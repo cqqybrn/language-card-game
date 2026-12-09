@@ -37,11 +37,11 @@ for(const id of ['hualong','newton','shakespeare','dickens','memoir','polo','zha
   }
 }
 test('hualong lost keyword options, Re- independent options, no new prompt on replay',async()=>{
-  const {g,requests}=fixture(),p=g.p[0],c=g.inst('hualong');c.affixes=[{id:'re',correct:false}];p.hand=[c];p.upgrades=['huixiang'];
+  const {g,requests}=fixture(),p=g.p[0],c=g.inst('hualong');c.affixes=[{id:'re',correct:true}];p.hand=[c];p.upgrades=['huixiang'];
   const plan=empty();await selectAndFinishPlay(g,0,plan,c,-1,0,true);
   const choice=plan.plays[0].choice!;
   assert.equal(choice.repeats?.length,3);
-  assert.equal(requests.length,4);
+  assert.equal(requests.length,6);
   assert.equal(new Set(choice.keywordOrder).size,3);
   const m=p.slots[0]!;m.kw=[...choice.keywordOrder!];
   g.agents[0].choose=async()=>{throw Error('No reveal choice');};

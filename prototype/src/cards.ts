@@ -26,36 +26,36 @@ export const CLS_NAME: Record<Lang | 'neutral', string> = { zh: '中文', en: '�
 
 export const CARDS: CardDef[] = [
   // ---------- 中文职业 ----------
-  { id: 'shutong', name: '书童', cls: 'zh', rarity: 'common', cost: 1, type: 'minion', atk: 1, hp: 2, merge: true, text: '拼合' },
+  { id: 'shutong', name: '书童', cls: 'zh', rarity: 'common', cost: 1, type: 'minion', atk: 1, hp: 2, merge: true, wc: 'n', text: '拼合', bonus: '本轮获得护盾' },
   { id: 'shouguan', name: '守关士卒', cls: 'zh', rarity: 'common', cost: 2, type: 'minion', atk: 1, hp: 3, kw: ['shield'], merge: true, text: '拼合。护盾' },
   { id: 'jianke', name: '剑客', cls: 'zh', rarity: 'common', cost: 2, type: 'minion', atk: 3, hp: 2, kw: ['firstStrike'], wc: 'v', text: '先攻', bonus: '获得护盾' },
   { id: 'mulan', name: '花木兰', cls: 'zh', rarity: 'rare', cost: 2, type: 'minion', atk: 2, hp: 2, merge: true, wc: 'n', text: '拼合。拼合后的随从获得先攻', bonus: '同时获得护盾' },
-  { id: 'bisheng', name: '毕昇', cls: 'zh', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 3, wc: 'n', fx: true, text: '登场：复制一个相邻的己方随从，放到最近的空格（复制品为 1/1）', bonus: '复制品保留原本的攻击和生命' },
+  { id: 'bisheng', name: '毕昇', cls: 'zh', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 3, wc: 'n', fx: true, text: '登场：随机复制一个相邻的己方随从，放到最近的空格（复制品为 2/2）', bonus: '出牌时预选复制哪一侧' },
   { id: 'liqingzhao', name: '李清照', cls: 'zh', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 4, text: '四字：每轮结束时获得一张形容词词卡' },
-  { id: 'sunwu', name: '孙武', cls: 'zh', rarity: 'epic', cost: 3, type: 'minion', atk: 2, hp: 3, wc: 'v', fx: true, text: '登场：下一轮出牌时，你能看到对手第一张牌放在哪一格', bonus: '能看到对手所有牌的位置' },
+  { id: 'sunwu', name: '孙武', cls: 'zh', rarity: 'epic', cost: 3, type: 'minion', atk: 2, hp: 3, wc: 'v', fx: true, text: '登场：下一轮出牌时，你能看到对手所有牌的位置', bonus: '出牌时预选一格，下一轮另知该格一张牌是随从还是法术' },
   { id: 'luban', name: '鲁班', cls: 'zh', rarity: 'epic', cost: 3, type: 'minion', atk: 2, hp: 4, text: '在场时你多一个 6 号格' },
-  { id: 'zhuge', name: '诸葛亮', cls: 'zh', rarity: 'epic', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'a', fx: true, text: '四字：你的所有随从获得隐匿', bonus: '登场当轮不满 4 个也生效' },
-  { id: 'libai', name: '李白', cls: 'zh', rarity: 'legend', cost: 4, type: 'minion', atk: 4, hp: 3, wc: 'v', fx: true, target: 'enemy', text: '登场：丢弃至多 4 张词卡，每丢一张对一个随机敌方格造成 2 点伤害，空格则打英雄', bonus: '全部打向你选的那一格' },
+  { id: 'zhuge', name: '诸葛亮', cls: 'zh', rarity: 'epic', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'a', fx: true, text: '登场：你的所有随从本轮获得隐匿。四字：持续到诸葛亮离场', bonus: '诸葛亮自己获得护盾' },
+  { id: 'libai', name: '李白', cls: 'zh', rarity: 'legend', cost: 4, type: 'minion', atk: 4, hp: 3, wc: 'v', fx: true, target: 'enemy', text: '登场：丢弃至多 4 张词卡，每张对随机可命中的敌方随从造成 2 点伤害；没有敌方随从才打英雄', bonus: '仅第一发由你预选格子' },
   { id: 'cangjie', name: '仓颉', cls: 'zh', rarity: 'legend', cost: 5, type: 'minion', atk: 3, hp: 5, wc: 'n', fx: true, text: '登场：把你的一张词卡变成万能词卡', bonus: '改为两张' },
   { id: 'heer', name: '合二为一', cls: 'zh', rarity: 'common', cost: 1, type: 'spell', wc: 'n', fx: true, target: 'ally', text: '把一个己方随从和它相邻的己方随从拼合成一个', bonus: '拼合后的随从获得护盾' },
   { id: 'hualong', name: '画龙点睛', cls: 'zh', rarity: 'common', cost: 1, type: 'spell', wc: 'a', fx: true, target: 'ally', text: '让一个己方随从获得一个随机关键词', bonus: '三选一' },
   { id: 'baibu', name: '百步穿杨', cls: 'zh', rarity: 'common', cost: 2, type: 'spell', wc: 'v', fx: true, target: 'enemy', text: '对一个敌方格子造成 3 点伤害', bonus: '击杀后溢出的伤害打到英雄' },
-  { id: 'yiqi', name: '一气呵成', cls: 'zh', rarity: 'rare', cost: 2, type: 'spell', wc: 'v', fx: true, target: 'ally', text: '让一个己方随从本轮多攻击一次。四字：改为你的所有随从', bonus: '这些随从本轮获得先攻' },
+  { id: 'yiqi', name: '一气呵成', cls: 'zh', rarity: 'rare', cost: 2, type: 'spell', wc: 'v', fx: true, target: 'ally', text: '让一个己方随从本轮多攻击一次。四字：改为你的所有随从', bonus: '仅指定的那个随从本轮获得先攻' },
 
   // ---------- 英语职业 ----------
   { id: 'bard', name: '吟游诗人', cls: 'en', rarity: 'common', cost: 1, type: 'minion', atk: 2, hp: 2, wc: 'n', text: '', bonus: '本轮获得先攻' },
   { id: 'explorer', name: '探险家', cls: 'en', rarity: 'common', cost: 3, type: 'minion', atk: 5, hp: 5, wc: 'n', future: true, text: '将来时：下一轮才登场', bonus: '到来时获得护盾' },
-  { id: 'darwin', name: '达尔文', cls: 'en', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 3, wc: 'a', text: '每轮结束时如果存活，进化成费用高 1 的随机随从', bonus: '进化时保留关键词' },
+  { id: 'darwin', name: '达尔文', cls: 'en', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 3, text: '每轮结束时如果存活，进化成费用高 1 的随机随从' },
   { id: 'austen', name: '简·奥斯汀', cls: 'en', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 4, text: '在场时，你每轮附加的第一张词缀不花能量' },
   { id: 'johnson', name: '塞缪尔·约翰逊', cls: 'en', rarity: 'epic', cost: 3, type: 'minion', atk: 2, hp: 4, text: '在场时词卡堆上限加 2，合成时保留一张词卡' },
   { id: 'shelley', name: '玛丽·雪莱', cls: 'en', rarity: 'epic', cost: 4, type: 'minion', atk: 2, hp: 3, wc: 'n', fx: true, text: '登场：在最近的空格拼出一个造物，取本局你死去的随从里最高的攻击和最高的生命', bonus: '造物获得再起' },
-  { id: 'dickens', name: '狄更斯', cls: 'en', rarity: 'epic', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'v', fx: true, text: '过去时。登场：重现你上一轮打出的一张牌的效果（随机），并且你之后打出的下一张牌不花能量', bonus: '重现哪一张由你选' },
-  { id: 'newton', name: '牛顿', cls: 'en', rarity: 'legend', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'v', fx: true, text: '登场：把敌方所有随从向一侧挤到底，改变对位。方向随机', bonus: '方向由你选' },
+  { id: 'dickens', name: '狄更斯', cls: 'en', rarity: 'epic', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'v', fx: true, text: '过去时。登场：随机重现你上一轮打出的有登场或法术效果的一张牌；没有合法候选则获得护盾。之后打出的下一张牌不花能量', bonus: '出牌时预选重现哪一张' },
+  { id: 'newton', name: '牛顿', cls: 'en', rarity: 'legend', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'v', fx: true, text: '登场：随机选择能改变至少一个对位的方向，把敌方随从挤到底', bonus: '方向由你选' },
   { id: 'shakespeare', name: '莎士比亚', cls: 'en', rarity: 'legend', cost: 5, type: 'minion', atk: 3, hp: 5, wc: 'n', fx: true, text: '登场：获得两张费用为 0 的随机词缀牌', bonus: '改为自选两张' },
-  { id: 'pre', name: 'Pre-', cls: 'en', rarity: 'common', cost: 1, type: 'affix', wc: 'a', text: '词缀。随从获得先攻；法术则先于其他法术结算', bonus: '返还 1 点能量' },
-  { id: 'un', name: 'Un-', cls: 'en', rarity: 'common', cost: 1, type: 'affix', wc: 'a', text: '词缀。登场或生效时，移除对位（或目标格）敌人的所有关键词', bonus: '相邻格子也生效' },
-  { id: 're', name: 'Re-', cls: 'en', rarity: 'rare', cost: 1, type: 'affix', wc: 'v', text: '词缀。登场效果或法术效果触发两次', bonus: '返还 1 点能量' },
-  { id: 's', name: '-s', cls: 'en', rarity: 'rare', cost: 1, type: 'affix', wc: 'n', minionOnly: true, text: '词缀，只能给随从。登场时在最近的空格召唤一个它的复制品（1/1）', bonus: '复制品保留原本的攻击和生命' },
+  { id: 'pre', name: 'Pre-', cls: 'en', rarity: 'common', cost: 1, type: 'affix', wc: 'a', text: '词缀。随从获得先攻；法术则先于其他法术结算', bonus: '被附加的随从登场当轮获得护盾' },
+  { id: 'un', name: 'Un-', cls: 'en', rarity: 'common', cost: 1, type: 'affix', wc: 'a', text: '词缀。登场或生效时，移除对位（或目标格）敌人的所有关键词', bonus: '出牌时预选相邻的一格，也移除该格敌人的关键词' },
+  { id: 're', name: 'Re-', cls: 'en', rarity: 'rare', cost: 1, type: 'affix', wc: 'v', text: '词缀。登场效果或法术效果触发两次，第二次沿用第一次的目标', bonus: '出牌时可另选第二次触发目标' },
+  { id: 's', name: '-s', cls: 'en', rarity: 'rare', cost: 1, type: 'affix', wc: 'n', minionOnly: true, text: '词缀，只能给随从。登场时在最近的空格召唤一个它的复制品（1/1）', bonus: '复制品为 2/2' },
   { id: 'memoir', name: '回忆录', cls: 'en', rarity: 'common', cost: 1, type: 'spell', wc: 'n', fx: true, text: '过去时。把你上一轮打出的一张牌的复制置入手牌（随机）', bonus: '由你选哪一张' },
   { id: 'prophecy', name: '预言', cls: 'en', rarity: 'common', cost: 2, type: 'spell', wc: 'v', fx: true, future: true, target: 'enemy', text: '将来时。下一轮对一个敌方格子造成 5 点伤害', bonus: '那一格是空的话，改打相邻有随从的格子' },
 
@@ -69,7 +69,7 @@ export const CARDS: CardDef[] = [
   { id: 'battuta', name: '伊本·白图泰', cls: 'neutral', rarity: 'rare', cost: 3, type: 'minion', atk: 2, hp: 4, text: '每轮开始时，移动到一个对位为空的己方空格（如果有）' },
   { id: 'xuanzang', name: '玄奘', cls: 'neutral', rarity: 'epic', cost: 3, type: 'minion', atk: 2, hp: 4, wc: 'a', fx: true, text: '登场：把你的一张词卡变成任意词类', bonus: '再获得一张相同的词卡' },
   { id: 'zhenghe', name: '郑和', cls: 'neutral', rarity: 'epic', cost: 5, type: 'minion', atk: 3, hp: 3, wc: 'n', fx: true, text: '登场：在相邻的空格各召唤一艘 2/2 的宝船', bonus: '宝船获得护盾' },
-  { id: 'translator', name: '无名译者', cls: 'neutral', rarity: 'legend', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'a', fx: true, text: '登场：复制并触发对手场上一个随机随从的登场效果', bonus: '由你选' },
+  { id: 'translator', name: '无名译者', cls: 'neutral', rarity: 'legend', cost: 4, type: 'minion', atk: 3, hp: 4, wc: 'a', fx: true, text: '登场：随机复制并触发对手场上有登场效果的一个随从的效果；没有合法候选则获得护盾', bonus: '出牌时预选敌方格子' },
 
   // ---------- 衍生物 ----------
   { id: 'moling', name: '墨灵', cls: 'neutral', rarity: 'common', cost: 0, type: 'minion', atk: 1, hp: 1, token: true, text: '' },
@@ -103,11 +103,11 @@ export const ULTS: UltDef[] = [
   },
   {
     id: 'once', name: 'Once upon a time', cls: 'en', target: 'none', text: '重现你上一轮打出的牌的效果',
-    outcomes: { full: '重现上一轮所有牌的效果', weak: '重现其中两张，由你选', blocked: '重现一张，随机', chaos: '随机重现其中若干张' },
+    outcomes: { full: '重现上一轮所有牌的效果', weak: '重现其中至多两张，出牌时预选', blocked: '重现一张，随机', chaos: '随机重现其中若干张' },
   },
   {
     id: 'tobe', name: 'To be, or not to be', cls: 'en', target: 'lane', text: '指定一条战线，决定那一格随从的生死',
-    outcomes: { full: '消灭该格的敌方随从，你的随从留下', weak: '该格双方的随从都被消灭', blocked: '由对手决定该格哪一方的随从被消灭', chaos: '随机消灭该格的一个随从' },
+    outcomes: { full: '消灭该格的敌方随从，你的随从留下', weak: '该格双方的随从都被消灭', blocked: '由防守方在出牌阶段预设消灭哪一方随从', chaos: '随机消灭该格的一个随从' },
   },
 ];
 export const ULT: Record<string, UltDef> = Object.fromEntries(ULTS.map((u) => [u.id, u]));

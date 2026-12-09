@@ -1,3 +1,4 @@
+import { preselectDefense, preselectUlt } from './choice-plan';
 import { DEF } from './cards';
 import type { Agent, Game } from './engine';
 import { finishAttach, selectAndFinishPlay, planActions, type PlanAction } from './plan-actions';
@@ -101,12 +102,13 @@ export class TextAgent implements Agent {
     const plan: RoundPlan = { plays: [], ult: null };
     this.currentPlan = plan;
     try {
+      if(g.p[(1-s) as Side].ult==='tobe'&&g.p[(1-s) as Side].ultReady)await preselectDefense(g,s,plan);
       for (;;) {
         const reply = await this.io.request({ kind: 'plan', side: s, view: this.view(g, s), options: planActions(g, s, plan) });
         const a = reply as PlanAction;
         if (a.op === 'endPlan') return plan;
         if (a.op === 'cancelUlt') { plan.ult = null; continue; }
-        if (a.op === 'ult') { plan.ult = { target: a.target }; continue; }
+        if (a.op === 'ult') { plan.ult = await preselectUlt(g,s,a.target); continue; }
         const c = g.p[s].hand.find((c) => c.uid === (a.op === 'play' ? a.uid : a.affixUid))!;
         const d = DEF[c.id];
         let correct = false;

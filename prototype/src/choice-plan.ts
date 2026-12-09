@@ -7,6 +7,9 @@ export type ChoicePlan = {
   /** Independent preselection for additional direct triggers, never nested recursively. */
   repeats?: ChoicePlan[];
   direction?: number;
+  target?: number;
+  copiedTarget?: number;
+  unDirection?: number;
   affixes?: string[];
   keywordOrder?: Keyword[];
   cardOrder?: string[];
@@ -30,6 +33,14 @@ async function selectOne(g: Game, s: Side, plan: RoundPlan, c: CardInst, slot: n
   const ordered = <T>(a: T[], i: number) => [a[i], ...a.filter((_, j) => j !== i)];
   if (correct) {
     switch (c.id) {
+      case 'bisheng': {
+        const lanes=[slot-1,slot+1].filter(i=>g.slotOpen(s,i));
+        return {lane:lanes[await choose('allyMinion',lanes.map(i=>({label:`${i+1} 号格`})))]};
+      }
+      case 'sunwu': {
+        const lanes=Array.from({length:g.slotCount((1-s) as Side)},(_,i)=>i).concat(-1);
+        return {lane:lanes[await choose('spyLane',lanes.map(i=>({label:i<0?'无指定格的牌':`${i+1} 号格`})))]};
+      }
       case 'newton': return { direction: await choose('direction', [{ label: '挤向左侧（1 号格）' }, { label: '挤向右侧' }]) };
       case 'shakespeare': {
         const affixes = [];
@@ -81,13 +92,58 @@ async function selectOne(g: Game, s: Side, plan: RoundPlan, c: CardInst, slot: n
  */
 export async function preselect(g:Game,s:Side,plan:RoundPlan,c:CardInst,slot:number,target:number,correct:boolean):Promise<ChoicePlan|undefined> {
   const choices = await selectOne(g,s,plan,c,slot,target,correct);
-  if(!choices) return undefined;
-  const copies=(c.affixes.some(a=>a.id==='re')?2:1)*(DEF[c.id].type==='spell' && g.up(s,'huixiang') ? 2:1);
-  if(copies===1)return choices;
-  const repeats:ChoicePlan[]=[];
-  for(let i=1;i<copies;i++) repeats.push((await selectOne(g,s,plan,c,slot,target,correct))??{});
-  return {...choices,repeats};
+  const d=DEF[c.id], re=c.affixes.find(a=>a.id==='re'), un=c.affixes.find(a=>a.id==='un'&&a.correct);
+  const ask=async(kind:string,opts:Option[])=>{
+    if(opts.length<=1)return 0;
+    const i=await g.agents[s].choose(g,s,kind,kind+'：出牌预选',opts);
+    if(!Number.isInteger(i)||i<0||i>=opts.length)throw Error('Illegal preselection');
+    return i;
+  };
+  const result:ChoicePlan={...choices};
+  if(un){
+    const lane=d.type==='minion'?slot:target;
+    const dirs=[-1,1].filter(x=>lane>=0&&g.slotOpen((1-s) as Side,lane+x));
+    if(dirs.length)result.unDirection=dirs[await ask('Un-',dirs.map(x=>({label:`${lane+x+1} 号格` })))];
+  }
+  const copies=(re?2:1)*(d.type==='spell' && g.up(s,'huixiang') ? 2:1);
+  if(copies>1){
+    const repeats:ChoicePlan[]=[];
+    for(let i=1;i<copies;i++){
+      if(re && i%2===1){
+        if(!re.correct){repeats.push({});continue;}
+        let aim=target;
+        if(d.target){const lanes=g.validTargets(s,c,plan);if(lanes.length)aim=lanes[await ask('Re-',lanes.map(x=>({label:`第二次目标：${x+1} 号格` })))];}
+        const targetChoiceIds=['bisheng','newton','dickens','translator','memoir'];
+        const repeat=(await selectOne(g,s,plan,c,slot,aim,correct||targetChoiceIds.includes(c.id)))??{};
+        repeats.push({...repeat,target:aim});
+      }else repeats.push((await selectOne(g,s,plan,c,slot,target,correct))??{});
+    }
+    result.repeats=repeats;
+  }
+  return Object.keys(result).length?result:undefined;
 }
 export function forTrigger(choice:ChoicePlan|undefined,i:number):ChoicePlan|undefined {
   return i===0?choice:choice?.repeats?.[i-1]??choice;
+}
+
+export async function preselectUlt(g:Game,s:Side,target:number):Promise<NonNullable<RoundPlan['ult']>> {
+  const p=g.p[s], result:NonNullable<RoundPlan['ult']>={target};
+  if(p.ult==='once'){
+    const pool=p.lastPlays.flatMap((r,index)=>DEF[r.id].fx?[{id:r.id,index}]:[]);
+    const records=[];
+    for(let k=0;k<2&&pool.length;k++){
+      const i=pool.length>2-k?await g.agents[s].choose(g,s,'replay',`Once：削弱效果第 ${k+1} 张出牌预选`,pool.map(r=>({label:DEF[r.id].name,desc:`上一轮第 ${r.index+1} 张`}))):0;
+      records.push(pool.splice(Number.isInteger(i)&&i>=0&&i<pool.length?i:0,1)[0]);
+    }
+    result.records=records;
+  }
+  return result;
+}
+/** Only public opposing ultimate readiness is consulted, never its hidden target or plan. */
+export async function preselectDefense(g:Game,s:Side,plan:RoundPlan) {
+  const e=g.p[(1-s) as Side];
+  if(e.ult==='tobe'&&e.ultReady){
+    const i=await g.agents[s].choose(g,s,'tobe','To be 防守：预设若挡下大招消灭哪一方随从（未知战线）',[{label:'对手的随从'},{label:'自己的随从'}]);
+    plan.tobeDefense=i===1?'ally':'enemy';
+  }
 }

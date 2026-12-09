@@ -63,6 +63,7 @@ export interface Minion {
   ids: string[];
   evolving: boolean;
   keep: boolean;
+  zhugeActivated?: boolean;
 }
 
 export interface WordCard {
@@ -82,7 +83,8 @@ export interface Plan {
 
 export interface RoundPlan {
   plays: Plan[];
-  ult: { target: number } | null;
+  ult: { target: number; records?: NonNullable<ChoicePlan['record']>[] } | null;
+  tobeDefense?: 'enemy' | 'ally';
 }
 
 export interface PlayRec {
@@ -145,6 +147,8 @@ export interface Player {
   sixth: boolean;
   see: number;
   seeNext: number;
+  seeLane?: number;
+  seeNextLane?: number;
   zhugeForce: number;
   pendingDmg: number;
   flags: RoundFlags;

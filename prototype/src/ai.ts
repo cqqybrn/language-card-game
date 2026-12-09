@@ -1,3 +1,4 @@
+import { preselectDefense, preselectUlt } from './choice-plan';
 import { DEF, ULT } from './cards';
 import { CFG, pick, rnd, type Agent, type Game } from './engine';
 import { canAttach, canPlay, finishAttach, selectAndFinishPlay, ultTargets } from './plan-actions';
@@ -16,6 +17,7 @@ export class AiAgent implements Agent {
     const e = g.p[other(s)];
     const plan: RoundPlan = { plays: [], ult: null };
 
+    await preselectDefense(g,s,plan);
     const answer = (c: CardInst): boolean => {
       const d = DEF[c.id];
       if (!d.wc) return false;
@@ -60,8 +62,8 @@ export class AiAgent implements Agent {
         if (d.target === 'enemy') {
           if (c.id === 'libai' && p.words.length < 2) continue;
           const open = [...Array(g.slotCount(other(s))).keys()];
-          const face = open.filter((i) => !e.slots[i]);
-          target = face.length ? pick(face) : pick(open);
+          const occupied = open.filter(i=>g.hittable(other(s),i));
+          target = occupied.length ? pick(occupied) : pick(open);
         }
         taken.add(slot);
       } else {
@@ -98,6 +100,7 @@ export class AiAgent implements Agent {
       else if (u.id === 'tobe' && theirs.length) plan.ult = { target: theirs.sort((a, b) => e.slots[b]!.atk - e.slots[a]!.atk)[0] };
     }
     if (plan.ult && !ultTargets(g, s, plan).includes(plan.ult.target)) plan.ult = null;
+    if(plan.ult)plan.ult=await preselectUlt(g,s,plan.ult.target);
     return plan;
   }
 
