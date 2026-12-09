@@ -25,6 +25,7 @@ interface Manifest {
   counts: Record<string,{count:number; type:Counts; rarity:Counts; channel:Counts; nativeQuestions:number; hiddenNotes:number}>;
   presetEvidence: PresetEvidence[];
   legacyReplay: {deck0:string; deck1:string; accuracy:number[]; masterSeed:number; index:number; digest:string};
+  approvedBoundary:{sourceCommit:string;path:string;blob:string;sha256:string;wordClassCommit:string;clarificationCommit:string;ultimateInterfaceCommit:string;selectionAny:Counts;primarySelection:Counts;warning:string};
 }
 const manifest: Manifest = JSON.parse(readFileSync(
   new URL("../src/content/first-batch/manifest.json",import.meta.url),"utf8"));
@@ -84,7 +85,7 @@ test("every card field is legal and reconstructs its frozen table and CSV row",(
     assert.deepEqual(c.availability,{collectible:true,implementation:"pending",
       competitive:c.cls==="ja"?"experimental":"not-enabled"},c.id);
     assert.equal(c.question.native,c.correctText!==null,c.id);
-    assert.equal(c.question.wordClass,c.question.native?"pending":null,c.id);
+    assert.equal(c.question.wordClass,c.question.native?"any":null,c.id);
     assert.equal(c.question.policy,c.type==="affix"?"paid-affix-only":c.question.native?"native":"none",c.id);
     if(c.question.native) {
       assert.match(c.source.estimateLimit??"",/^\d\.\d\/\d\.\d$/,c.id);
@@ -123,6 +124,15 @@ test("locked counts by class, type, rarity, channel and native answer flag",()=>
   assert.deepEqual(tally(FIRST_BATCH_CARDS.map(c=>c.type)),{minion:73,spell:12,affix:6});
   assert.deepEqual(tally(FIRST_BATCH_CARDS.map(c=>c.rarity)),{"平":34,"巧":33,"奇":16,"绝":8});
   assert.equal(FIRST_BATCH_CARDS.filter(c=>c.question.native).length,71);
+  assert.equal(FIRST_BATCH_CARDS.filter(c=>c.question.wordClass==="any").length,71);
+  assert.equal(FIRST_BATCH_CARDS.filter(c=>c.question.wordClass===null).length,20);
+  for(const [cls,any,primary] of [["zh",10,9],["en",13,12]] as const){
+    const cs=FIRST_BATCH_CARDS.filter(c=>c.cls===cls);
+    assert.equal(cs.filter(c=>c.selectionAny).length,any);
+    assert.equal(cs.filter(c=>c.primaryBonus==="selection").length,primary);
+  }
+  for(const id of ["zh20","en25"] as const){assert.equal(card(id).selectionAny,true);assert.equal(card(id).primaryBonus,"gain");}
+  assert.equal(FIRST_BATCH_CARDS.filter(c=>c.boundary).length,19);
   assert.equal(FIRST_BATCH_CARDS.filter(c=>c.optionalUnapprovedNote).length,58);
 });
 
@@ -222,6 +232,15 @@ test("revalidate exact locked Git blobs, printed row text, CSV and both preset r
   const repo=process.env.FIRST_BATCH_SOURCE_REPO??"D:/cardgame";
   if(!process.env.FIRST_BATCH_SOURCE_REPO&&!existsSync(repo)) {t.skip("Set FIRST_BATCH_SOURCE_REPO to the frozen design Git repository for raw-source audit.");return;}
   const files=new Map<string,string>();
+  const boundary=manifest.approvedBoundary,ref=boundary.sourceCommit+":"+boundary.path;
+  const boundaryRaw=execFileSync("git",["-C",repo,"show",ref]);
+  assert.equal(sha(boundaryRaw),boundary.sha256);
+  assert.equal(execFileSync("git",["-C",repo,"rev-parse",ref],{encoding:"utf8"}).trim(),boundary.blob);
+  for(const c of FIRST_BATCH_CARDS)if(c.boundary){
+    assert.equal(c.boundary.sourceCommit,boundary.sourceCommit);
+    const row=boundaryRaw.toString("utf8").split(/\r?\n/)[c.boundary.line-1].split("|");
+    assert.ok(row[1].includes(c.id));assert.equal(c.boundary.text,row[2].trim());
+  }
   assert.equal(Object.keys(manifest.sourceFiles).length,7);
   for(const [path,ref] of Object.entries(manifest.sourceFiles)) {
     const revision=manifest.sourceCommit+":"+path;

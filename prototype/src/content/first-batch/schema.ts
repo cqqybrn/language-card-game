@@ -81,10 +81,13 @@ export interface CardBlueprint {
   readonly target: string;
   readonly baseText: string;
   readonly correctText: string | null;
+  /** Whether any correct-answer-only preselection is needed; independent of dominant bonus kind. */
+  readonly selectionAny: boolean;
+  readonly primaryBonus: "selection" | "gain" | "none";
   readonly question: {
     readonly native: boolean;
     /** Never infer word-class from old cards, names, or optional notes. */
-    readonly wordClass: "n" | "v" | "a" | "pending" | null;
+    readonly wordClass: "any" | null;
     readonly policy: "native" | "none" | "paid-affix-only";
   };
   readonly availability: {
@@ -101,5 +104,7 @@ export interface CardBlueprint {
     readonly visibility: "hidden-unapproved";
   };
   readonly pending?: readonly string[];
+  /** Approved implementation constraint, distinct from locked printed row text. */
+  readonly boundary?: {readonly sourceCommit:string;readonly line:number;readonly text:string};
   readonly source: SourceRow;
 }

@@ -674,11 +674,26 @@
     "digest": "12b657a3f0ac43d3d34137f77b547e896ff11e3577ef954379915cb526073d75"
   },
   "unresolvedGlobal": [
-    "91原生答题标志已明确；71张答题牌无逐牌题目词类映射，保持pending，不从旧40牌推断。",
-    "补充规则六/七步和牌行只提供设计时序，未绑定任何执行处理器。",
+    "牌面与归档状态仍未开放正式试玩；真实规则绑定见src/first-batch。",
     "小注58条待批准，单独隐藏；不作为题库、显示或规则输入。",
-    "en19保留当前优先战线规则；补充规则的开关关闭时为原顺序，不实现或决定开关。",
-    "中文/英语牌表自查“选择权”名单分别漏苏轼、法拉第（逐牌答对列明确可选）；不调整牌行或用自查覆盖。",
-    "zh11精确3个随从、zh13四字跨轮、zh15从揭示开始、en19非最左/失效回退等具体时序边界详见逐牌pending；不自行定数或补规则。"
-  ]
+    "七大招和未绑定牌效待后续分片。"
+  ],
+  "approvedBoundary": {
+    "sourceCommit": "3703b63f09e1e66f759bad5f1782de40b9b90c99",
+    "path": "设计/第一批/第一批-逐牌施工边界与词类接口.md",
+    "blob": "f9b9ee92bb6f35f8dcba941896031449c507de1d",
+    "sha256": "91d09288adcb3aeee661e2bc5268ca9970bddfe3a0bdc1203796bdb514f53393",
+    "wordClassCommit": "78850a105c0517f01272cef529e06963562b998c",
+    "clarificationCommit": "672cbb33eb88db04e0da94310062edc7f1519150",
+    "ultimateInterfaceCommit": "dac54524edb669e18f3ac46154b0cdd5aa0b212c",
+    "selectionAny": {
+      "zh": 10,
+      "en": 13
+    },
+    "primarySelection": {
+      "zh": 9,
+      "en": 12
+    },
+    "warning": "英语含任何选择13/24=54.2%，超过原35–50目标；不调整卡面。"
+  }
 }
