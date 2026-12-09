@@ -32,14 +32,14 @@ export function resolve(g:State) {
   for(const s of order(g)){
     const p=g.players[s];const arrivals=p.futures.filter(x=>x.round===g.round);p.futures=p.futures.filter(x=>x.round!==g.round);
     plays[s]=[...arrivals,...p.plans.filter(x=>!def(x.card.id).mechanics.includes("future"))];
-    for(const x of p.plans.filter(x=>def(x.card.id).mechanics.includes("future"))){p.futures.push({...x,round:g.round+1,arrival:true});log(g,"future-reserved",{s,uid:x.card.uid});}
+    for(const x of p.plans.filter(x=>def(x.card.id).mechanics.includes("future"))){p.futures.push({...x,round:g.round+1,arrival:true,futureStatus:"pending"});log(g,"future-reserved",{s,uid:x.card.uid});}
     for(const x of plays[s]){
       if(def(x.card.id).type!=="minion")continue;
       let i=x.choice.slot!;
       if(!open(g,s,i)){
         const otherSlots=new Set(plays[s].filter(y=>y!==x&&def(y.card.id).type==="minion").map(y=>y.choice.slot));
         const fallback=[1,2,3,4,5,6].filter(j=>open(g,s,j)&&!at(g,s,j)&&!otherSlots.has(j)&&!p.futures.some(z=>z.choice.slot===j)).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)||a-b)[0];
-        if(fallback===undefined){p.hand.push(x.card);log(g,"future-return",{s,uid:x.card.uid});continue;}i=fallback;
+        if(fallback===undefined){x.futureStatus="failed";p.hand.push(x.card);log(g,"future-return",{s,uid:x.card.uid});continue;}i=fallback;
       }
       const u=unit(g,x),old=at(g,s,i);
       if(old&&def(x.card.id).mechanics.includes("merge"))merge(u,old);
@@ -57,7 +57,10 @@ export function resolve(g:State) {
   const yomi=(p:Play)=>def(p.card.id).mechanics.some(x=>x==="yomiCome"||x==="yomiEmpty");
   const active=(s:Side,p:Play)=>def(p.card.id).type==="spell"||!!findUnit(g,s,p.unitUid);
   phase(g,"3-ordinary");
-  for(const s of order(g))for(const p of plays[s])if(def(p.card.id).type==="spell"||p.unitUid!==undefined){
+  for(const s of order(g))for(const p of plays[s])if(active(s,p)){
+    if(p.arrival)p.futureStatus="arrived";
+    if(p.card.id==="en12"||p.card.id==="en25"||p.card.id==="en19")p.baseTargetSlot=p.choice.target;
+    if(p.card.id==="en23")p.baseTargetSlot=p.choice.slot;
     g.players[s].history.push(structuredClone(p));g.players[s].allHistory.push(structuredClone(p));
   }
   for(const s of order(g))for(const p of plays[s])if(active(s,p)&&HANDLERS[p.card.id]?.early){HANDLERS[p.card.id]!.early!(ctx(s,p));log(g,"early-result",{s,uid:p.card.uid,boards:g.players.map(p=>p.board)});}

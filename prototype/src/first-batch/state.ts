@@ -1,4 +1,6 @@
 import { FIRST_BATCH_BY_ID, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
+import type {CandidateValue} from "./candidates";
+import type {Profession} from "./generation";
 export type Side = 0 | 1;
 export type WC = "n" | "v" | "a";
 export const other = (s: Side): Side => s === 0 ? 1 : 0;
@@ -7,7 +9,7 @@ export const def = (id: DesignId): CardBlueprint => {
   if (!card) throw Error("unknown-card");
   return card;
 };
-export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number };
+export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number; targets?: number[]; targetUids?: number[]; direction?: "left"|"right"; wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[] };
 export type Affix = { id: DesignId; correct: boolean };
 export type Card = { uid: number; id: DesignId; cost: number; affixes: Affix[] };
 export type Unit = {
@@ -15,10 +17,10 @@ export type Unit = {
   keywords: Keyword[]; temporary: Partial<Record<Keyword, number>>; extra: boolean; frozen: boolean;
   newThisRound: boolean; form?: 0 | 1; token?: boolean;
 };
-export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number };
+export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; futureStatus?: "pending"|"arrived"|"failed" };
 export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; questionId?: string };
 export type Player = {
-  hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
+  profession?: Profession; hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
   words: Word[]; streak: number; asked: number; right: number;
   plans: Play[]; futures: Play[]; history: Play[]; lastHistory: Play[];
   allHistory: Play[]; dead: {uid:number;id:DesignId;cost:number;atk:number;hp:number}[];
