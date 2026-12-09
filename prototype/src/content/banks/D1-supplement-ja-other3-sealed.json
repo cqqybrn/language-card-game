@@ -1,0 +1,264 @@
+{
+  "schema": "cardgame-d1-static-supplement-v1",
+  "baseCommit": "5192b42",
+  "baseManifestSHA256": {
+    "ja": "c5cd301f43fe8b1f15cf4dea71fbb03b52f3c79c7fee2b23c3f6713668bba0f7"
+  },
+  "candidateFile": "ja_other3_candidates.json",
+  "candidateSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+  "blindInputSHA256": "502ab8a416808e6c1f8a49a88fdb24c799854e8f6f865d3e06a2fda0cebc7f09",
+  "auditSHA256": "f61a0e1e48e7c6d0520fd08462c0bd377c8c63783ee0aadd1c554af71e84766f",
+  "authority": "总管增补授权 msg_873047c43bd7；学习设计仅批准本新记录，原白名单不改、未通过保留隔离",
+  "counts": {
+    "ja": {
+      "mid": 4,
+      "long": 4
+    }
+  },
+  "records": [
+    {
+      "blind": {
+        "qid": "ja_d1_m_051",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "（现在每天都跑步。）\n毎日、___。",
+        "options": [
+          "走ります",
+          "走りたい",
+          "走りです",
+          "走るます"
+        ],
+        "bindingHash": "3ff3a7281323e3a8a72ee02944cb5f5411901464f60e6cc4655e398c0f224bc4"
+      },
+      "answer": 0,
+      "correctContent": "走ります",
+      "sourceRowSHA256": "037c654bda2b67002bedc28e18411bdf31acaa8e502b895a9148bf3740764eca",
+      "sourceRef": "Tatoeba#5289421 (CC BY 2.0 FR, user: SnowyDoll)",
+      "explanation": "走ります是礼貌体非过去式，表示现在的习惯。",
+      "auditResult": {
+        "qid": "ja_d1_m_051",
+        "bindingHash": "3ff3a7281323e3a8a72ee02944cb5f5411901464f60e6cc4655e398c0f224bc4",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "「毎日、走ります」用非过去时礼貌体表示日常习惯，语义、句型自然。「走りたい」表示想跑，另外两个词形错误。"
+      },
+      "sealSHA256": "2eb62a827dfce01f3c2a1b9352236072a3d0322fd30860a6b13dddf496fb4d01"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_072",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "（问书写活动在什么地点。）\nどこ___書きますか。",
+        "options": [
+          "が",
+          "で",
+          "と",
+          "は"
+        ],
+        "bindingHash": "626ad1dbfb9a2969e5d4653d7beb5f9d97475e8e3deb9f23e59cfffdffac8412"
+      },
+      "answer": 1,
+      "correctContent": "で",
+      "sourceRowSHA256": "16f722b6db8cc35d401bf41b5fdc1ab6109dc0b6200a72ce7210f9548903cd92",
+      "sourceRef": "Tatoeba#743856 (CC BY 2.0 FR, user: gracefully)",
+      "explanation": "で标记动作发生的地点。",
+      "auditResult": {
+        "qid": "ja_d1_m_072",
+        "bindingHash": "626ad1dbfb9a2969e5d4653d7beb5f9d97475e8e3deb9f23e59cfffdffac8412",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "动作发生的地点用助词「で」，「どこで書きますか」自然，其他助词不符合所问地点。"
+      },
+      "sealSHA256": "239d9d48c0225f7738fd30ea93881403c046b1ac692ade985b35c393314790e8"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_028",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "「先生、こんにちは。」\n句中的问候语是什么意思？",
+        "options": [
+          "您好",
+          "再见",
+          "早安",
+          "晚安"
+        ],
+        "bindingHash": "c1991ef8cb9ecee2884127b616c2cf9c44e177095ec0ebb4df29c04b84bb8608"
+      },
+      "answer": 0,
+      "correctContent": "您好",
+      "sourceRowSHA256": "4fab875301e6fe0294b41a2f61aca17c4957cb44f88e05f69d848d1c6fe4c609",
+      "sourceRef": "Tatoeba#13259054 (CC BY 2.0 FR, user: atitarev)",
+      "explanation": "こんにちは是白天见面时常用的招呼。",
+      "auditResult": {
+        "qid": "ja_d1_l_028",
+        "bindingHash": "c1991ef8cb9ecee2884127b616c2cf9c44e177095ec0ebb4df29c04b84bb8608",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "「こんにちは」是白天见面时的问候语，相当于你好、您好；对老师这样问候自然，其他选项不对应此词。"
+      },
+      "sealSHA256": "108cf3a8dcb0f0f41765ce11615835a8fced289ec7e20ec4262e010d0aa4ca62"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_087",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "（问高度：有多高？）\nどのくらい___？",
+        "options": [
+          "長い",
+          "高い",
+          "低い",
+          "重い"
+        ],
+        "bindingHash": "d9c1f3dd87a2d20b1bd0266761bfb118afc937085db63272eff8f05024365d13"
+      },
+      "answer": 1,
+      "correctContent": "高い",
+      "sourceRowSHA256": "2108093e4e27bdd9f020a657413d850047087be7eea935758002b738757e5c1d",
+      "sourceRef": "Tatoeba#200413 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "どのくらい询问程度，高い在此指高。",
+      "auditResult": {
+        "qid": "ja_d1_m_087",
+        "bindingHash": "d9c1f3dd87a2d20b1bd0266761bfb118afc937085db63272eff8f05024365d13",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "「どのくらい高い？」是自然的口语问高度表达。長い问长度、低い问有多低、重い问重量，均不符指定语义。"
+      },
+      "sealSHA256": "40088973abd08ec4ca80727648233129ad28f905bbc60c7b50b257edf24196f9"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_094",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "（南站在哪里？）\n南駅は___ですか？",
+        "options": [
+          "なに",
+          "どこ",
+          "だれ",
+          "いつ"
+        ],
+        "bindingHash": "d918c82e5b00eef8a099cdfe7e5b460021a3dd1c5a7813fa15af163311673c6c"
+      },
+      "answer": 1,
+      "correctContent": "どこ",
+      "sourceRowSHA256": "cb9811a72e7ad3cf96c87e3f675395cc24b53093b60301e0598b92aeab03c9cb",
+      "sourceRef": "Tatoeba#2458802 (CC BY 2.0 FR, user: saturo)",
+      "explanation": "どこ询问地点，ですか构成礼貌疑问。",
+      "auditResult": {
+        "qid": "ja_d1_m_094",
+        "bindingHash": "d918c82e5b00eef8a099cdfe7e5b460021a3dd1c5a7813fa15af163311673c6c",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "地点疑问词是「どこ」，「南駅はどこですか？」自然；其余分别问什么、谁、何时。"
+      },
+      "sealSHA256": "00d7ff0db264d99cde57a703fc6e563847e6eb2772235cbf01719f20c0c8fcb2"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_009",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "「毎晩、テレビは見ます。」\n句中何时看电视？",
+        "options": [
+          "每天晚上",
+          "每天早上",
+          "每周周末",
+          "每天中午"
+        ],
+        "bindingHash": "5b993b8b18a8f8eaf2c8e6e06277561428c8f282625086c6cb974fd27a9a794e"
+      },
+      "answer": 0,
+      "correctContent": "每天晚上",
+      "sourceRowSHA256": "f520ae42d9f6c1e301b157bc864cc8339b666606c5ec2912f53f4cdc12fa92cc",
+      "sourceRef": "Tatoeba#11561660 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "毎晩是每天晚上，テレビ是电视。",
+      "auditResult": {
+        "qid": "ja_d1_l_009",
+        "bindingHash": "5b993b8b18a8f8eaf2c8e6e06277561428c8f282625086c6cb974fd27a9a794e",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "「毎晩」是每天晚上，时间答案唯一；「テレビは見ます」语法成立，带对比或话题强调意味，若无此语境则「テレビを見ます」更自然。"
+      },
+      "sealSHA256": "913f6dbebd930e884b3061c001e7f1c540ad43ee7824fd55472c3cfaebcec0b4"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_017",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "「街まで遠いですか？」\n这句话在问什么？",
+        "options": [
+          "到街上远吗",
+          "街上很忙吗",
+          "到街上贵吗",
+          "街上很热吗"
+        ],
+        "bindingHash": "b6c5ffad1add1a8af07a7d5b62ea185c1f844313ac164f942ca40e576b2a0e70"
+      },
+      "answer": 0,
+      "correctContent": "到街上远吗",
+      "sourceRowSHA256": "cf37363b2ac8a8a8214e8a36d05f1f81cdc37f5a9219838afac671af596c02e4",
+      "sourceRef": "Tatoeba#8692025 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "街（まち）表示城镇；まで为到，遠い表示远。",
+      "auditResult": {
+        "qid": "ja_d1_l_017",
+        "bindingHash": "b6c5ffad1add1a8af07a7d5b62ea185c1f844313ac164f942ca40e576b2a0e70",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "「まで」表示到某处，「遠い」表示远，整句自然。街可指街区、城镇或市区，中文“到街上远吗”略口语且不如“到市区远吗”精确，但只有第一项符合。"
+      },
+      "sealSHA256": "5854a6763aa30873bbeaba83b7ab4277545d96fdd5f5ce8aa1c7abb9c8fbc34f"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_022",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other3_candidates.json",
+        "sourceSHA256": "e16d5b91fdbed343bad2528737ea372fc194927a5cd634b0a5eb40604facff04",
+        "prompt": "「朝は毎日食べます。」\n这句话是什么意思？",
+        "options": [
+          "每天早晨都读书",
+          "每天早晨都吃东西",
+          "每天早晨都跑步",
+          "每天晚上都吃东西"
+        ],
+        "bindingHash": "7d33c4806bfbe7e5bffb8610caae5aaeae3ce34b844f93f8880304a20d0e8377"
+      },
+      "answer": 1,
+      "correctContent": "每天早晨都吃东西",
+      "sourceRowSHA256": "d248251b7512b233067cb024989b419cb79263d2a254ede09f84519b15bd404e",
+      "sourceRef": "Tatoeba#1689720 (CC BY 2.0 FR, user: mookeee)",
+      "explanation": "朝表示早晨，毎日每天，食べます是吃。",
+      "auditResult": {
+        "qid": "ja_d1_l_022",
+        "bindingHash": "7d33c4806bfbe7e5bffb8610caae5aaeae3ce34b844f93f8880304a20d0e8377",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "「朝は」表示早晨这一时段，「毎日」每天，「食べます」吃；答案唯一。省略宾语的句子在饮食语境中自然；脱离语境略显省略，但不妨碍判断。"
+      },
+      "sealSHA256": "a2aa5ccee3776f61d74905618294557092a9806ec029b97ab9ebf2125d90c270"
+    }
+  ],
+  "excluded": [],
+  "referenceCheck": {
+    "MC": 8
+  }
+}

@@ -16,7 +16,7 @@ export type ShortRecord = QuestionMeta & ShortFields & ({ tier: 'short'; kind: '
   ({ tier: 'short'; kind: 'fixed' } & ChoiceFields));
 export type MidRecord = QuestionMeta & ChoiceFields & { tier: 'mid'; kind: 'choice' };
 export type LongRecord = QuestionMeta & (({ tier: 'long'; kind: 'reading' } & ChoiceFields) |
-  { tier: 'long'; kind: 'order'; tokens: string[]; punct: string; validOrders: number[][] });
+  { tier: 'long'; kind: 'order'; tokens: string[]; prompt?: string; punct: string; validOrders: number[][] });
 export type BankRecord = ShortRecord | MidRecord | LongRecord;
 export interface Issue { id: string; reasons: string[] }
 export interface Audit { records: BankRecord[]; rejected: Issue[] }

@@ -66,9 +66,24 @@ export class RankedQuiz implements QuestionBank {
   private buildLong(q: Extract<BankRecord,{tier:'long'}>): LongQ | ReadingQ {
     if (q.kind==='reading') return {tier:'long',kind:'reading',prompt:q.prompt,...this.choice(q.options,q.answer),meta:this.meta(q)};
     let order = shuffle(q.tokens.map((_,i)=>i));
-    if(q.validOrders.some(o=>o.every((v,i)=>v===order[i])) || order.every((v,i)=>v===i)) order=[...order.slice(1),order[0]];
+    const correct=(candidate:number[])=>q.validOrders.some(o=>o.every((v,i)=>v===candidate[i]));
+    // Preserve the usual rotation, but prove it is not itself a correct answer.
+    if(correct(order)||order.every((v,i)=>v===i)) order=[...order.slice(1),order[0]];
+    if(correct(order)) {
+      // Bounded lexicographic walk: at most validOrders.length + 1 distinct
+      // permutations need examining to find a wrong one (or reject an all-valid puzzle).
+      order=q.tokens.map((_,i)=>i);
+      for(let attempts=0;correct(order);attempts++){
+        if(attempts>=q.validOrders.length)throw Error('order_has_no_wrong_permutation:'+q.id);
+        let i=order.length-2;while(i>=0&&order[i]>=order[i+1])i--;
+        if(i<0)throw Error('order_has_no_wrong_permutation:'+q.id);
+        let j=order.length-1;while(order[j]<=order[i])j--;
+        [order[i],order[j]]=[order[j],order[i]];
+        order=[...order.slice(0,i+1),...order.slice(i+1).reverse()];
+      }
+    }
     return {tier:'long',tokens:order.map(i=>q.tokens[i]),answer:q.validOrders[0].map(i=>q.tokens[i]),
-      validOrders:q.validOrders.map(o=>o.map(i=>order.indexOf(i))),punct:q.punct,meta:this.meta(q)};
+      validOrders:q.validOrders.map(o=>o.map(i=>order.indexOf(i))),punct:q.punct,...(q.prompt?{prompt:q.prompt}:{}),meta:this.meta(q)};
   }
   /** Local QA practice uses the very same question construction and per-session consumption. */
   questionIds(): string[] {return [...this.byId.keys()];}

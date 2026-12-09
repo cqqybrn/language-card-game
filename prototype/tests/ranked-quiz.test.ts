@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { auditBank, pairOptions, type BankRecord, type QuestionLang, type QuestionMeta, type ShortRecord } from '../src/content/question-schema';
 import { RankedQuiz } from '../src/content/ranked-quiz';
 import { checkAnswer, correctAnswer, QuestionSession, questionView } from '../src/question-session';
-import { canonicalHash, loadRanked, verifySealedBank } from '../src/content/registry';
+import { canonicalHash, loadRanked, verifySealedBank, supplementApprovals } from '../src/content/registry';
 import { askQuestion, JsonlSession } from '../src/text-agent';
 import { isOrder } from '../src/quiz';
 import { play } from '../play';
@@ -70,6 +70,7 @@ test('long reading and all approved order permutations score after shuffle, fini
     for(const k of ['answer','meta','validOrders','explanation','sourceRef'])assert.ok(!(k in view));
     if(isOrder(q)) {
       for(const o of q.validOrders!)assert.ok(checkAnswer(q,o));
+      assert.equal(checkAnswer(q,q.tokens.map((_,i)=>i)),false);
       assert.equal(checkAnswer(q,[0,0,1,2]),false);
       assert.equal(checkAnswer(q,['A','B','C','D']),false);
     }else {
@@ -141,8 +142,13 @@ test('actual play loop with test-only banks: complete zh/en games and ja practic
   assert.deepEqual(longs.map(q=>q.question.kind).sort(),['order','reading']);
   t.diagnostic(JSON.stringify(rows.at(-1)));
 });
-function sealed(lang:string) {
+function baseSealed(lang:string) {
   return JSON.parse(readFileSync(new URL('../src/content/banks/D1-'+lang+'-sealed.json',import.meta.url),'utf8'));
+}
+function sealed(lang:string) {
+  const base=baseSealed(lang);
+  const additions=supplementApprovals.flatMap(a=>JSON.parse(readFileSync(new URL('../src/content/banks/'+a.file,import.meta.url),'utf8')).records);
+  return {...base,records:[...base.records,...additions.filter((r:any)=>r.blind.lang===lang)]};
 }
 function sealedSolver(rows:any[],wrong=false) {
   const records=new Map(rows.map(r=>[r.blind.qid,r]));
@@ -153,6 +159,8 @@ function sealedSolver(rows:any[],wrong=false) {
     if(q.kind==='order'){
       assert.deepEqual([...q.tokens].sort(),[...r.blind.tokens].sort());
       assert.equal(q.punct,r.blind.punct);
+      if(q.lang==='ja')assert.equal(q.prompt,r.blind.prompt);
+      assert.notDeepEqual(q.tokens,r.correctContent);
       const order=r.correctContent.map((token:string)=>q.tokens.indexOf(token));
       if(wrong)[order[0],order[1]]=[order[1],order[0]];
       return {op:'answer',order};
@@ -163,7 +171,7 @@ function sealedSolver(rows:any[],wrong=false) {
     return {op:'answer',index:wrong?(index+1)%4:index};
   };
 }
-test('1219 sealed IDs: shared scorer, transformed distractor content rejected against external binding, no excluded rows',{timeout:30000},async t=>{
+test('1299 sealed IDs: shared scorer, transformed distractor content rejected against external binding, no excluded rows',{timeout:30000},async t=>{
   let total=0;
   for(const lang of ['en','zh','ja'] as const) {
     const s=sealed(lang),rows=s.records;
@@ -179,7 +187,7 @@ test('1219 sealed IDs: shared scorer, transformed distractor content rejected ag
       assert.notEqual(await canonicalHash(blind),bindingHash);
       total++;
     }
-    const changed=structuredClone(s);
+    const changed=structuredClone(baseSealed(lang));
     const r=changed.records[0],q=r.blind;
     q.options[(r.answer+1)%4]+=' [changed]';const {bindingHash,...payload}=q;
     q.bindingHash=await canonicalHash(payload);r.auditResult.bindingHash=q.bindingHash;
@@ -187,9 +195,9 @@ test('1219 sealed IDs: shared scorer, transformed distractor content rejected ag
     await assert.rejects(verifySealedBank(lang,changed),/bank_hash_mismatch/);
     t.diagnostic(lang+': '+rows.length+' exact signed IDs graded');
   }
-  assert.equal(total,1219);
+  assert.equal(total,1299);
 });
-test('actual play CLI: all 1219 signed questions correct AND wrong, private feedback exact per-record, Japanese reading only',{timeout:60000},async t=>{
+test('actual play CLI: all 1299 signed questions correct AND wrong, private feedback exact per-record, Japanese fragments',{timeout:60000},async t=>{
   for(const lang of ['en','zh','ja']){
     const s=sealed(lang),records=new Map<string,any>(s.records.map((r:any)=>[r.blind.qid,r]));
     for(const wrong of [false,true]){
@@ -206,6 +214,17 @@ test('actual play CLI: all 1219 signed questions correct AND wrong, private feed
       t.diagnostic(JSON.stringify({lang,wrong,asked:end.asked,right:end.right,results:results.length}));
     }
   }
+});
+test('actual CLI seed 30 regression: en_d1_l_007 and all English orders start incorrect',{timeout:15000},async t=>{
+  const s=sealed('en');
+  const rows=await drive(['--lang','en','--rank','D1','--practice','audit','--seed','30'],sealedSolver(s.records),false);
+  assert.equal(rows.at(-1).right,440);
+  const orders=rows.filter(q=>q.kind==='quiz'&&q.question.kind==='order');
+  assert.equal(orders.length,20);
+  const q=orders.find(q=>q.question.questionId==='en_d1_l_007').question;
+  const r=s.records.find((r:any)=>r.blind.qid===q.questionId);
+  assert.notDeepEqual(q.tokens,r.correctContent);
+  t.diagnostic(JSON.stringify({seed:30,question:q,correctContent:r.correctContent}));
 });
 test('actual signed D1 game entrances and Japanese non-combat practice',{timeout:30000},async t=>{
   const longKinds=new Set<string>();
@@ -227,7 +246,7 @@ test('actual signed D1 game entrances and Japanese non-combat practice',{timeout
   }
   assert.deepEqual([...longKinds].sort(),['order','reading']);
   const rows=await drive(['--lang','ja','--rank','D1','--practice','all','--seed','7'],sealedSolver(sealed('ja').records),false);
-  assert.equal(rows.at(-1).right,4);assert.ok(rows.filter(r=>r.kind==='quiz'&&r.question.tier==='long').every(q=>q.question.kind==='reading'));
+  assert.equal(rows.at(-1).right,4);assert.ok(rows.filter(r=>r.kind==='quiz'&&r.question.tier==='long').every(q=>['reading','order'].includes(q.question.kind)));
   t.diagnostic(JSON.stringify(rows.at(-1)));
 });
 test('actual signed practice real timer expires without awarding a correct result',{timeout:10000},async()=>{

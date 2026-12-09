@@ -96,7 +96,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
       const remain = Math.max(0, limit - (performance.now() - t0) / 1000);
       if (q.meta && remain <= 0) correct=false;
       const answer = correctAnswer(q);
-      const prompt = isOrder(q) ? '排序成句' : q.prompt;
+      const prompt = isOrder(q) ? q.prompt ?? '排序成句' : q.prompt;
       S.records.push({ tier, prompt, picked, answer, correct, ...(q.meta?{explanation:q.meta.explanation,sourceRef:q.meta.sourceRef}:{}) });
       modal.querySelector('.sheet')?.classList.add(correct ? 'right' : 'wrong');
       modal.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((b) => {
@@ -120,14 +120,14 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
         const line = built.map((i, k) => `<button class="tok on" data-rm="${k}">${esc(q.tokens[i])}</button>`).join('');
         const box = modal.querySelector('.long-box');
         if (!box) return;
-        box.innerHTML = `<div class="line">${line || '<span class="hint">按顺序点下面的词，排成一句通顺的话</span>'}</div><div class="pool">${pool}</div>`;
+        box.innerHTML = `<div class="line">${line || '<span class="hint">'+esc(q.prompt ? '请选择文字片段' : '按顺序点下面的词，排成一句通顺的话')+'</span>'}</div><div class="pool">${pool}</div>`;
         box.querySelectorAll<HTMLElement>('[data-tok]').forEach((b) => (b.onclick = () => {
           if (done) return;
           built.push(Number(b.dataset.tok));
           draw();
           if (built.length === q.tokens.length) {
             const got = built.map((i) => q.tokens[i]);
-            finish(checkAnswer(q, built), got.join(' '));
+            finish(checkAnswer(q, built), got.join(q.meta?.lang==='ja'?'':' ')+(q.prompt?q.punct??'':''));
           }
         }));
         box.querySelectorAll<HTMLElement>('[data-rm]').forEach((b) => (b.onclick = () => {
@@ -136,7 +136,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
           draw();
         }));
       };
-      openModal(`${head}${q.punct?esc(q.punct):''}<div class="long-box"></div><div class="verdict"></div>`, 'quiz long');
+      openModal(`${head}${q.prompt?`<div class="q-prompt">${esc(q.prompt)}</div>` : ''}${q.punct?(q.prompt?'句末标点：':'')+esc(q.punct):''}<div class="long-box"></div><div class="verdict"></div>`, 'quiz long');
       draw();
     } else {
       const opts = q.options.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join('');
@@ -148,7 +148,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
       }));
     }
     const timeout = setTimeout(() => {
-      const picked = isOrder(q) ? built.map((i) => q.tokens[i]).join(' ') || '（超时）' : '（超时）';
+      const picked = isOrder(q) ? built.map((i) => q.tokens[i]).join(q.meta?.lang==='ja'?'':' ') || '（超时）' : '（超时）';
       finish(false, picked);
     }, limit * 1000);
   });

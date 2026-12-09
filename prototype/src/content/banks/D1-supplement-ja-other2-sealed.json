@@ -1,0 +1,1568 @@
+{
+  "schema": "cardgame-d1-static-supplement-v1",
+  "baseCommit": "5192b42",
+  "baseManifestSHA256": {
+    "ja": "c5cd301f43fe8b1f15cf4dea71fbb03b52f3c79c7fee2b23c3f6713668bba0f7"
+  },
+  "candidateFile": "ja_other2_candidates.json",
+  "candidateSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+  "blindInputSHA256": "b67af2b80b56e367d5157cfef68385d771a5946ad426cd1a5cc829ac265397c3",
+  "auditSHA256": "3deb4767f9000616fd4eedd29fd7e8ec912e1c5aca80cab8ec76095ca2bb83e3",
+  "authority": "总管增补授权 msg_873047c43bd7；学习设计仅批准本新记录，原白名单不改、未通过保留隔离",
+  "counts": {
+    "ja": {
+      "short": 8,
+      "mid": 22,
+      "long": 14
+    }
+  },
+  "records": [
+    {
+      "blind": {
+        "qid": "ja_d1_s_n_019",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「朝ごはん（あさごはん）」的中文意思是？",
+        "options": [
+          "晚饭",
+          "早饭",
+          "点心",
+          "夜宵"
+        ],
+        "bindingHash": "7c39282a778d13ed79bade44015cff90f9c27a4cf4668ec696a706920b09075f"
+      },
+      "answer": 1,
+      "correctContent": "早饭",
+      "sourceRowSHA256": "25f76ac76bcea4bf61baa3a9a0362cfe084d01a4bcc36a6a227452003f620d46",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1586330 (CC BY-SA 4.0)",
+      "explanation": "早餐名词，朝是早晨。",
+      "auditResult": {
+        "qid": "ja_d1_s_n_019",
+        "bindingHash": "7c39282a778d13ed79bade44015cff90f9c27a4cf4668ec696a706920b09075f",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "朝ごはん即早饭，是N5基础餐食词，唯一。"
+      },
+      "lexicalPOS": "n",
+      "cls": "n",
+      "sealSHA256": "e238cab5be7771bf49f7a09550ad9cb5316b7e099d0483f26fc04b6db68d7a79"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_n_044",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「入口（いりぐち）」的中文意思是？",
+        "options": [
+          "出口",
+          "窗户",
+          "楼梯",
+          "入口"
+        ],
+        "bindingHash": "2d5fb606dc0b7a66129d3e080ea942e06aa6be8806b1766912ee6470a6b3e65b"
+      },
+      "answer": 3,
+      "correctContent": "入口",
+      "sourceRowSHA256": "f5fb03acbd0ebed99de22ab7d139df2e51d376d5c8d4917baa92fcb31d64072e",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1582820 (CC BY-SA 4.0)",
+      "explanation": "入口是进入某处的地方。",
+      "auditResult": {
+        "qid": "ja_d1_s_n_044",
+        "bindingHash": "2d5fb606dc0b7a66129d3e080ea942e06aa6be8806b1766912ee6470a6b3e65b",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "入口（いりぐち）即入口，常见N5地点词，唯一。"
+      },
+      "lexicalPOS": "n",
+      "cls": "n",
+      "sealSHA256": "f9e147dcc01b97d1b98795d15e6d9f5c615330de6da46c32cbc3e68a9868ecb6"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_n_047",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「お皿（おさら）」的中文意思是？",
+        "options": [
+          "勺子",
+          "筷子",
+          "盘子",
+          "杯子"
+        ],
+        "bindingHash": "f662e370376a7ce67c228df57b08410396e6574b373a0bd176b0603eb6f88c88"
+      },
+      "answer": 2,
+      "correctContent": "盘子",
+      "sourceRowSHA256": "a66f7566365610ead0ecaa4f62ca79d242e5a6227152ca053a710a1acd9f7a08",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1299685 (CC BY-SA 4.0)",
+      "explanation": "お皿指盛食物的盘子。",
+      "auditResult": {
+        "qid": "ja_d1_s_n_047",
+        "bindingHash": "f662e370376a7ce67c228df57b08410396e6574b373a0bd176b0603eb6f88c88",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "お皿指盘子，お为礼貌前缀，基础词义唯一。"
+      },
+      "lexicalPOS": "n",
+      "cls": "n",
+      "sealSHA256": "852bf2dde3e88fbcc450c3f7b46b2170be9e1b54240fef2395eb4a4a155e0c28"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_n_048",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「牛肉（ぎゅうにく）」的中文意思是？",
+        "options": [
+          "鸡肉",
+          "牛肉",
+          "羊肉",
+          "猪肉"
+        ],
+        "bindingHash": "6189410cb8be7a59003cc6fce495b300ec903d29b44bbc280099a514b75a29d2"
+      },
+      "answer": 1,
+      "correctContent": "牛肉",
+      "sourceRowSHA256": "93427fb6f4edb952b9217ddb203a30b726145565b73287527b931f9c3644399e",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1231580 (CC BY-SA 4.0)",
+      "explanation": "牛指牛，肉指肉。",
+      "auditResult": {
+        "qid": "ja_d1_s_n_048",
+        "bindingHash": "6189410cb8be7a59003cc6fce495b300ec903d29b44bbc280099a514b75a29d2",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "牛肉（ぎゅうにく）即牛肉，N5基础食物词，唯一。"
+      },
+      "lexicalPOS": "n",
+      "cls": "n",
+      "sealSHA256": "d1ccd0385634bb31910cbe4f444d2f7a1b712c2aaaaa52105b94ba4e75036fcf"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_n_049",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「本棚（ほんだな）」的中文意思是？",
+        "options": [
+          "床铺",
+          "书架",
+          "衣柜",
+          "餐桌"
+        ],
+        "bindingHash": "450e92fc8617a7358fe099fbd5e14905c91871d90974d990f9f309b7a335161c"
+      },
+      "answer": 1,
+      "correctContent": "书架",
+      "sourceRowSHA256": "91d7885b4ab3d3d45cddeada63e44491d115025e740c9928b5e65aaee5e8e1c3",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1522980 (CC BY-SA 4.0)",
+      "explanation": "本是书，棚是架子。",
+      "auditResult": {
+        "qid": "ja_d1_s_n_049",
+        "bindingHash": "450e92fc8617a7358fe099fbd5e14905c91871d90974d990f9f309b7a335161c",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "本棚是书架，基础家具词，唯一。"
+      },
+      "lexicalPOS": "n",
+      "cls": "n",
+      "sealSHA256": "b5408e76e072eef03265779fad5c4f7a8afb58b811c0191373635052b8465e68"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_v_047",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「開く（あく）」的中文意思是？",
+        "options": [
+          "关上（自）",
+          "脱落（自）",
+          "消失（自）",
+          "打开（自）"
+        ],
+        "bindingHash": "9332d4d10e02e53c13b69182717fb6ed8f76e66c0656b81f9babe15a521609af"
+      },
+      "answer": 3,
+      "correctContent": "打开（自）",
+      "sourceRowSHA256": "990981865c8babf4dced9eb86328d4d16534abba8228a6a08af5e3c23aace30a",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1586270 (CC BY-SA 4.0)",
+      "explanation": "自动词，表示门等变为打开。",
+      "auditResult": {
+        "qid": "ja_d1_s_v_047",
+        "bindingHash": "9332d4d10e02e53c13b69182717fb6ed8f76e66c0656b81f9babe15a521609af",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "開く读あく，是门等打开的自动词，读音已排除ひらく，唯一。"
+      },
+      "lexicalPOS": "v5k; vi",
+      "cls": "v",
+      "sealSHA256": "303d35698e12109df73a16f358fa333e4dd9f25ee72e5552da926647589177f5"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_v_099",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「締める（しめる）」的中文意思是？",
+        "options": [
+          "剪断；切断",
+          "脱下；摘下",
+          "扔掉；丢弃",
+          "系紧；勒紧"
+        ],
+        "bindingHash": "934396b2117c024d9fcec5bb975a48494571bf0e91fbc5200ce503f1bd289de8"
+      },
+      "answer": 3,
+      "correctContent": "系紧；勒紧",
+      "sourceRowSHA256": "1782996f44eadf62db57f9904b9c24aa416c73ef749df56b561dfa9fd9b40de2",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1436570 (CC BY-SA 4.0)",
+      "explanation": "締める可用于系紧腰带等物。",
+      "auditResult": {
+        "qid": "ja_d1_s_v_099",
+        "bindingHash": "934396b2117c024d9fcec5bb975a48494571bf0e91fbc5200ce503f1bd289de8",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "締める是系紧、勒紧，如系领带；与关闭的閉める不同，常见初级义唯一。"
+      },
+      "lexicalPOS": "v1; vt",
+      "cls": "v",
+      "sealSHA256": "ce5a4cf17161577330c282ea16833ddfb3157e803a817b3e41ab94b383932a20"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_s_v_100",
+        "lang": "ja",
+        "tier": "short",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「渡る（わたる）」的中文意思是？",
+        "options": [
+          "返回；折返",
+          "跌倒；摔倒",
+          "渡过；穿过",
+          "停留；留下"
+        ],
+        "bindingHash": "2159da0d71d4099407999d9f4e0f1d329cda48df267d2a785ddbe6c8b9a3b84f"
+      },
+      "answer": 2,
+      "correctContent": "渡过；穿过",
+      "sourceRowSHA256": "f400b326c7ce1b57a337217bcc476620e36435e6c5aa22a994ac592f928fef99",
+      "sourceRef": "OpenJLPT-N5 / JMdict#1444680 (CC BY-SA 4.0)",
+      "explanation": "表示越过道路、河流等。",
+      "auditResult": {
+        "qid": "ja_d1_s_v_100",
+        "bindingHash": "2159da0d71d4099407999d9f4e0f1d329cda48df267d2a785ddbe6c8b9a3b84f",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "渡る表示过桥、过河或穿过道路，N5基本动作词，唯一。"
+      },
+      "lexicalPOS": "v5r; vi",
+      "cls": "v",
+      "sealSHA256": "dca5fd37d9f0bf939341442031688ef15b78c63360ef7dd01f68c68ad00dec16"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_011",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（学校怎么样？）\n学校は___ですか？",
+        "options": [
+          "だれ",
+          "どう",
+          "いつ",
+          "どこ"
+        ],
+        "bindingHash": "7da893a48f644ade06b6e8ef465f6a59ad563606e288e34f41a96b9b706720e4"
+      },
+      "answer": 1,
+      "correctContent": "どう",
+      "sourceRowSHA256": "e67068c6388157f3cb958186f8daba28115ba175b0861252133f7279e7f40233",
+      "sourceRef": "Tatoeba#4751207 (CC BY 2.0 FR, user: tommy_san)",
+      "explanation": "どう询问情况或方式。",
+      "auditResult": {
+        "qid": "ja_d1_m_011",
+        "bindingHash": "7da893a48f644ade06b6e8ef465f6a59ad563606e288e34f41a96b9b706720e4",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "学校はどうですか询问学校怎么样，N5基础问句；どこ询问地点而非中文所问，唯一。"
+      },
+      "sealSHA256": "31fd9d5758b79db077fda7f92a4d8c3069b1b1b4d6546447c625c7df26554b39"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_016",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（老师在远处那里。）\n先生は___よ。",
+        "options": [
+          "どこ",
+          "そこ",
+          "あそこ",
+          "ここ"
+        ],
+        "bindingHash": "8337bae6a44499fb02f9d7c6cba4c573c4b539694babdb8daedf62017c3c3c1c"
+      },
+      "answer": 2,
+      "correctContent": "あそこ",
+      "sourceRowSHA256": "c1874c89cf24bd3e3d06d5196b869f09d09a46e869abac8aeb65f714c7022ad2",
+      "sourceRef": "Tatoeba#11052427 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "あそこ指远处的地点。",
+      "auditResult": {
+        "qid": "ja_d1_m_016",
+        "bindingHash": "8337bae6a44499fb02f9d7c6cba4c573c4b539694babdb8daedf62017c3c3c1c",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "あそこ是远离说话及听话双方的地点；先生はあそこよ为自然随意口语省略系词，较完整为あそこにいますよ，中文虽有些直译却明确远称。"
+      },
+      "sealSHA256": "6971593d66d7cff18e53de5a613b83215a57da372d2338a2323b5ea7a2832d34"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_025",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（那是新车吗？）\nそれ、___車？",
+        "options": [
+          "新しさ",
+          "新しい",
+          "新しに",
+          "新しく"
+        ],
+        "bindingHash": "d297efe54a113cad5730d60b86f61c372b9d8bf8b38bf20ba3626489180fb0e2"
+      },
+      "answer": 1,
+      "correctContent": "新しい",
+      "sourceRowSHA256": "be2680296c26194de19eb054b81429eafc7ce942a81244dfddb82476dab320d1",
+      "sourceRef": "Tatoeba#8769319 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "い形容词直接修饰名词。",
+      "auditResult": {
+        "qid": "ja_d1_m_025",
+        "bindingHash": "d297efe54a113cad5730d60b86f61c372b9d8bf8b38bf20ba3626489180fb0e2",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "新しい是い形容词原形直接修饰車；其余形式不能如此修饰，口语省略自然。"
+      },
+      "sealSHA256": "644702c636260984f783c3f2e46533db471881dc6d0779035f244365ee866ab3"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_026",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（是英语老师。）\n英語___先生です。",
+        "options": [
+          "の",
+          "で",
+          "を",
+          "が"
+        ],
+        "bindingHash": "5befc2464193d7f3958dfdd7764f737e74c893f4ee9b13384d56fdbaf2b4b53d"
+      },
+      "answer": 0,
+      "correctContent": "の",
+      "sourceRowSHA256": "19d7600d04b39aa01e5a557750663254b17b7fec101734a11824e315e77791a7",
+      "sourceRef": "Tatoeba#947657 (CC BY 2.0 FR, user: riccioberto)",
+      "explanation": "の连接两个名词。",
+      "auditResult": {
+        "qid": "ja_d1_m_026",
+        "bindingHash": "5befc2464193d7f3958dfdd7764f737e74c893f4ee9b13384d56fdbaf2b4b53d",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "英語の先生表示英语老师，N5名词连接助词の，唯一。"
+      },
+      "sealSHA256": "0243bc2f0049163537eebe7a0e37dc53aebe04d433d5f2bb76adc04ecb7f8973"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_027",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（今天有课吗？）\n今日、学校___？",
+        "options": [
+          "行く",
+          "いる",
+          "来た",
+          "ある"
+        ],
+        "bindingHash": "cb095cdf45958ec93adc2825fd69e475e0f287b4c9e785fd68233727927e2f5c"
+      },
+      "answer": 3,
+      "correctContent": "ある",
+      "sourceRowSHA256": "e66f1432625b8cfc1c2becbb350463f69c06f8ef06342e7af34590b6a85d8d63",
+      "sourceRef": "Tatoeba#10355193 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "无生物的存在用ある，此处指今天有课。",
+      "auditResult": {
+        "qid": "ja_d1_m_027",
+        "bindingHash": "cb095cdf45958ec93adc2825fd69e475e0f287b4c9e785fd68233727927e2f5c",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "今日、学校ある？在学生日常口语表示今天有课/要上学吗，省略が自然；行く则问去不去学校，中文提示排除。"
+      },
+      "sealSHA256": "9ebf5bc0eccbb882aaa0f416e85acd196d98aa5c787d7da8fdce610ba650e87a"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_028",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（新工作怎么样？）\n新しい___はどう？",
+        "options": [
+          "電車",
+          "学校",
+          "先生",
+          "仕事"
+        ],
+        "bindingHash": "d58f26d14913be31228ce11478af757454889e3d8a10cd1fa35a6e22e231138d"
+      },
+      "answer": 3,
+      "correctContent": "仕事",
+      "sourceRowSHA256": "b586296bba6b209da3825937644004deb11ae10fc435ff6b2ebd4b629c1d799f",
+      "sourceRef": "Tatoeba#3570419 (CC BY 2.0 FR, user: tommy_san)",
+      "explanation": "仕事表示工作。",
+      "auditResult": {
+        "qid": "ja_d1_m_028",
+        "bindingHash": "d58f26d14913be31228ce11478af757454889e3d8a10cd1fa35a6e22e231138d",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "仕事表示工作，日语新しい仕事はどう？自然，中文排除其他名词，唯一。"
+      },
+      "sealSHA256": "e7382fda44d34403246dda42405e7ded9396bb8a7f7180e00982f697ca7f89c5"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_029",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（乘电车去。）\n電車___行きます。",
+        "options": [
+          "を",
+          "で",
+          "に",
+          "が"
+        ],
+        "bindingHash": "bff90708080f127da9a4508677412ee718927968164333366fdcdc08520f921a"
+      },
+      "answer": 1,
+      "correctContent": "で",
+      "sourceRowSHA256": "0f0d3b00d9c577f0aed2bd42b07d34bf62b7983bca2b857d5b28757aa8ef07a8",
+      "sourceRef": "Tatoeba#13115757 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "で标记交通手段。",
+      "auditResult": {
+        "qid": "ja_d1_m_029",
+        "bindingHash": "bff90708080f127da9a4508677412ee718927968164333366fdcdc08520f921a",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "交通手段用で，電車で行きます是N5标准句型，唯一。"
+      },
+      "sealSHA256": "7d8c649c64267fafa3398f8e55b9d8a80f775b849a64ed8b02c7862a59582064"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_030",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（电车到了。）\n電車が、___よ。",
+        "options": [
+          "着いて",
+          "着きます",
+          "着いた",
+          "着きたい"
+        ],
+        "bindingHash": "caa590c5dfbbb962c3d8ac0437467db9180fe401eb8fa5a9ae856110d52ebb10"
+      },
+      "answer": 2,
+      "correctContent": "着いた",
+      "sourceRowSHA256": "094fd77cdedfd8eaece85d1d001099aa3c977020d8f97e34723f02e314c870b3",
+      "sourceRef": "Tatoeba#8501407 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "着いた表示到达已经完成。",
+      "auditResult": {
+        "qid": "ja_d1_m_030",
+        "bindingHash": "caa590c5dfbbb962c3d8ac0437467db9180fe401eb8fa5a9ae856110d52ebb10",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "着いた是着く的过去普通形，表示电车已经到了；其他形式不对应完成语义，唯一。"
+      },
+      "sealSHA256": "fb1a0daaa13dcc5139c7bb7eb72a0b0e18cd32de54d7b20091071de827f39a4c"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_031",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（下一站在哪里？）\n次の駅は、___？",
+        "options": [
+          "いつ",
+          "だれ",
+          "どこ",
+          "いくつ"
+        ],
+        "bindingHash": "16bbc746e4a6563ffdab410ed974f5e290ecb13411fffbc058a2d6f8673c43f6"
+      },
+      "answer": 2,
+      "correctContent": "どこ",
+      "sourceRowSHA256": "07a0dc8a59de366799988161a4c9ceaa97c45153d62592f05c7dc172638f45ed",
+      "sourceRef": "Tatoeba#9979543 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "どこ询问地点。",
+      "auditResult": {
+        "qid": "ja_d1_m_031",
+        "bindingHash": "16bbc746e4a6563ffdab410ed974f5e290ecb13411fffbc058a2d6f8673c43f6",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "次の駅はどこ？询问下一站在何处/是哪一站，口语自然，唯一。"
+      },
+      "sealSHA256": "e661f98e5fff1ef2b25b97a39a6db9da16bceb16cd0d9987bb6b518623a23052"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_032",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（昨天晚上看了。）\n昨日の夜___よ。",
+        "options": [
+          "見る",
+          "見たい",
+          "見て",
+          "見た"
+        ],
+        "bindingHash": "8b286f7e9cad1cb12c74b5d6b9dcb1b5a537f5a8a08ddf77622fda8c62817525"
+      },
+      "answer": 3,
+      "correctContent": "見た",
+      "sourceRowSHA256": "c03259a6838ba1640cabc30c2bc6137b789f96d86522a7deb48a4f8381efd064",
+      "sourceRef": "Tatoeba#12418821 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "見た是見る的过去式。",
+      "auditResult": {
+        "qid": "ja_d1_m_032",
+        "bindingHash": "8b286f7e9cad1cb12c74b5d6b9dcb1b5a537f5a8a08ddf77622fda8c62817525",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "昨日の夜为过去时间，見た对应看了，省略宾语依赖语境但自然，唯一。"
+      },
+      "sealSHA256": "eaeebc97951993c2abe6252fa76250e5587a91093aa2445af58ce22adbd71fa7"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_040",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（昨天买了。）\n昨日___。",
+        "options": [
+          "買いました",
+          "買いましょう",
+          "買います",
+          "買いません"
+        ],
+        "bindingHash": "9313490438d2d718ce377e6d4c8aff83b592734055cb6e4ba8f80c50f6858ca5"
+      },
+      "answer": 0,
+      "correctContent": "買いました",
+      "sourceRowSHA256": "0313b3ac7d836e2a29319fbce1ab74afde6c8690eac114808d9ad2267fd5a07e",
+      "sourceRef": "Tatoeba#169840 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "ました表示过去。",
+      "auditResult": {
+        "qid": "ja_d1_m_040",
+        "bindingHash": "9313490438d2d718ce377e6d4c8aff83b592734055cb6e4ba8f80c50f6858ca5",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "昨日与买了对应買いました，N5礼貌过去式，唯一。"
+      },
+      "sealSHA256": "4786dfee16569f9ffad02392b8a9fdca803e4d0a11e2290f65607ea97b4091fc"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_050",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（每天打电话。）\n毎日___するよ。",
+        "options": [
+          "電話",
+          "天気",
+          "映画",
+          "学校"
+        ],
+        "bindingHash": "ba728164e2c3fcc25f3d8363e0519d8b4e4c5be2f72e7c8fe00244af9fd25a07"
+      },
+      "answer": 0,
+      "correctContent": "電話",
+      "sourceRowSHA256": "9ae715dd3f6acf0aee9f879a9551821d325d68af586a11a2e22dc2b0999b58f0",
+      "sourceRef": "Tatoeba#8645486 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "電話する表示打电话。",
+      "auditResult": {
+        "qid": "ja_d1_m_050",
+        "bindingHash": "ba728164e2c3fcc25f3d8363e0519d8b4e4c5be2f72e7c8fe00244af9fd25a07",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "電話する表示打电话，常用口语，其他名词不符合中文，唯一。"
+      },
+      "sealSHA256": "9836b0f5259eefa290f43d21ce55ba6e725ae1bd0988229fc6434fa5d274aadf"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_063",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（是朋友的朋友。）\n友達___友達です。",
+        "options": [
+          "に",
+          "の",
+          "を",
+          "で"
+        ],
+        "bindingHash": "9a7694e6bf8135453a3c3a27706769f1510e46fcbdf2c5a1a9c1168e2f98743c"
+      },
+      "answer": 1,
+      "correctContent": "の",
+      "sourceRowSHA256": "3e42bc84e682f67c45543256c8c3c92754a689194a1e4efc67b66d62a8e5bfab",
+      "sourceRef": "Tatoeba#12143100 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "の连接两个名词。",
+      "auditResult": {
+        "qid": "ja_d1_m_063",
+        "bindingHash": "9a7694e6bf8135453a3c3a27706769f1510e46fcbdf2c5a1a9c1168e2f98743c",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "友達の友達为朋友的朋友，の连接名词，N5基础，唯一。"
+      },
+      "sealSHA256": "7230a2bd3b010f4564b42b7a9436d2a92422e2bd1698d63c55732e8b310ef876"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_066",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（是汤姆的朋友。）\nトムの___です。",
+        "options": [
+          "先生",
+          "学生",
+          "友達",
+          "家族"
+        ],
+        "bindingHash": "af3bcef20a6b5b94e9bf9fcbcdae2b4abe35db3b7e76d38b96473edcd51caeb0"
+      },
+      "answer": 2,
+      "correctContent": "友達",
+      "sourceRowSHA256": "7591cc65ce0aeb245838702e5d1a47d10077ab02ee4141c4414183ed04246f54",
+      "sourceRef": "Tatoeba#11071196 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "友達表示朋友。",
+      "auditResult": {
+        "qid": "ja_d1_m_066",
+        "bindingHash": "af3bcef20a6b5b94e9bf9fcbcdae2b4abe35db3b7e76d38b96473edcd51caeb0",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "友達即朋友，トムの友達です自然，与中文唯一对应。"
+      },
+      "sealSHA256": "1241cb43a30a8c5185933872578df86afc77ccb8dc3eeff30aa95f4018019ae2"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_067",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（想喝点什么。）\n何か___な。",
+        "options": [
+          "飲みたい",
+          "飲んで",
+          "飲まない",
+          "飲んだ"
+        ],
+        "bindingHash": "a5ee5301c6e8c9db8628f10db3c509d611b91d654bcbc902b9b1193446865cad"
+      },
+      "answer": 0,
+      "correctContent": "飲みたい",
+      "sourceRowSHA256": "c7cef53f74246dabcdbc4646008f83ddd0378dc4e115851f0dbef71ff50f8af6",
+      "sourceRef": "Tatoeba#8584149 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "たい表示想做某事。",
+      "auditResult": {
+        "qid": "ja_d1_m_067",
+        "bindingHash": "a5ee5301c6e8c9db8628f10db3c509d611b91d654bcbc902b9b1193446865cad",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "飲みたい是飲む的愿望形，何か飲みたいな是自然感叹式口语，N5愿望形，唯一。"
+      },
+      "sealSHA256": "7a601fde36c826c2b63f9f92963d7988379f1895c5a39af60dc44efd68606e50"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_068",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（喝什么？）\n何___飲みますか。",
+        "options": [
+          "を",
+          "に",
+          "へ",
+          "で"
+        ],
+        "bindingHash": "1a6f1afc16f6f9e1f4914d2cc9de3c1b4e9d243c8ed21f1440f96333acefedce"
+      },
+      "answer": 0,
+      "correctContent": "を",
+      "sourceRowSHA256": "81aa4a5d68f3b57acf3ce4aa650b4c1fdb7d4febe4b11cf6e064314f068412d7",
+      "sourceRef": "Tatoeba#187577 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "を标记动作的宾语。",
+      "auditResult": {
+        "qid": "ja_d1_m_068",
+        "bindingHash": "1a6f1afc16f6f9e1f4914d2cc9de3c1b4e9d243c8ed21f1440f96333acefedce",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "何を飲みますか问喝什么，を标记宾语；何で则问手段或原因，中文排除，唯一。"
+      },
+      "sealSHA256": "316ce614ce2dea366774e4985b718feba0fa7e997fd97d7b59dfbdc9445184a5"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_069",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（来镇上了吗？）\n町___来ましたか？",
+        "options": [
+          "に",
+          "と",
+          "を",
+          "が"
+        ],
+        "bindingHash": "333e716b74fbbf73f6a659490081ff3d756b6f61cb557da71a9add86a12e5f77"
+      },
+      "answer": 0,
+      "correctContent": "に",
+      "sourceRowSHA256": "aa0d6afebc05a8932887bec89f902d88bba7e872f5d758a2cdd74b513cab26d9",
+      "sourceRef": "Tatoeba#882523 (CC BY 2.0 FR, user: arihato)",
+      "explanation": "に标记移动的目的地。",
+      "auditResult": {
+        "qid": "ja_d1_m_069",
+        "bindingHash": "333e716b74fbbf73f6a659490081ff3d756b6f61cb557da71a9add86a12e5f77",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "町に来ましたか用に表示来时的目的地，符合来镇上了吗，N5基础助词，唯一。"
+      },
+      "sealSHA256": "601abacc8d11de2dcd510e24def2d57eb5f70451a900036666441d1c9ae1b098"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_070",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（一起去买东西吗？）\n買い物___行く？",
+        "options": [
+          "一緒に",
+          "一緒で",
+          "一緒が",
+          "一緒を"
+        ],
+        "bindingHash": "05682832a5d2a07f5a157548e1d24fc8d0f49c09efc992f3394e30dbadc5dbf3"
+      },
+      "answer": 0,
+      "correctContent": "一緒に",
+      "sourceRowSHA256": "8a74f2748813ec0f788f5d85feecdaa52576c146d456aec68e5062f2cd6b008c",
+      "sourceRef": "Tatoeba#121495 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "一緒に表示一起。",
+      "auditResult": {
+        "qid": "ja_d1_m_070",
+        "bindingHash": "05682832a5d2a07f5a157548e1d24fc8d0f49c09efc992f3394e30dbadc5dbf3",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "一緒に表示一起，句子在口语中省略買い物后的に，较完整为一緒に買い物に行く？自然口语仍可唯一作答。"
+      },
+      "sealSHA256": "252c6f5bf6ede536ef1a6ffca45b7832e84ccfbfb64256d45d602d527483a6ae"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_071",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（这些想全买下。）\nこれ全部___。",
+        "options": [
+          "買いたい",
+          "買いました",
+          "買いましょう",
+          "買いません"
+        ],
+        "bindingHash": "092917067b5af06ded624b0d6a8d754c8251dcd19b0bccebf60da4cd0ae66820"
+      },
+      "answer": 0,
+      "correctContent": "買いたい",
+      "sourceRowSHA256": "94934f95702985f00531669063aeb6eb8fa53022ae995d02a3604dafe7909b49",
+      "sourceRef": "Tatoeba#3459181 (CC BY 2.0 FR, user: arnab)",
+      "explanation": "たい表示想做某事。",
+      "auditResult": {
+        "qid": "ja_d1_m_071",
+        "bindingHash": "092917067b5af06ded624b0d6a8d754c8251dcd19b0bccebf60da4cd0ae66820",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "買いたい表示想买，これ全部買いたい为自然口语，N5愿望形，唯一。"
+      },
+      "sealSHA256": "a4cb4b9a320eade4d52c97924ee2f4260198cb538744f1792a40a3b2f90e0f4e"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_075",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（昨天几点睡的？）\n昨日何時___寝た？",
+        "options": [
+          "が",
+          "に",
+          "へ",
+          "を"
+        ],
+        "bindingHash": "6482661ed1f5c48e8d293b720b2dee0539b3e54a6c20079e85596a1620052b14"
+      },
+      "answer": 1,
+      "correctContent": "に",
+      "sourceRowSHA256": "da4eafb315dfe70b6fd05735a913e704b7d2d6e251a335604a9d5fdb346c621b",
+      "sourceRef": "Tatoeba#3395375 (CC BY 2.0 FR, user: tommy_san)",
+      "explanation": "に标记具体时间。",
+      "auditResult": {
+        "qid": "ja_d1_m_075",
+        "bindingHash": "6482661ed1f5c48e8d293b720b2dee0539b3e54a6c20079e85596a1620052b14",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "具体时刻何時后用に，和过去普通形寝た搭配，N5基础句型，唯一。"
+      },
+      "sealSHA256": "c9740ed9628838696f9f2a7e34fa3fb8ab4f5b3c2380c400ef8cb131550ae690"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_084",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（现在很安静。）\n今は、___です。",
+        "options": [
+          "静かな",
+          "静か",
+          "静かだ",
+          "静かに"
+        ],
+        "bindingHash": "242f5320fa7b4664fe4e71a1dae6f7ed456eeaab25cd897eb7625b26a128a0d5"
+      },
+      "answer": 1,
+      "correctContent": "静か",
+      "sourceRowSHA256": "cd40563c3f8108a861b6b2b6078ee24380bff78846bcca139633a9dad1e137e7",
+      "sourceRef": "Tatoeba#9378984 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "な形容词接です时不加な。",
+      "auditResult": {
+        "qid": "ja_d1_m_084",
+        "bindingHash": "242f5320fa7b4664fe4e71a1dae6f7ed456eeaab25cd897eb7625b26a128a0d5",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "な形容词作礼貌谓语用静かです，不能加な、だ或に，唯一。"
+      },
+      "sealSHA256": "399a5ff7ebbd819915f59ba62bc7393e301c7ccc60c8be0c058b688fc13cb745"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_m_093",
+        "lang": "ja",
+        "tier": "mid",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "（车站在哪里？）\n駅は___ですか。",
+        "options": [
+          "いつ",
+          "なに",
+          "どこ",
+          "だれ"
+        ],
+        "bindingHash": "36f28ff417f6c10d32d2fcaf5a65abb3fffd3af0c3297c9a6cb8c3ccf4b49246"
+      },
+      "answer": 2,
+      "correctContent": "どこ",
+      "sourceRowSHA256": "17f0d1f5b2ce1462b1685d30a1dbb9f0a1fefc147cddf365ae203401a26aad82",
+      "sourceRef": "Tatoeba#188894 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "どこ询问地点。",
+      "auditResult": {
+        "qid": "ja_d1_m_093",
+        "bindingHash": "36f28ff417f6c10d32d2fcaf5a65abb3fffd3af0c3297c9a6cb8c3ccf4b49246",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "駅はどこですか询问车站位置，标准N5问句，唯一。"
+      },
+      "sealSHA256": "a5471269def1cdacc29154ba97d562fddf1a3338a70d4e80b92c2f867f0d23c2"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_002",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「明日の晩はどう？」\n问：句中提到的是什么时间？",
+        "options": [
+          "今天早上",
+          "后天早晨",
+          "明天晚上",
+          "昨日中午"
+        ],
+        "bindingHash": "636e603171eae2fb8afb9788c18914858372c6ee362d3ae50df31131b60d6115"
+      },
+      "answer": 2,
+      "correctContent": "明天晚上",
+      "sourceRowSHA256": "f570edb237ff13f169e03c6777227bf43dda4c9fd06cfa8a6365130c64dbcbfd",
+      "sourceRef": "Tatoeba#12698696 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "明日是明天，晩是晚上。",
+      "auditResult": {
+        "qid": "ja_d1_l_002",
+        "bindingHash": "636e603171eae2fb8afb9788c18914858372c6ee362d3ae50df31131b60d6115",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "明日の晩表示明天晚上，どう询问是否合适，不改变提到的时间，唯一。"
+      },
+      "sealSHA256": "6c50bb76c9e54cc6a60f4b04eab341d6146d54f5e53009ba130d6be27b00fc08"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_004",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「毎日海で泳ぎます。」\n问：这句话是什么意思？",
+        "options": [
+          "每天都在河里游泳",
+          "每周都去海边散步",
+          "每天都在家里休息",
+          "每天都在海里游泳"
+        ],
+        "bindingHash": "3e64907781e42e636b19f2055d71bafe98bf4d0da1ba8f5962d3dc8254e76beb"
+      },
+      "answer": 3,
+      "correctContent": "每天都在海里游泳",
+      "sourceRowSHA256": "0a699f627b272e92abfbe1df4869becf6abc84125c4e140d82bb6d5b80e1ed8a",
+      "sourceRef": "Tatoeba#329759 (CC BY 2.0 FR, user: fcbond)",
+      "explanation": "毎日是每天，海で指出游泳地点。",
+      "auditResult": {
+        "qid": "ja_d1_l_004",
+        "bindingHash": "3e64907781e42e636b19f2055d71bafe98bf4d0da1ba8f5962d3dc8254e76beb",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "毎日海で泳ぎます表示每天在海里游泳，N5地点助词で和动作词，唯一。"
+      },
+      "sealSHA256": "96d83e929d7aaa2f67c789e158df949ceedc964dd344f6cf32b77972fc3a2e8e"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_006",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「私は毎日歩きます。」\n问：说话者每天做什么？",
+        "options": [
+          "每天骑车",
+          "每天步行",
+          "每天游泳",
+          "每天开车"
+        ],
+        "bindingHash": "0e59cae1b0c2a64932bb552a1bf15b458eae264e0e2b39be5bb397bec99a6247"
+      },
+      "answer": 1,
+      "correctContent": "每天步行",
+      "sourceRowSHA256": "92469b3408bea25f24418835f21e23486e438c89f19496b40d4041d3c9d429b2",
+      "sourceRef": "Tatoeba#152691 (CC BY 2.0 FR, user: tommy_san)",
+      "explanation": "歩きます是步行。",
+      "auditResult": {
+        "qid": "ja_d1_l_006",
+        "bindingHash": "0e59cae1b0c2a64932bb552a1bf15b458eae264e0e2b39be5bb397bec99a6247",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "歩きます是步行、走路，毎日表示每天，唯一。"
+      },
+      "sealSHA256": "0d1309285246ca409572c27d758e03b7185c14aa4d28031ac82a7b9741139aa7"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_010",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「毎晩、テレビを見ます。」\n问：句中说的是什么习惯？",
+        "options": [
+          "每天早上读书",
+          "每晚都听音乐",
+          "每周晚上看电影",
+          "每晚都看电视"
+        ],
+        "bindingHash": "f54858c19c0ce5a76eee6e983bfa5c0008f753bf0950d775311edb2d63f3a652"
+      },
+      "answer": 3,
+      "correctContent": "每晚都看电视",
+      "sourceRowSHA256": "03d718145e35efeac06416ec4c9456f2fc30eeb7499e1a38140bc997a4425b24",
+      "sourceRef": "Tatoeba#12593269 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "毎晩是每晚，テレビ是电视。",
+      "auditResult": {
+        "qid": "ja_d1_l_010",
+        "bindingHash": "f54858c19c0ce5a76eee6e983bfa5c0008f753bf0950d775311edb2d63f3a652",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "毎晩テレビを見ます即每晚看电视，基础习惯表达，唯一。"
+      },
+      "sealSHA256": "7d307b71c5a4989739890def3e5723d900e6c2b35d920e423285993f393bfe77"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_011",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「私は本を読みました。」\n问：说话者做了什么？",
+        "options": [
+          "写了信",
+          "做了饭",
+          "买了书",
+          "读了书"
+        ],
+        "bindingHash": "20e68e30392fdf2555df6ecbc6dacf707f0a6422014c1b70bee1cad7a9d61b22"
+      },
+      "answer": 3,
+      "correctContent": "读了书",
+      "sourceRowSHA256": "d3841dc032c7b72b0054351ab55f9d4b289c5315dd7d1c4279487aa1a45c5fb3",
+      "sourceRef": "Tatoeba#2704960 (CC BY 2.0 FR, user: e4zh1nmcz)",
+      "explanation": "本是书，読みました表示读了。",
+      "auditResult": {
+        "qid": "ja_d1_l_011",
+        "bindingHash": "20e68e30392fdf2555df6ecbc6dacf707f0a6422014c1b70bee1cad7a9d61b22",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "本を読みました表示读了书，N5礼貌过去式，唯一。"
+      },
+      "sealSHA256": "4df0e8a1403627b2d9e2cf792f4e2e99bff3b68307bbb963373f8a357c3c201b"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_018",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「家を買いたいな。」\n问：说话者想做什么？",
+        "options": [
+          "想租一间房子",
+          "想买一辆汽车",
+          "想卖一套房子",
+          "想买一套房子"
+        ],
+        "bindingHash": "40cc627fa25d2066419cb99d414e4cfd1ce241753e266c473e005fabf8cb5e91"
+      },
+      "answer": 3,
+      "correctContent": "想买一套房子",
+      "sourceRowSHA256": "41f213962faa7c700987eb3870416185f061ed74ac0c688d6f58f7a2b147351b",
+      "sourceRef": "Tatoeba#8728757 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "家を買いたい表示想买房。",
+      "auditResult": {
+        "qid": "ja_d1_l_018",
+        "bindingHash": "40cc627fa25d2066419cb99d414e4cfd1ce241753e266c473e005fabf8cb5e91",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "家を買いたいな表示想买房子，な为随意感叹语气，N5愿望形，唯一。"
+      },
+      "sealSHA256": "b2211a3baca66319f9d44550c45e5707e8c740ff79315926642bd9913b541dfd"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_020",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「夜はとても暑い。」\n问：句子在描述什么？",
+        "options": [
+          "早晨非常凉",
+          "白天非常冷",
+          "夜里非常热",
+          "夜里非常冷"
+        ],
+        "bindingHash": "9af01d03f30c97196864b6630417ae8861260d448098451ddb325265d4c3b9df"
+      },
+      "answer": 2,
+      "correctContent": "夜里非常热",
+      "sourceRowSHA256": "ce58ee0f238eef746be3e2311de281480bb44e2e86ec221824b419eb9a7cfdfb",
+      "sourceRef": "Tatoeba#79775 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "夜是晚上，とても暑い表示非常热。",
+      "auditResult": {
+        "qid": "ja_d1_l_020",
+        "bindingHash": "9af01d03f30c97196864b6630417ae8861260d448098451ddb325265d4c3b9df",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "夜はとても暑い表示夜里非常热，暑い指天气体感的热，N5基础，唯一。"
+      },
+      "sealSHA256": "4bf32744ec5e47ef1555a57b1ed2d5c61c3f80ede4fb55ea230b224e18ab9337"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_021",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「病院はここから近い。」\n问：医院离这里远吗？",
+        "options": [
+          "离这里很远",
+          "离这里很近",
+          "在学校后面",
+          "就在车站里"
+        ],
+        "bindingHash": "6feb549e429fe029a74318257c6d58524221b5386a67128e3972108b53413b6d"
+      },
+      "answer": 1,
+      "correctContent": "离这里很近",
+      "sourceRowSHA256": "e9a9310f8ed3460d6d71a09c4487b10cf0c2353adda91329f2805f3711ecb531",
+      "sourceRef": "Tatoeba#85333 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "ここから近い指离这里近。",
+      "auditResult": {
+        "qid": "ja_d1_l_021",
+        "bindingHash": "6feb549e429fe029a74318257c6d58524221b5386a67128e3972108b53413b6d",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "ここから近い表示离这里近，中文“很近”略有程度强化但选项唯一。"
+      },
+      "sealSHA256": "575e4359a92945853c254029ce2938718c54cbd110b653c00c2caaf7d195d328"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_026",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「私は駅に行った。」\n问：说话者去了哪里？",
+        "options": [
+          "去了学校",
+          "去了公园",
+          "去了医院",
+          "去了车站"
+        ],
+        "bindingHash": "277370d5b6de849e45f6073088fcad21527972db128dd543431c4ce6d3bd10f0"
+      },
+      "answer": 3,
+      "correctContent": "去了车站",
+      "sourceRowSHA256": "40b9cf1005107c91939d822269a247bb8613e9329c007b338ae9f4cfb5524c10",
+      "sourceRef": "Tatoeba#2226546 (CC BY 2.0 FR, user: tommy_san)",
+      "explanation": "駅是车站，行った表示去了。",
+      "auditResult": {
+        "qid": "ja_d1_l_026",
+        "bindingHash": "277370d5b6de849e45f6073088fcad21527972db128dd543431c4ce6d3bd10f0",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "駅に行った表示去了车站，N5方向助词与过去普通形，唯一。"
+      },
+      "sealSHA256": "bebc341f6e47385be2ed5ed6fb0f96f8874cf03171ff88aa809db95319cde099"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_027",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「私達は先生です。」\n问：这句话是什么意思？",
+        "options": [
+          "我们是医生",
+          "我们是店员",
+          "我们是学生",
+          "我们是老师"
+        ],
+        "bindingHash": "635154e38d91da12928fe9dff3de5e591634211470182267ec36ea7c13c17ecb"
+      },
+      "answer": 3,
+      "correctContent": "我们是老师",
+      "sourceRowSHA256": "686059c26b74766b22ca5e478819a48c02d6c6739764fbe74f528bfa3d837b9d",
+      "sourceRef": "Tatoeba#151445 (CC BY 2.0 FR, user: Luornu)",
+      "explanation": "私達指我们，先生指老师。",
+      "auditResult": {
+        "qid": "ja_d1_l_027",
+        "bindingHash": "635154e38d91da12928fe9dff3de5e591634211470182267ec36ea7c13c17ecb",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "私達は表示我们，先生です在普通自我身份介绍中最合适译为是老师；私達也常写作私たち。先生虽可尊称医生，但通常不自称先生来说明医师职业，故本题常规语义唯一。"
+      },
+      "sealSHA256": "95076890f168b03f94452b508ebf0b157b940544f01333795dec2053604e1a33"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_029",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「町までは遠いよ。」\n问：这句话表达什么信息？",
+        "options": [
+          "镇上的人多",
+          "到镇上很远",
+          "到镇上很近",
+          "镇上的人少"
+        ],
+        "bindingHash": "723cba190390b83da12cfaded061256a38430917e06212ba14d5e10f0226635d"
+      },
+      "answer": 1,
+      "correctContent": "到镇上很远",
+      "sourceRowSHA256": "dabfba44196da97decad40a70f50d265c8a0b34473c1568d831206fb3f8460f7",
+      "sourceRef": "Tatoeba#10466997 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "町まで表示到镇上，遠い表示远。",
+      "auditResult": {
+        "qid": "ja_d1_l_029",
+        "bindingHash": "723cba190390b83da12cfaded061256a38430917e06212ba14d5e10f0226635d",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "町までは遠い表示到镇上很远，まで标记到达界限，词与句型均基础，唯一。"
+      },
+      "sealSHA256": "5652682a6702142c5172c0b519fb475a976e9c840985bba812f6f1fddb513ccc"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_030",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「これ、買います。」\n问：说话者要做什么？",
+        "options": [
+          "要借这个",
+          "要买这个",
+          "要卖这个",
+          "要找这个"
+        ],
+        "bindingHash": "682e6775bcd47418d85ddba957d0d01175b538f67b28ce684113d37a49eaf2eb"
+      },
+      "answer": 1,
+      "correctContent": "要买这个",
+      "sourceRowSHA256": "6d68691d54222c3d6f516dbc0adebef78008b888cc1ed1600ec3d697bbbd63b1",
+      "sourceRef": "Tatoeba#2265623 (CC BY 2.0 FR, user: Ianagisacos)",
+      "explanation": "これ指这个，買います是买。",
+      "auditResult": {
+        "qid": "ja_d1_l_030",
+        "bindingHash": "682e6775bcd47418d85ddba957d0d01175b538f67b28ce684113d37a49eaf2eb",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "これ、買います是自然购物口语省略を，表示要买这个，唯一。"
+      },
+      "sealSHA256": "3b6c378028a8df2c2a096988ed1a011552caf6e4262e8996aa84d4240426f6f4"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_031",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「新しいクラスはどう？」\n问：说话者在问什么？",
+        "options": [
+          "新衣服怎么样",
+          "新车站在哪里",
+          "新班级怎么样",
+          "新工作怎么样"
+        ],
+        "bindingHash": "565a7e3de85622afe060712e84aeb1b9bc56c6fb6156a8689a3a2a82c45e3089"
+      },
+      "answer": 2,
+      "correctContent": "新班级怎么样",
+      "sourceRowSHA256": "0900e4ae92065aa97938c0cdef6944c2d5132d96de57694e920072c22b03fb02",
+      "sourceRef": "Tatoeba#3642234 (CC BY 2.0 FR, user: tommy_san)",
+      "explanation": "クラス是班级，どう询问情况。",
+      "auditResult": {
+        "qid": "ja_d1_l_031",
+        "bindingHash": "565a7e3de85622afe060712e84aeb1b9bc56c6fb6156a8689a3a2a82c45e3089",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "新しいクラスはどう？问新班级怎么样，N5常用外来词与问句，唯一。"
+      },
+      "sealSHA256": "851ad5326c99924200841551e27c16211d42bfb52c9a53ca692e329567bb173f"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_032",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_other2_candidates.json",
+        "sourceSHA256": "c3f376450264639474644db36440f80f13735a60a21b6f12096a3ace832db477",
+        "prompt": "「私の新しい車、見た？」\n问：这句话在问什么？",
+        "options": [
+          "看到我的新车了吗",
+          "卖了我的旧车了吗",
+          "看到你的新书了吗",
+          "买了你的新车了吗"
+        ],
+        "bindingHash": "bc07b560e9a2cfc5a3064ab9ca58312c5b916bc1372e257402c933c4fa077670"
+      },
+      "answer": 0,
+      "correctContent": "看到我的新车了吗",
+      "sourceRowSHA256": "037dbb62741d72b1758eb9050aa7f191b9427380b70a30b233731b9ef4a4a9f0",
+      "sourceRef": "Tatoeba#163261 (CC BY 2.0 FR, user: bunbuku)",
+      "explanation": "私の新しい車是我的新车，見た问是否看过。",
+      "auditResult": {
+        "qid": "ja_d1_l_032",
+        "bindingHash": "bc07b560e9a2cfc5a3064ab9ca58312c5b916bc1372e257402c933c4fa077670",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "私の新しい車、見た？问是否看到我的新车，自然省略宾格を，N5基础过去形，唯一。"
+      },
+      "sealSHA256": "0b312030bc4a715534b9854f62306ff7e1ae8b89061f7a1b06a02a969be3acf4"
+    }
+  ],
+  "excluded": [
+    {
+      "qid": "ja_d1_s_a_034",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adj-pn (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_037",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adj-pn (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_040",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adj-pn (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_041",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adj-pn (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_055",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_056",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_084",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is n; adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_085",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_086",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_087",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_088",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_089",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv; adj-no (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_090",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_091",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_092",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_093",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_094",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is n; adj-no; adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_095",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is n; adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_096",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is n; adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_097",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is n; adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_s_a_099",
+      "lang": "ja",
+      "reason": [
+        "N5 source POS is n; adv (not adjective); keep isolated per coordinator strict n/v/a decision, no false label"
+      ]
+    },
+    {
+      "qid": "ja_d1_m_051",
+      "lang": "ja",
+      "reason": [
+        "independent ambiguity: 走ります最贴合无上下文的一般习惯；但中文“每天跑步”未明确现在还是过去，毎日走りました也可描述过去每天跑步，建议中文补“一般我每天都跑步/现在每天都跑步”或排除过去式干扰。",
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_m_072",
+      "lang": "ja",
+      "reason": [
+        "independent ambiguity: どこで書きますか询问书写活动的场所；どこへ書きますか也可问写到哪个位置，どこを書きますか可问写哪一处。中文“在哪儿写”未区分场所与纸上位置，应明确“在什么地点写”以确保唯一。",
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_m_087",
+      "lang": "ja",
+      "reason": [
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_m_094",
+      "lang": "ja",
+      "reason": [
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_l_009",
+      "lang": "ja",
+      "reason": [
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_l_017",
+      "lang": "ja",
+      "reason": [
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_l_022",
+      "lang": "ja",
+      "reason": [
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    },
+    {
+      "qid": "ja_d1_l_028",
+      "lang": "ja",
+      "reason": [
+        "independent ambiguity: 先生、こんにちは可对老师问好，也可对医生问好；先生是教师、医生等的自然称呼，且两个译项均存在，无场景无法唯一判断，建议加学校语境或换掉医生干扰项。",
+        "Superseded by independent re-review candidate due ambiguity or N4 register concern"
+      ]
+    }
+  ],
+  "referenceCheck": {
+    "MC": 44
+  }
+}

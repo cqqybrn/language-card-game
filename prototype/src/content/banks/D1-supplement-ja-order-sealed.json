@@ -1,0 +1,345 @@
+{
+  "schema": "cardgame-d1-static-supplement-v1",
+  "baseCommit": "5192b42",
+  "baseManifestSHA256": {
+    "ja": "c5cd301f43fe8b1f15cf4dea71fbb03b52f3c79c7fee2b23c3f6713668bba0f7"
+  },
+  "candidateFile": "ja_order3_candidates.json",
+  "candidateSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+  "blindInputSHA256": "2c6fa6ddca2e67b71f64d2969c8daa0e00681ecdd83b791b5edf039b883acf9c",
+  "auditSHA256": "ea9c7169febaa756b987c828aea183e1c42c4909a05fa6e11b154218fe211f01",
+  "authority": "总管增补授权 msg_873047c43bd7；学习设计仅批准本新记录，原白名单不改、未通过保留隔离",
+  "counts": {
+    "ja": {
+      "long": 7
+    }
+  },
+  "records": [
+    {
+      "blind": {
+        "qid": "ja_d1_l_033",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "新し",
+          "い先生",
+          "です",
+          "か"
+        ],
+        "punct": "？",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "41469d4785752a5d63264677b186e80949391533706d90ae5bf39740f6bf6377"
+      },
+      "answer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "correctContent": [
+        "新し",
+        "い先生",
+        "です",
+        "か"
+      ],
+      "sourceRowSHA256": "5f5d3442d8a0f2aa65e38874d45ec9a4817f542612d87a8d833a743c9b550058",
+      "sourceRef": "Tatoeba#9932160 (CC BY 2.0 FR, user: Ninja)",
+      "explanation": "新しい修饰先生；ですか询问身份。",
+      "auditResult": {
+        "qid": "ja_d1_l_033",
+        "bindingHash": "41469d4785752a5d63264677b186e80949391533706d90ae5bf39740f6bf6377",
+        "answer": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "ambiguous": false,
+        "reason": "新しい先生ですか？：新し＋い先生跨片段构成い形容词修饰名词，ですか是N5礼貌疑问句尾。逐一检查24种排列，仅此为完整标准句，原提示允许此切分。"
+      },
+      "sealSHA256": "0fcfe5d2fedfd4a96d9d072289e7c500361fbc854816ab76abbe5c89f893e895"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_034",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "へ行",
+          "学校",
+          "ます",
+          "き"
+        ],
+        "punct": "。",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "2f531287300e4c0206347ac56946e83679abc4d8295870ac19cb41b5e2d0fa6b"
+      },
+      "answer": [
+        1,
+        0,
+        3,
+        2
+      ],
+      "correctContent": [
+        "学校",
+        "へ行",
+        "き",
+        "ます"
+      ],
+      "sourceRowSHA256": "edaf3700b7e3d1c4e618005afa9c111d012254c76c4a7970bb7a5fbbf53e9f65",
+      "sourceRef": "Tatoeba#6828190 (CC BY 2.0 FR, user: D0UG)",
+      "explanation": "学校へ表示方向；行きます是礼貌体。",
+      "auditResult": {
+        "qid": "ja_d1_l_034",
+        "bindingHash": "2f531287300e4c0206347ac56946e83679abc4d8295870ac19cb41b5e2d0fa6b",
+        "answer": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "ambiguous": false,
+        "reason": "学校へ行きます。：「学校＋へ行＋き＋ます」构成地点＋方向助词へ＋动词行きます，N5礼貌陈述句。24种排列中仅此完整标准，切分不影响词形。"
+      },
+      "sealSHA256": "93af06bf5a02dc1188ee8eac7dfc8661ac5b55d98df0ed697d6bf529c23ddf2f"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_035",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "まし",
+          "映画",
+          "を見",
+          "た"
+        ],
+        "punct": "。",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "ce8dd89535a4765cc38d9b5a3608af97ccaa8fb9e10d2743d343b24e3c972c5c"
+      },
+      "answer": [
+        1,
+        2,
+        0,
+        3
+      ],
+      "correctContent": [
+        "映画",
+        "を見",
+        "まし",
+        "た"
+      ],
+      "sourceRowSHA256": "f5b6ff36e7deff812cc6b4234f62ae086d89cdc9375d2d6c846f2239ba165d31",
+      "sourceRef": "Tatoeba#10901497 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "映画を見ました：を标宾语、ました表过去。",
+      "auditResult": {
+        "qid": "ja_d1_l_035",
+        "bindingHash": "ce8dd89535a4765cc38d9b5a3608af97ccaa8fb9e10d2743d343b24e3c972c5c",
+        "answer": [
+          1,
+          2,
+          0,
+          3
+        ],
+        "ambiguous": false,
+        "reason": "映画を見ました。：「映画＋を見＋まし＋た」构成宾语＋を＋見る的过去礼貌形，N5。逐查24种排列，仅此完整标准，まし＋た属允许的跨片段拼接。"
+      },
+      "sealSHA256": "39a47504716b939882c480433e393225253c0adc9fb37271f181310b8bf667e3"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_036",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "か",
+          "一緒",
+          "に来",
+          "ます"
+        ],
+        "punct": "？",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "2a9b3bbfc001ca755d9781e5c15822aaca5137af96bb7f2d244879c043a0a018"
+      },
+      "answer": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "correctContent": [
+        "一緒",
+        "に来",
+        "ます",
+        "か"
+      ],
+      "sourceRowSHA256": "c501457d95bb79a9d56b9f84f6b08e08412aa5177efaed8fc875455399d0b721",
+      "sourceRef": "Tatoeba#774810 (CC BY 2.0 FR, user: marloncori)",
+      "explanation": "一緒に表示一起；来（き）ますか为礼貌疑问。",
+      "auditResult": {
+        "qid": "ja_d1_l_036",
+        "bindingHash": "2a9b3bbfc001ca755d9781e5c15822aaca5137af96bb7f2d244879c043a0a018",
+        "answer": [
+          1,
+          2,
+          3,
+          0
+        ],
+        "ambiguous": false,
+        "reason": "一緒に来ますか？：「一緒＋に来＋ます＋か」构成副词一緒に＋来ます＋疑问助词か，为N5完整礼貌疑问句。24种排列中唯一标准句，切分合法。"
+      },
+      "sealSHA256": "2d3e9bcea63a08ed6e9f31528ceadcb00f848086e53d5ecd1275aaebaf79a0b3"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_037",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "今日",
+          "は暑",
+          "い",
+          "です"
+        ],
+        "punct": "。",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "a3a628cc5d5b92d80ed3956846490fd040e744baab9cb965f236fdd6e8f3393a"
+      },
+      "answer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "correctContent": [
+        "今日",
+        "は暑",
+        "い",
+        "です"
+      ],
+      "sourceRowSHA256": "e98c44fa24a5d0cab7799aa5bca970547fe97eaee48cdb147c693eeba8790c54",
+      "sourceRef": "Tatoeba#171592 (CC BY 2.0 FR, user: yoshi44)",
+      "explanation": "今日は表示今天的话题；暑いです为礼貌陈述。",
+      "auditResult": {
+        "qid": "ja_d1_l_037",
+        "bindingHash": "a3a628cc5d5b92d80ed3956846490fd040e744baab9cb965f236fdd6e8f3393a",
+        "answer": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "ambiguous": false,
+        "reason": "今日は暑いです。：「今日＋は暑＋い＋です」构成主题＋い形容词礼貌谓语，N5完整陈述句。24种排列中仅此符合标准词形及语序，切分合法。"
+      },
+      "sealSHA256": "bafecb6b9280d8c2aafb51d1696fd0092ab88a7d4bfe4d26742c35b1bb0bd4b1"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_039",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "ます",
+          "二時半",
+          "まで待",
+          "ち"
+        ],
+        "punct": "。",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "e7da50695842a3ebfa8983966558f56f6b57fd8ed4b96c28e1f1c4d133541dfe"
+      },
+      "answer": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "correctContent": [
+        "二時半",
+        "まで待",
+        "ち",
+        "ます"
+      ],
+      "sourceRowSHA256": "58c5c500781a8718faf04fc07b6d273dabf070baabd4858854e11825a07dec49",
+      "sourceRef": "Tatoeba#10967392 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "二時半まで表示直到两点半；待ちます是礼貌体。",
+      "auditResult": {
+        "qid": "ja_d1_l_039",
+        "bindingHash": "e7da50695842a3ebfa8983966558f56f6b57fd8ed4b96c28e1f1c4d133541dfe",
+        "answer": [
+          1,
+          2,
+          3,
+          0
+        ],
+        "ambiguous": false,
+        "reason": "二時半まで待ちます。：「二時半＋まで待＋ち＋ます」构成时间终点＋待つ的礼貌形，N5完整句。逐查24种排列，仅此符合标准语序和活用，切分合法。"
+      },
+      "sealSHA256": "37c9f1ed2f7385f3740edcbe7fecfc2f9e895afcefe460043244c6ac49e80065"
+    },
+    {
+      "blind": {
+        "qid": "ja_d1_l_040",
+        "lang": "ja",
+        "tier": "long",
+        "sourceFile": "ja_order3_candidates.json",
+        "sourceSHA256": "4c1959d1919c3009f716b12ad1894396490edd25449ac29379cdbdef297a5081",
+        "tokens": [
+          "です",
+          "朝",
+          "は早い",
+          "よ"
+        ],
+        "punct": "。",
+        "prompt": "拼接文字片段成完整句；片段非分词，不另加标点。",
+        "bindingHash": "e2e4913e9f5db8d176adcae9433bc481eb8def4f177b4cb335ad00678770c90c"
+      },
+      "answer": [
+        1,
+        2,
+        0,
+        3
+      ],
+      "correctContent": [
+        "朝",
+        "は早い",
+        "です",
+        "よ"
+      ],
+      "sourceRowSHA256": "ccef941223b57ffa3479af7bf1bf1533590bdac4bc91401650e88dfbef1946fe",
+      "sourceRef": "Tatoeba#10625543 (CC BY 2.0 FR, user: small_snow)",
+      "explanation": "朝は早いです陈述；よ用于传达信息。",
+      "auditResult": {
+        "qid": "ja_d1_l_040",
+        "bindingHash": "e2e4913e9f5db8d176adcae9433bc481eb8def4f177b4cb335ad00678770c90c",
+        "answer": [
+          1,
+          2,
+          0,
+          3
+        ],
+        "ambiguous": false,
+        "reason": "朝は早いですよ。：「朝＋は早い＋です＋よ」构成主题＋い形容词礼貌谓语＋终助词よ，为N5完整标准句（早晨很早／早晨安排较早）。其余23种均非标准N5完整句，切分合法。"
+      },
+      "sealSHA256": "b2c61e1de6c487681eef25f54e70c27978e17a858afdaa7b20da2c8b19841c87"
+    }
+  ],
+  "excluded": [],
+  "referenceCheck": {
+    "order": 7
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "zh_d1_s_v_035": {
+    "cls": "v",
+    "word": "去学校",
+    "gloss": "to go to school",
+    "conflictGroup": "cg_zh_v_go",
+    "reading": "qù xuéxiào",
+    "sourceKind": "pair",
+    "sourceRowSHA256": "e3eccfd75be78830e9e08ccfb0f474aa68206235891dffa8801616f947de2603",
+    "sealSHA256": "50efced765b6e5c358fa92f927abcdc64cb7afb2883e8c3bd01d9444b54cea0b"
+  },
+  "ja_d1_s_n_019": {
+    "cls": "n",
+    "word": "朝ごはん",
+    "gloss": "早饭",
+    "conflictGroup": "n_food_breakfast",
+    "reading": "あさごはん",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "25f76ac76bcea4bf61baa3a9a0362cfe084d01a4bcc36a6a227452003f620d46",
+    "sealSHA256": "e238cab5be7771bf49f7a09550ad9cb5316b7e099d0483f26fc04b6db68d7a79",
+    "lexicalPOS": "n"
+  },
+  "ja_d1_s_n_044": {
+    "cls": "n",
+    "word": "入口",
+    "gloss": "入口",
+    "conflictGroup": "n_place_entry",
+    "reading": "いりぐち",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "f5fb03acbd0ebed99de22ab7d139df2e51d376d5c8d4917baa92fcb31d64072e",
+    "sealSHA256": "f9e147dcc01b97d1b98795d15e6d9f5c615330de6da46c32cbc3e68a9868ecb6",
+    "lexicalPOS": "n"
+  },
+  "ja_d1_s_n_047": {
+    "cls": "n",
+    "word": "お皿",
+    "gloss": "盘子",
+    "conflictGroup": "n_tableware",
+    "reading": "おさら",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "a66f7566365610ead0ecaa4f62ca79d242e5a6227152ca053a710a1acd9f7a08",
+    "sealSHA256": "852bf2dde3e88fbcc450c3f7b46b2170be9e1b54240fef2395eb4a4a155e0c28",
+    "lexicalPOS": "n"
+  },
+  "ja_d1_s_n_048": {
+    "cls": "n",
+    "word": "牛肉",
+    "gloss": "牛肉",
+    "conflictGroup": "n_food_meat",
+    "reading": "ぎゅうにく",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "93427fb6f4edb952b9217ddb203a30b726145565b73287527b931f9c3644399e",
+    "sealSHA256": "d1ccd0385634bb31910cbe4f444d2f7a1b712c2aaaaa52105b94ba4e75036fcf",
+    "lexicalPOS": "n"
+  },
+  "ja_d1_s_n_049": {
+    "cls": "n",
+    "word": "本棚",
+    "gloss": "书架",
+    "conflictGroup": "n_furniture",
+    "reading": "ほんだな",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "91d7885b4ab3d3d45cddeada63e44491d115025e740c9928b5e65aaee5e8e1c3",
+    "sealSHA256": "b5408e76e072eef03265779fad5c4f7a8afb58b811c0191373635052b8465e68",
+    "lexicalPOS": "n"
+  },
+  "ja_d1_s_v_047": {
+    "cls": "v",
+    "word": "開く",
+    "gloss": "打开（自）",
+    "conflictGroup": "v_open",
+    "reading": "あく",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "990981865c8babf4dced9eb86328d4d16534abba8228a6a08af5e3c23aace30a",
+    "sealSHA256": "303d35698e12109df73a16f358fa333e4dd9f25ee72e5552da926647589177f5",
+    "lexicalPOS": "v5k; vi"
+  },
+  "ja_d1_s_v_099": {
+    "cls": "v",
+    "word": "締める",
+    "gloss": "系紧；勒紧",
+    "conflictGroup": "v_fastening",
+    "reading": "しめる",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "1782996f44eadf62db57f9904b9c24aa416c73ef749df56b561dfa9fd9b40de2",
+    "sealSHA256": "ce5a4cf17161577330c282ea16833ddfb3157e803a817b3e41ab94b383932a20",
+    "lexicalPOS": "v1; vt"
+  },
+  "ja_d1_s_v_100": {
+    "cls": "v",
+    "word": "渡る",
+    "gloss": "渡过；穿过",
+    "conflictGroup": "v_cross",
+    "reading": "わたる",
+    "sourceKind": "fixed",
+    "sourceRowSHA256": "f400b326c7ce1b57a337217bcc476620e36435e6c5aa22a994ac592f928fef99",
+    "sealSHA256": "dca5fd37d9f0bf939341442031688ef15b78c63360ef7dd01f68c68ad00dec16",
+    "lexicalPOS": "v5r; vi"
+  }
+}

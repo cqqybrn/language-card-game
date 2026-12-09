@@ -188,3 +188,98 @@ npm run play -- --profile first-batch --deck ja-yomi --lang ja
 | ja_d1_l_037 | long | independent reviewer marked ambiguous; D1 level/register uncertainty: 通常为「この本は読み終わった？」；另一排列「読み終わったこの本は？」也是自然省略疑问（那本已读完的书怎么办？），故存在歧义。読み終わる通常为N4。 |
 | ja_d1_l_039 | long | independent reviewer marked ambiguous; D1 level/register uncertainty: 通常为「僕は待たなければいけない。」表示必须等待；另一排列「待たなければ僕はいけない。」可理解为不等待我就不能去（行けない），因此字面存在其他合法语义。义务形式通常为N4。 |
 | ja_d1_l_040 | long | independent reviewer marked ambiguous; D1 level/register uncertainty: 通常为「駅に行く途中ですか？」；口语倒装「行く途中ですか駅に？」亦可，宜加逗号；途中常见于N4。 |
+
+
+## 六、D1 增量候选（独立 worktree，2026-12-10；上文为原 P2 历史记录）
+
+基线 `03e2b416`，原 P2 `c09e471` / 学习设计 `5192b42`。本段不重写上文历史计数或
+排除清单，不修改原三封版、原词元元数据、91 张蓝图、引擎、牌效、构筑、legacy、依赖。
+新的授权来自 `D:/cardgame` 的两个固定 Git 提交及其签核文档，不使用资料工作树当前内容作为权威。
+精确授权 CRLF 字节 SHA256 与 Git LF 对象 SHA256 如下：
+
+| 新封版 | 授权 CRLF SHA256 | Git LF SHA256 |
+|---|---|---|
+| en-zh 21 (0fe75ce) | 1b52829c35feca3e69b503dde99dca2ba17d3fb4ab2ac8a933b3dc42c4b084e2 | 4f483d93a4c6a730716523e097d918c3b0034f704ab4a33fc13436c850c05205 |
+| ja-order 7 (0fe75ce) | ddefe9caa679179a1162a72b38df4d6ef0da27d34ec412a41ed716a22e2576ed | 65f88849405f6623e98814141e80fc2d00fb003e6a1dbad72fd5c7bcb51920e7 |
+| ja-other2 44 (6ca05bd) | 937e8ae9bf7be14b637a40a6b9ea46194d52d7794011f5960aaad64aaff5d188 | d99a8fa62c7c2e5a91e82d0bac66e535e4f4f5bd0ea4ad1780219b6962151e7a |
+| ja-other3 8 (6ca05bd) | e000c913b19986823658ee33c1e5c3148edbe6669246112007211341e6b70214 | 06698e28b934c886fc0081df548bc50ddb9664128c3519a0521160f88d7e9850 |
+
+以 `git -C D:/cardgame show <固定提交>:<路径>` 二进制读取签核表、候选源、盲输入、独立答卷及
+新封版，严格匹配授权 SHA（如 Git LF，仅在恢复 CRLF 后恰好命中授权哈希才采用）；
+对全部 80 条独立验证源行 canonical SHA、盲绑定、审卷完全相等、正确内容和置换、
+record seal、原隔离 ID 身份，确认 80 个 ID 无重复且原三封版不变。签核表授权与文件 SHA
+对应；manifest 的独立 supplementApprovals 新增外部 recordSeals、sourceRowSeals、
+候选/盲输入/审卷 SHA、报告 Git SHA、canonical SHA 和分类计数，不改变原 approvals/inputs。
+九条新增短题抽取必要词元 metadata，canonical SHA
+`7503f3a93a3c4783d291d50e51b4a0b26380a92bf63ca97de157c8cb8cfc0022`。
+日语新增名词五条、动词三条，运行时同时校验 seal 及源行和 lexicalPOS；没有新增形容词。
+脚本及实测日志留在本机临时目录，不提交旧候选/答卷副本或其他资料。
+
+注册逻辑：原 verifySealedBank 仍只验证原 1219 记录；verifySealedSupplement 单独严格验证
+四份新增授权。只有新文件外部 canonical SHA、record seal、源行 SHA、盲绑定、同版独立答案
+且 ID 在原排除清单内的 records 才进入并集。ja-other2 的 29 个 excluded 原样保留，
+其八个更正 ID 只采用 ja-other3 新版 hash 对应记录，21 个余项仍未注册。
+原始顺序和选项内容均不改；不动态拼装。CLI 同时锁原三封版与新四封版的确切字节，
+只接受授权 CRLF 或精确 LF 对象并重构 CRLF 后命中授权 SHA；浏览器仍为 canonical
+验证的本地试验，不声称生产防作弊。
+
+| 实际阶段 | en | zh | ja | 合计 |
+|---|---:|---:|---:|---:|
+| 原始基线实际 CLI |421|438|360|1219|
+| 第1批实际 CLI（仅先启用两份新签核，临时回归后恢复最终 manifest） |440|440|367|1247|
+| 最终实际 CLI |440|440|419|1299|
+
+最终英中各 300 短 / 100 中 / 40 长（20 排序、20 阅读）；日 279 短（100 名、100 动、79 形）/
+100 中 / 40 长（7 排序、33 阅读）。21 个日语形容词缺额仍隔离，严格 n/v/a，未签副词/连体词
+不入池或 `a` 词卡池。D2–D5、动态组合、日语对战、第一批牌效仍关闭。
+
+排序修正：保持原 RNG 调用，先执行原有洗牌和条件旋转，再检查旋转后是否落入任何允许正确排列；
+如仍正确，以至多 validOrders.length + 1 个不同排列的确定性有界字典序搜索找错排，
+全排列皆正确则明确拒绝，不无限随机。测试 `en_d1_l_007` 在 Math.random 恒等洗牌时
+触发原旋转正序问题；实际 CLI seed 30 回归（独立审查复现种子）该题新初排
+`["green tea now","I would like","to drink a","warm cup of"]`，并非签核答案顺序。
+日语七题原封提示“拼接文字片段成完整句；片段非分词，不另加标点。”随问答请求显示，
+tokens 原字符串不拆分、不改写，判分仍为实际打乱索引映射，答后正解直接拼接并附原尾标点。
+网页共用 renderer 对日语片段使用原提示/索引按钮、单列尾标点及无空格拼接反馈；
+没有新增浏览器日语职业或练习入口。
+
+### 实测与复核命令
+
+日志目录：`%TEMP%/p2-d1-supplement`（工作区外的本机证据，非 Git 版本文件）。
+用本机已安装的原依赖副本，无新增包。所有实测在独立游戏 worktree。
+
+- `baseline.log`：改代码前在 03e2b416 运行
+  `node --import tsx --test tests/ranked-quiz.test.ts tests/p2-registration.test.ts`，
+  16/16；1219 实际 CLI 全量正确/错误，各语种 421、438、360 条。
+- `authority.log`：上述 Git 对象核验、80 源行/独立答卷/绑定/记录 seal；脚本 `prepare.py`。
+  `stage1247.log`：临时首两份 supplementApprovals + 对应短题 metadata，实际
+  `node --import tsx --test --test-name-pattern "actual play CLI: all" tests/ranked-quiz.test.ts`
+  六场全量答对/错均命中 440 / 440 / 367（测试名称为最终 1299，实际 asked 如日志）。
+- `all-tests.log`：最终 `node --import tsx --test src/effect-recursion.test.ts tests/*.test.ts`
+  **84/84（原 79 + 新 5）**。每语种 440/440/419 全量正确与故意错误（合计 2598
+  真实问答+2598 私有反馈），逐题题面、选项/词元集合、置换、解释/源/正解一致，全部
+  排序初排不是正确排列。另验证七道日语每道 24 种排列仅签核排列正确，
+  真实 CLI seed6 日语长排序重复索引 illegal_action，15 秒超时 false/0，不得分；
+  日语四问练习 4/4，完整全池 audit 419；中英 seed42 完整实战分别 6轮胜/4轮负，
+  en seed7 长阅读完整5轮；D2 拒绝、旧 21 ID 拒绝。实际 seed30 英语 440 题额外回归。
+- `tamper-cli.log`：实际入口对 80 新记录逐一篡改干扰/词元并重算 binding/record seal，
+  另把 8 条旧 V2 真同 ID 候选内容、旧盲题/答案绑定构成自封记录替换 V3；
+  88/88 CLI `approved_file_bytes_mismatch` 拒绝，恢复原权威字节。
+  运行时 verifier 测试同时对 80 条自重签及伪造词性 metadata 按 pinned canonical SHA 拒绝。
+- `lf-cli.log`、三语各 `*-correct-30-LF.jsonl`、`*-wrong-30-LF.jsonl`：
+  四份新增文件临时替换为精确 Git LF 对象，真实全量 CLI seed30 正误/置换验证
+  440/440/419 与 0/0/0；恢复 CRLF 权威字节。全量请求/结果原始 JSONL SHA 见
+  `lf-cli.log`，可独立逐包复核。原七份封版文件工作树 SHA 均命中上述授权及上文原表。
+- 网页 `web.log`：真实 Chromium / Vite 5197，正常 D1 中英入口进入开局祝福，
+  D2 拒绝，无 ranked 旧调试对象；另用**仅测试期内存**调用实际 loadRanked + runQuiz
+  renderer，精确验证英中两道新增题与七道日语片段题的题面、按钮、尾标点、实际点击
+  判分（含错误）、无空格拼接、解析及来源。未增加日语网页入口；此 renderer 回归不冒充日语对战。
+- `check.log`、`build.log`：`npm run check` / `npm run build` 均成功。
+  原两格首 100 局 digest 测试与旧 CLI 24 包哈希原值严格相同：
+  `c142c755b4b0e25f201deab08cce566dc13e845ebcc8c67597040e5d090c45fd`、
+  `56b7ec5bf192d3528cee7be19eeb32f6035d74414997cd41b6be44d41d61dfb4`、
+  `c5adbab6f4fd9b4502d808c0ba8a0247f6872106b53dd5ce757390abdc978133`。
+
+复核边界：静态本地数据及共享判分，不声称日语职业、L3 三类 1:1:1、跨语难度、
+L6/L8/L9/冷却或正式发布已经验收。仅提交当前分支候选，另需异构模型只读审核，
+不合并 main、不推送、不改资料 repo。

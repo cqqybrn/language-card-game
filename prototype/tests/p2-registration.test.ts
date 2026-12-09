@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { designCards, designDecks, designUltimates, validateDesignDeck, validateDesignRegistry } from '../src/content/deck-catalog';
 import { deckRegistry, parseSim } from '../src/sim-config';
 import { simulateOne } from '../sim';
-import { difficultyFor, loadRanked, questionManifest, verifySealedBank } from '../src/content/registry';
+import { difficultyFor, loadRanked, questionManifest, verifySealedBank, supplementApprovals } from '../src/content/registry';
 import { readFileSync } from 'node:fs';
 
 const cli=(args:string[])=> {
@@ -57,7 +57,7 @@ test('actual CLI design list/validate and rejection, legacy en-tense separate',(
 test('all ranks fixed, exact sealed approval bytes, no unapproved bank or unavailable profession fallback',async()=>{
   assert.deepEqual(['D1','D2','D3','D4','D5'].map(difficultyFor),[1,2,3,4,5]);
   assert.throws(()=>difficultyFor('D6'),/unknown_rank/);
-  const sizes={en:421,zh:438,ja:360};
+  const sizes={en:440,zh:440,ja:419};
   for(const lang of ['zh','en','ja'] as const) {
     const a=questionManifest.approvals[lang],raw=readFileSync(new URL('../src/content/banks/'+a.file,import.meta.url));
     const sha=(b:Uint8Array)=>createHash('sha256').update(b).digest('hex');
@@ -67,7 +67,14 @@ test('all ranks fixed, exact sealed approval bytes, no unapproved bank or unavai
     }
     const bank=await loadRanked(lang,'D1');assert.equal(bank.questionIds().length,sizes[lang]);
     const seal=JSON.parse(raw.toString('utf8'));
-    for(const excluded of seal.excluded)assert.throws(()=>bank.questionById(excluded.qid),/not_registered/);
+    const signedAdds=new Set(supplementApprovals.flatMap(a=>Object.keys(a.recordSeals)));
+    const base=await verifySealedBank(lang);
+    assert.equal(base.length,seal.records.length);
+    assert.ok(base.every(r=>!signedAdds.has(r.id)));
+    for(const excluded of seal.excluded) {
+      if(signedAdds.has(excluded.qid))assert.ok(bank.questionIds().includes(excluded.qid));
+      else assert.throws(()=>bank.questionById(excluded.qid),/not_registered/);
+    }
     await assert.rejects(verifySealedBank(lang,{lang,difficulty:1,short:[],mid:[],long:[]}),/bank_hash_mismatch/);
   }
   for(const rank of ['D2','D3','D4','D5']) await assert.rejects(loadRanked('en',rank),/not_ready/);

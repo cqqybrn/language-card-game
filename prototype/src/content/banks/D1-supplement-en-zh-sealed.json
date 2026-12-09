@@ -1,0 +1,658 @@
+{
+  "schema": "cardgame-d1-static-supplement-v1",
+  "baseCommit": "5192b42",
+  "baseManifestSHA256": {
+    "en": "7d8fdfaa3191f0f1dbfe0cc591a8af7e56bf0e55c1bd662ef512ae9862ca0df2",
+    "zh": "ae99efc228f9ca61fdd0b2b46652f24e3e2438dd4dd594f134a8b1868175f9e6"
+  },
+  "candidateFile": "en_zh_candidates.json",
+  "candidateSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+  "blindInputSHA256": "16d04f1efad0a0827ba33b7d763c5a29a830120d80526cc7d64fd15c1847df14",
+  "auditSHA256": "bd3f83a83e71c27cf4d55b183c4420a729c2c8e80bd3e235b8269f4773c47426",
+  "authority": "总管增补授权 msg_873047c43bd7；学习设计仅批准本新记录，原白名单不改、未通过保留隔离",
+  "counts": {
+    "en": {
+      "mid": 19
+    },
+    "zh": {
+      "short": 1,
+      "mid": 1
+    }
+  },
+  "records": [
+    {
+      "blind": {
+        "qid": "en_d1_m_004",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Today the weather ___ cold and wet.",
+        "options": [
+          "is",
+          "be",
+          "am",
+          "are"
+        ],
+        "bindingHash": "e54e76bea781db2abc2ea09ae08c14c9f5da09ceca58f847c976a31729128566"
+      },
+      "answer": 0,
+      "correctContent": "is",
+      "sourceRowSHA256": "0636385dbae959c16a6a79a29a6439a685cfd9c0d58de3317f04f3c0e2c1fbd7",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "weather（天气）不可数，系动词用 is。",
+      "auditResult": {
+        "qid": "en_d1_m_004",
+        "bindingHash": "e54e76bea781db2abc2ea09ae08c14c9f5da09ceca58f847c976a31729128566",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "weather 是单数不可数主语，be 动词用 is；其余形式不匹配。句子自然，D1 基础主谓一致，mid 中偏易。"
+      },
+      "sealSHA256": "12d5156eb7e14995a024fbc4cc487f96876ab8a4981ae39c54e130dbdd756710"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_011",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Ms Lee is our teacher. We often talk to ___ after class.",
+        "options": [
+          "they",
+          "their",
+          "she",
+          "her"
+        ],
+        "bindingHash": "fcc74512569ab3631d078d21d7b3f0dc0d321d9582945f5b1ce45028e2b7b9ea"
+      },
+      "answer": 3,
+      "correctContent": "her",
+      "sourceRowSHA256": "ea86c9e63a05ebb2896b410ad7c38912947cfabc1c3c27b0064bb8b737344747",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "介词 to 后接宾格 her（她）。",
+      "auditResult": {
+        "qid": "en_d1_m_011",
+        "bindingHash": "fcc74512569ab3631d078d21d7b3f0dc0d321d9582945f5b1ce45028e2b7b9ea",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "to 后需宾格；her 指前文 Ms Lee，其余选项不是此处所需的宾格。句子自然，D1 基础人称代词。"
+      },
+      "sealSHA256": "73bf0d566c4f5a0a52134fb1e4765b3bfdd83ca91e338710986c2f614f22f060"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_015",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "We wash ___ hands before breakfast.",
+        "options": [
+          "our",
+          "they",
+          "ours",
+          "them"
+        ],
+        "bindingHash": "9028e3e9141eb8d6f6bfe629bfff6db83b2d89b1713828c62ae560552f8e69aa"
+      },
+      "answer": 0,
+      "correctContent": "our",
+      "sourceRowSHA256": "b752a27ca3db4fe91a38b6e2a1df183a5db64d7acfc32cd377511b656aa681fd",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "名词 hands 前用 our（我们的）。",
+      "auditResult": {
+        "qid": "en_d1_m_015",
+        "bindingHash": "9028e3e9141eb8d6f6bfe629bfff6db83b2d89b1713828c62ae560552f8e69aa",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "hands 前须形容词性物主代词 our，与主语 We 对应；ours 为名词性物主代词。表达自然，D1 基础。"
+      },
+      "sealSHA256": "6207f3da8d08ab05f24bcfb5507a0bc93913c70051230fddfaa17b03ab45ff1b"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_016",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Sara and I are neighbors, so ___ walk home together.",
+        "options": [
+          "us",
+          "he",
+          "my",
+          "we"
+        ],
+        "bindingHash": "f7927d0eca1b96d7cf6aaf3debe784531aa2d838002ee67c20966ce030864a8b"
+      },
+      "answer": 3,
+      "correctContent": "we",
+      "sourceRowSHA256": "69428b55a64910db279c9f34b5672a771e9c0622d40a6668d5ea3ba8f33fa38d",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "并列两人作主语用 we（我们）。",
+      "auditResult": {
+        "qid": "en_d1_m_016",
+        "bindingHash": "f7927d0eca1b96d7cf6aaf3debe784531aa2d838002ee67c20966ce030864a8b",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "Sara and I 对应第一人称复数主格 we，walk 为原形；其余选项人称、格或词性错误。语意自然，D1 基础。"
+      },
+      "sealSHA256": "f717f93c89c9f8df68bc64f90565f9c6d98d64443e628e30b8c6f2a8408d9b0c"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_017",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Please bring ___ a cup of water.",
+        "options": [
+          "my",
+          "me",
+          "he",
+          "we"
+        ],
+        "bindingHash": "f3be5e0a5592f6748b5933975cfd0476a9ef34f8e90373721d3e630016f2cdcb"
+      },
+      "answer": 1,
+      "correctContent": "me",
+      "sourceRowSHA256": "545e85877825b92d3598e8ebf635b34c13bd68f55706b8634e62ecba8ebbe724",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "动词 bring 后接宾格 me（我）。",
+      "auditResult": {
+        "qid": "en_d1_m_017",
+        "bindingHash": "f3be5e0a5592f6748b5933975cfd0476a9ef34f8e90373721d3e630016f2cdcb",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "bring me a cup of water 为双宾语结构，me 是宾格；其他选项均不能作该间接宾语。请求自然，D1 基础。"
+      },
+      "sealSHA256": "cc22944061c1511aaf910b811627b6ff32d4c8867ba80f101a588fe244fc2a9e"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_019",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Is that red bicycle yours or ___?",
+        "options": [
+          "myself",
+          "your",
+          "their",
+          "mine"
+        ],
+        "bindingHash": "4265b6c4314fcdc923669bfe2e7df0f81f6580564e4a23035cacb21add2ef13d"
+      },
+      "answer": 3,
+      "correctContent": "mine",
+      "sourceRowSHA256": "d18b13b2a25cd035841ecb8e66a9a05046ff9845ae0cd4969880843a19dc1237",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "mine（我的）可独立指我的自行车。",
+      "auditResult": {
+        "qid": "en_d1_m_019",
+        "bindingHash": "4265b6c4314fcdc923669bfe2e7df0f81f6580564e4a23035cacb21add2ef13d",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "yours 与 mine 均为可独立使用的名词性物主代词；其余选项不能在此表示所属。对话自然，D1 基础至中等。"
+      },
+      "sealSHA256": "f5574ae98d77e4bf39d0309656258ebd998d7fe7d30434589be7f50fcbd9b1a1"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_020",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Mr. Green teaches English to ___ every Monday.",
+        "options": [
+          "we",
+          "he",
+          "my",
+          "us"
+        ],
+        "bindingHash": "c4ddb905dbe87d57105011295491f4532e07304f64662f96d83cc0e27e589b10"
+      },
+      "answer": 3,
+      "correctContent": "us",
+      "sourceRowSHA256": "dd377f9232dfc7909282d1380a931b02ba36a626782a6c6a856cc730b4b1bd57",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "介词 to 后接宾格 us（我们）。",
+      "auditResult": {
+        "qid": "en_d1_m_020",
+        "bindingHash": "c4ddb905dbe87d57105011295491f4532e07304f64662f96d83cc0e27e589b10",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "介词 to 后须宾格 us；其他三项格或词性不符。原句语法正确且可用，teaches us English 略更常见；D1 基础。"
+      },
+      "sealSHA256": "29291cca3287ad077635f15f66b07354f6e5597be7a7c2ca45e33f1931301582"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_021",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "There ___ a small mirror next to the door.",
+        "options": [
+          "am",
+          "is",
+          "are",
+          "be"
+        ],
+        "bindingHash": "3c0b437e665b1bdbcf15d9d94165052eb04134a7b9aa12ea52e828054cbeffda"
+      },
+      "answer": 1,
+      "correctContent": "is",
+      "sourceRowSHA256": "89175b51085c583dcf3c91542b045709c7f6b3736caef7a0d419904804c0d3ac",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "单数 mirror（镜子）配 there is。",
+      "auditResult": {
+        "qid": "en_d1_m_021",
+        "bindingHash": "3c0b437e665b1bdbcf15d9d94165052eb04134a7b9aa12ea52e828054cbeffda",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "there be 存在句中 a small mirror 为单数，故用 is；其余形式不合。表达自然，D1 基础。"
+      },
+      "sealSHA256": "1d5d5816e66e6233eaeda11fbcfb33f16c83af8a2f8f9ea1a2ba9d3dca670459"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_024",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "___ there a hotel near the station?",
+        "options": [
+          "Am",
+          "Is",
+          "Be",
+          "Are"
+        ],
+        "bindingHash": "cfd6bba61a3838d140adcc23e5b207165090ef221c0a7584c24dc47f8dca9c12"
+      },
+      "answer": 1,
+      "correctContent": "Is",
+      "sourceRowSHA256": "af85e1bb2f25de42cf7b0356d40be1cd859b82e07438951f86853e05090ca518",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "单数 hotel（旅馆）配 Is there…？",
+      "auditResult": {
+        "qid": "en_d1_m_024",
+        "bindingHash": "cfd6bba61a3838d140adcc23e5b207165090ef221c0a7584c24dc47f8dca9c12",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "a hotel 是单数，there be 一般疑问句将 Is 前置；其余形式不合。常见问路表达，D1 基础。"
+      },
+      "sealSHA256": "9b3b05d533d56047d0d797c1891205fd518665872b29f1af8cfa9b25b553102a"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_025",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "There ___ many tall trees in this forest.",
+        "options": [
+          "are",
+          "is",
+          "has",
+          "am"
+        ],
+        "bindingHash": "4f9b9619db432b7c4a8b20143212b1552c4700fdfd5c54fc8fb9b35a5225a5e5"
+      },
+      "answer": 0,
+      "correctContent": "are",
+      "sourceRowSHA256": "a64f04b85dc52b966b887129d0ac86cfaa9be82c279bc01dd4f013e65f7061b8",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "复数 trees（树木）配 there are。",
+      "auditResult": {
+        "qid": "en_d1_m_025",
+        "bindingHash": "4f9b9619db432b7c4a8b20143212b1552c4700fdfd5c54fc8fb9b35a5225a5e5",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "many tall trees 为复数，标准英语存在句用 are；其余选项不合语法。句子自然，D1 基础。"
+      },
+      "sealSHA256": "86c50719eeecaad00d8e341ca61de1c106d63d3a9f83b4b88eb97fd212563fd0"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_026",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "How many bedrooms ___ there in your new home?",
+        "options": [
+          "am",
+          "be",
+          "is",
+          "are"
+        ],
+        "bindingHash": "1701d8b1361241546ee88a05fa7d367a278b6d319e5d7f9dfa282e5df582e85a"
+      },
+      "answer": 3,
+      "correctContent": "are",
+      "sourceRowSHA256": "b80c41039df0f4a3904bb01bdb0203516470e01eb69604158dea35505e48177e",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "bedrooms（卧室）为复数，用 are。",
+      "auditResult": {
+        "qid": "en_d1_m_026",
+        "bindingHash": "1701d8b1361241546ee88a05fa7d367a278b6d319e5d7f9dfa282e5df582e85a",
+        "answer": 3,
+        "ambiguous": false,
+        "reason": "How many bedrooms 为复数，there be 疑问句用 are。其余形式不合，问句自然，D1 难度适当。"
+      },
+      "sealSHA256": "67d0194fdc716ad082e4f02ef42244aba2c5ae55895f92e9ac52dacef44c1796"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_027",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "There ___ some milk in the cup.",
+        "options": [
+          "be",
+          "are",
+          "is",
+          "am"
+        ],
+        "bindingHash": "e3b4ad8042eebe29457c55035962826832813a50fef33be27e23c99bcbffd9a4"
+      },
+      "answer": 2,
+      "correctContent": "is",
+      "sourceRowSHA256": "473ec9f3d6d238ced6ac1a4341354a5ff7b783e0870f0b02846685c81840602a",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "milk（牛奶）不可数，配 there is。",
+      "auditResult": {
+        "qid": "en_d1_m_027",
+        "bindingHash": "e3b4ad8042eebe29457c55035962826832813a50fef33be27e23c99bcbffd9a4",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "some milk 为不可数名词，there be 用 is；其余形式不合。句子自然，D1 基础不可数名词考点。"
+      },
+      "sealSHA256": "56c4969fce16593ec13b653c88f777e8e93a0bfc3440baf2ec04206d6403b4e3"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_055",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "___ your mother work at this hospital?",
+        "options": [
+          "Were",
+          "Are",
+          "Does",
+          "Was"
+        ],
+        "bindingHash": "042a7e765d2f92ecc0a50973c353bd463de55784f38be1d677f5703c5ce3e19d"
+      },
+      "answer": 2,
+      "correctContent": "Does",
+      "sourceRowSHA256": "b70faef12c6fe2bb714f479b3350a0b989b8fee27b412b471460cf96c6d3c3ed",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "三单主语加动词原形，疑问句用 Does。",
+      "auditResult": {
+        "qid": "en_d1_m_055",
+        "bindingHash": "042a7e765d2f92ecc0a50973c353bd463de55784f38be1d677f5703c5ce3e19d",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "your mother 是第三人称单数，一般现在时实义动词 work 的疑问句须用 Does；其他 be 动词选项不能接此原形。问句自然，D1 难度适当。"
+      },
+      "sealSHA256": "693c23c38a31c6a460def27685dd4501e0a33f45301265f0189afcfae4aaed0d"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_060",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Where ___ usually play after school?",
+        "options": [
+          "do your friends",
+          "does your friends",
+          "is your friends",
+          "are your friends"
+        ],
+        "bindingHash": "1b70fa2611f1c7f2397ab06f8bfad1b6cdf3ef09185a7cbd45ed1713a9033eae"
+      },
+      "answer": 0,
+      "correctContent": "do your friends",
+      "sourceRowSHA256": "326200535e0eee21459451d7cf68b318ada5b6a62978b8b9921611108b945136",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "复数 friends（朋友）问习惯用 do。",
+      "auditResult": {
+        "qid": "en_d1_m_060",
+        "bindingHash": "1b70fa2611f1c7f2397ab06f8bfad1b6cdf3ef09185a7cbd45ed1713a9033eae",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "your friends 为复数，实义动词 play 前需助动词 do；其他选项主谓不一致或不能与原形 play 搭配。自然，D1 难度适当。"
+      },
+      "sealSHA256": "b9ce72d393e7ebf98ad8aa674c2b185161beeda7b69600d75b00dc1ab90dacbc"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_063",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "Why ___ wearing that heavy coat today?",
+        "options": [
+          "is you",
+          "does you",
+          "are you",
+          "do you"
+        ],
+        "bindingHash": "7ba6ad910c76fb69e51fe7693a8fdfc2b357d2b66ed7f9441a1597e4b9e6e80c"
+      },
+      "answer": 2,
+      "correctContent": "are you",
+      "sourceRowSHA256": "e919c3e0b8ded0782ff4d560bbd05ea41a400b88055a1806cb0aad98f01c9efe",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "you（你）接 wearing 构成进行时用 are。",
+      "auditResult": {
+        "qid": "en_d1_m_063",
+        "bindingHash": "7ba6ad910c76fb69e51fe7693a8fdfc2b357d2b66ed7f9441a1597e4b9e6e80c",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "wearing 为现在分词，you 对应 be 动词 are，故用 are you；其余形式不合标准语法。自然，D1 难度适当。"
+      },
+      "sealSHA256": "091f9dfc2e0462707a4df1cba1da28788f49880c2d336ba12ade69ce1bdabaac"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_069",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "___ you please lend me your pen for a minute?",
+        "options": [
+          "Has",
+          "Can",
+          "Are",
+          "Have"
+        ],
+        "bindingHash": "44519d7cbd25fbfb6609368557259514983560901d91e60fdd9bac5067b4f0f7"
+      },
+      "answer": 1,
+      "correctContent": "Can",
+      "sourceRowSHA256": "7fa4a9bdc260d55e3dc423d09ea23b861a52e4a52dd42c23746a00c2b594ac29",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "Can you…？表示礼貌请求“你能……吗？”。",
+      "auditResult": {
+        "qid": "en_d1_m_069",
+        "bindingHash": "44519d7cbd25fbfb6609368557259514983560901d91e60fdd9bac5067b4f0f7",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "Can you please lend me ...? 是情态动词引导的礼貌请求，其余三个动词形式都不能这样接 lend 原形。表达自然，D1 难度适当。"
+      },
+      "sealSHA256": "6c662b37a15f6aecbcf00132875578cbd51db4a0fed2ab080ef1dcd41ab7d042"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_077",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "This box is heavier ___ that one.",
+        "options": [
+          "when",
+          "than",
+          "then",
+          "that"
+        ],
+        "bindingHash": "4e32cf1b65526382c2bb19650fd696606b05ba88ae1c5d828b05300af654911d"
+      },
+      "answer": 1,
+      "correctContent": "than",
+      "sourceRowSHA256": "47ee19d9f359761d45c90f3f38943b5cd5e28f9ae6095089123272ffd6f0df38",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "heavier（更重）后用 than（比）。",
+      "auditResult": {
+        "qid": "en_d1_m_077",
+        "bindingHash": "4e32cf1b65526382c2bb19650fd696606b05ba88ae1c5d828b05300af654911d",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "比较级 heavier 后以 than 引出比较对象 that one；其余连接词不合。句子自然，D1 基础比较级。"
+      },
+      "sealSHA256": "05bce54c2b540cbf4bef266e64c4f84b66151402cac43295ea90815634aaaf5d"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_080",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "This is ___ street in our village.",
+        "options": [
+          "very quietest",
+          "a quietest",
+          "the quietest",
+          "an quietest"
+        ],
+        "bindingHash": "d01780413e599d3652c88abacc7d743c63b8ff2058a5383c41c5216ab82cb5ae"
+      },
+      "answer": 2,
+      "correctContent": "the quietest",
+      "sourceRowSHA256": "e68785db2d8bcebfbce6182218f8e7416f3b6bdd37be49eee5eee5a1f3f657d8",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "最高级 quietest（最安静的）前用 the。",
+      "auditResult": {
+        "qid": "en_d1_m_080",
+        "bindingHash": "d01780413e599d3652c88abacc7d743c63b8ff2058a5383c41c5216ab82cb5ae",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "表示村中最安静的街道，名词前最高级用 the quietest；其余组合不合标准用法。句子自然，D1 难度适当。"
+      },
+      "sealSHA256": "db7d9f8b84b62babf6597c78bf046355d7677ddea0fe3e0a291cc3268a3d6875"
+    },
+    {
+      "blind": {
+        "qid": "en_d1_m_044",
+        "lang": "en",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "The cat is hiding ___ the bed. The bed is right over the cat.",
+        "options": [
+          "among",
+          "under",
+          "onto",
+          "above"
+        ],
+        "bindingHash": "ab7882ee1daf8fe40ec8c73cc71fe3a8091ba317187bc66a554217fa6c681634"
+      },
+      "answer": 1,
+      "correctContent": "under",
+      "sourceRowSHA256": "7a0adca2d449bbd6abeb4a27c28362d5d7133a72092ad809281f83a49d1d926b",
+      "sourceRef": "Original pedagogical sentence (CC BY 4.0); CEFR-J A1 level reference; NGSL-1.2 vocabulary alignment (CC BY-SA 4.0)",
+      "explanation": "床在猫正上方，猫在床底（under）。",
+      "auditResult": {
+        "qid": "en_d1_m_044",
+        "bindingHash": "ab7882ee1daf8fe40ec8c73cc71fe3a8091ba317187bc66a554217fa6c681634",
+        "answer": 1,
+        "ambiguous": false,
+        "reason": "后句明确床在猫的正上方，因此猫在床下 under；among、onto、above 均不符。首句自然，第二句作为方位消歧提示略显刻意、重复但语法正确；D1 基础方位词。"
+      },
+      "sealSHA256": "b0a3f223be2907458fbe33ac6cdfa7ddeff1a2a6e3e4d669346c5305f081614f"
+    },
+    {
+      "blind": {
+        "qid": "zh_d1_s_v_035",
+        "lang": "zh",
+        "tier": "short",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "今天我坐校车___上课。 (target meaning: to go to school)",
+        "options": [
+          "洗衣服",
+          "买苹果",
+          "去学校",
+          "喝牛奶"
+        ],
+        "bindingHash": "ad26b1c7da781ab2bd995ecaaa1f9e9ae3adc0e497d1d5e6ae940f9ad535fff2"
+      },
+      "answer": 2,
+      "correctContent": "去学校",
+      "sourceRowSHA256": "e3eccfd75be78830e9e08ccfb0f474aa68206235891dffa8801616f947de2603",
+      "sourceRef": "Original pedagogical phrase (CC BY 4.0); CC-CEDICT lexical alignment (CC BY-SA 4.0); HSK 1-2 / GF 0025-2021 Level 1 grade reference",
+      "explanation": "Qù xuéxiào means to go to school; 学校 specifies the destination.",
+      "auditResult": {
+        "qid": "zh_d1_s_v_035",
+        "bindingHash": "ad26b1c7da781ab2bd995ecaaa1f9e9ae3adc0e497d1d5e6ae940f9ad535fff2",
+        "answer": 2,
+        "ambiguous": false,
+        "reason": "去学校符合英文目标义 to go to school，坐校车去学校上课为自然连动结构；其他选项与目标义不符，且接上课不自然。D1 基础短语，short 难度合适。"
+      },
+      "sealSHA256": "50efced765b6e5c358fa92f927abcdc64cb7afb2883e8c3bd01d9444b54cea0b"
+    },
+    {
+      "blind": {
+        "qid": "zh_d1_m_072",
+        "lang": "zh",
+        "tier": "mid",
+        "sourceFile": "en_zh_candidates.json",
+        "sourceSHA256": "62f28a422bfbc326cf181e6bc6b8e03ad222a8680110b218ba70c07d1cbebba0",
+        "prompt": "A：你看看手表，现在___了？ B：十点半。",
+        "options": [
+          "几点",
+          "谁的",
+          "哪儿",
+          "怎么"
+        ],
+        "bindingHash": "b477a0f66d85183347035ea51c9c796ba5611be21c4aa6136d7cdd258a680d53"
+      },
+      "answer": 0,
+      "correctContent": "几点",
+      "sourceRowSHA256": "e6c00fe5070ab0a48c294b2765898e0a8de7bca4376e8b2a86463f8774de9fe3",
+      "sourceRef": "Original pedagogical A1 Mandarin sentence (CC BY 4.0); HSK 1-2 / GF 0025-2021 Level 1 grade reference",
+      "explanation": "几点 (jǐ diǎn) asks the clock time; 十点半 means half past ten.",
+      "auditResult": {
+        "qid": "zh_d1_m_072",
+        "bindingHash": "b477a0f66d85183347035ea51c9c796ba5611be21c4aa6136d7cdd258a680d53",
+        "answer": 0,
+        "ambiguous": false,
+        "reason": "现在几点了是询问时间的固定自然说法，十点半直接回应；其余疑问词不能在此语境成立。D1 基础时间问答，mid 中偏易。"
+      },
+      "sealSHA256": "1005847a5a1b19199db1a7450dcdb7f7312f3eeed106e2213809b249a62fc91d"
+    }
+  ],
+  "excluded": [],
+  "referenceCheck": {
+    "MC": 21
+  }
+}

@@ -25,6 +25,7 @@ export interface MidQ extends RankedMeta {
 export interface LongQ extends RankedMeta {
   tier: 'long';
   tokens: string[];
+  prompt?: string;
   answer: string[];
   validOrders?: number[][];
   punct?: string;

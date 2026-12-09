@@ -6,7 +6,7 @@ export function questionView(q: Question) {
   const view = isOrder(q) ? { tier: q.tier, tokens: [...q.tokens] } :
     { tier: q.tier, prompt: q.prompt, options: [...q.options] };
   return q.meta ? {...view, questionId:q.meta.id, lang:q.meta.lang, difficulty:q.meta.difficulty,
-    ...(isOrder(q) ? {kind:'order',punct:q.punct} : q.tier==='long' ? {kind:'reading'} : {})} : view;
+    ...(isOrder(q) ? {kind:'order',punct:q.punct,...(q.prompt?{prompt:q.prompt}:{})} : q.tier==='long' ? {kind:'reading'} : {})} : view;
 }
 
 /** Check the actual question, not client-supplied verdict or duration. */

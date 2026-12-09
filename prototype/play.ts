@@ -30,7 +30,7 @@ import { runGame } from './src/run';
 import { askQuestion, JsonlSession, PlayAborted, TextAgent, textMatchAgents } from './src/text-agent';
 import { stateView } from './src/state-view';
 import type { Lang, Side } from './src/types';
-import { difficultyFor, loadRanked, questionManifest } from './src/content/registry';
+import { difficultyFor, loadRanked, questionManifest, supplementApprovals } from './src/content/registry';
 import { RankedQuiz } from './src/content/ranked-quiz';
 import { designDecks, validateDesignDeck } from './src/content/deck-catalog';
 import { deckRegistry } from './src/sim-config';
@@ -65,7 +65,7 @@ const emit = (packet: unknown) => process.stdout.write(JSON.stringify(packet) + 
 /** Node can also verify exact filesystem bytes; Git may normalize the approved CRLF to LF. */
 function verifyApprovedFiles() {
   const sha=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
-  for(const a of Object.values(questionManifest.approvals)) {
+  for(const a of [...Object.values(questionManifest.approvals),...supplementApprovals]) {
     const bytes=readFileSync(new URL('./src/content/banks/'+a.file,import.meta.url)), hash=sha(bytes);
     if(hash!==a.authorizedSHA256 && (hash!==a.gitObjectSHA256 ||
       sha(Buffer.from(bytes.toString('utf8').replace(/\n/g,'\r\n'),'utf8'))!==a.authorizedSHA256))

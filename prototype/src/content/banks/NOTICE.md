@@ -31,3 +31,18 @@ sourceRef、许可与署名。数据层开放许可继续适用，不转为专�
   - 仅引用《国际中文教育中文水平等级标准》（GF 0025-2021）及 HSK 等级划分事实作为难度分档元数据标签，**未打包任何受版权保护的官方大纲全文表或官方真题试卷**。
 - **同义互斥参考**：
   - **Chinese Open Wordnet**（Open Multilingual Wordnet `omw-cmn`，**WordNet License**）。
+
+
+## D1 静态增量单独签核（2026-12-10）
+
+学习设计 `0fe75ce6ee8f61547597391d4a33fec136993326` 的《D1-增补签核-第一批.md》及
+`6ca05bd783c7ac4f25330366ba1cb130b476948c` 的《D1-增补签核-第二批.md》批准 28 + 52 道
+新版本，独立四份封版 SHA/record seal 登记于 questions-manifest.json。原三封版和旧排除记录
+不变；同 ID 的旧题面、旧 V2 保留隔离的八题内容不获许可。新日语排序词元为文字片段，
+并非日语词法分词，拼接成原句，尾标点单列；保留 Tatoeba 真实原句 ID、用户名及许可。
+新增英中教学句/词组是原创教学内容（CC BY 4.0），词汇对齐仍保留
+NGSL-1.2 / CC-CEDICT（CC BY-SA 4.0），CEFR-J / HSK / GF 0025-2021 等级参考
+及本 NOTICE 前文原署名。日语新增短题仍为 OpenJLPT N5 / JMdict EDRDG
+（CC BY-SA 4.0），仅批准五名词、三动词；中长题按逐条 Tatoeba sourceRef 许可。
+`D1-supplement-word-metadata.json` 仅抽取九条已签短题的词元属性和绑定源行/记录哈希，
+不复制未签词条或动态干扰项。21 个日语形容词缺额、D2–D5、动态变体和生产天梯均未开放。
