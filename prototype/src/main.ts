@@ -4,6 +4,8 @@ import { BLESS, CLS_NAME, DEF, KW_DESC, KW_NAME, RARITY_NAME, STARTER, ULT, UP, 
 import { CFG, Game, pick, type Agent } from './engine';
 import { Quiz, type LongQ, type MidQ, type Question, type ShortQ } from './quiz';
 import { runGame } from './run';
+import { canAttach, canPlay, finishAttach, finishPlay, ultTargets } from './plan-actions';
+import { checkAnswer, settleShort } from './question-session';
 import type { CardInst, Lang, Minion, Option, QuizResult, RoundPlan, Side, WordClass } from './types';
 
 const app = document.getElementById('app')!;
@@ -102,7 +104,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
           draw();
           if (built.length === q.tokens.length) {
             const got = built.map((i) => q.tokens[i]);
-            finish(got.join('|') === q.answer.join('|'), got.join(' '));
+            finish(checkAnswer(q, built), got.join(' '));
           }
         }));
         box.querySelectorAll<HTMLElement>('[data-rm]').forEach((b) => (b.onclick = () => {
@@ -119,7 +121,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
       modal.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((b) => (b.onclick = () => {
         const i = Number(b.dataset.opt);
         if (i !== q.answer) b.classList.add('bad');
-        finish(i === q.answer, q.options[i]);
+        finish(checkAnswer(q, i), q.options[i]);
       }));
     }
     const timeout = setTimeout(() => {
@@ -277,50 +279,34 @@ function confirmPlan() {
 
 async function commit(c: CardInst, slot: number, target: number) {
   const g = S.g!;
-  const p = g.p[0];
   const d = DEF[c.id];
+  const wager = S.wager && !!d.wc;
+  if (!canPlay(g, 0, S.plan, c, slot, target, wager)) return;
   S.sel = null;
   S.busy = true;
   render();
   let correct = false;
-  const wager = S.wager && !!d.wc;
   if (d.wc) {
     const r = await runQuiz('short', `${d.name}　答对：${d.bonus ?? ''}`, S.quiz.classFor(d.wc));
-    const q = r.q as ShortQ;
-    correct = g.answerShort(0, r.correct, r.remain, { cls: q.cls, word: q.word, gloss: q.gloss });
+    correct = settleShort(g, 0, r.q as ShortQ, r);
   }
-  if (wager) {
-    S.wager = false;
-    if (correct) {
-      g.addWord(0, S.quiz.wordCard());
-      p.streak++;
-      g.say('加注成功：多掉一张词卡，连击再加 1');
-    } else {
-      p.energy -= g.costOf(0, c);
-      g.say(`加注失败：${d.name}没有打出去，能量照扣`);
-      S.toast = '加注失败';
-      S.busy = false;
-      afterPlay();
-      return;
-    }
-  }
-  g.pay(0, c);
-  S.plan.plays.push({ card: c, slot, target, correct });
-  S.toast = d.wc ? (correct ? `答对了，${d.name}会带着加成登场` : `答错了，${d.name}只有基础效果`) : `${d.name}已就位`;
+  if (wager) S.wager = false;
+  const played = finishPlay(g, 0, S.plan, c, slot, target, correct, wager);
+  S.toast = !played ? '加注失败' : d.wc ? (correct ? `答对了，${d.name}会带着加成登场` : `答错了，${d.name}只有基础效果`) : `${d.name}已就位`;
   S.busy = false;
   afterPlay();
 }
 
 async function attach(a: CardInst, c: CardInst) {
   const g = S.g!;
+  if (!canAttach(g, 0, a, c)) return;
   const d = DEF[a.id];
   S.sel = null;
   S.busy = true;
   render();
   const r = await runQuiz('short', `${d.name}　答对：${d.bonus ?? ''}`, S.quiz.classFor(d.wc));
-  const q = r.q as ShortQ;
-  const correct = g.answerShort(0, r.correct, r.remain, { cls: q.cls, word: q.word, gloss: q.gloss });
-  g.attachAffix(0, a, c, correct);
+  const correct = settleShort(g, 0, r.q as ShortQ, r);
+  finishAttach(g, 0, a, c, correct);
   S.toast = `${DEF[c.id].name}带上了词缀 ${d.name}`;
   S.busy = false;
   afterPlay();
@@ -329,10 +315,6 @@ async function attach(a: CardInst, c: CardInst) {
 function afterPlay() {
   render();
   if (S.autoConfirm) confirmPlan();
-}
-
-function plannedMinionAt(i: number): boolean {
-  return S.plan.plays.some((pl) => DEF[pl.card.id].type === 'minion' && pl.slot === i);
 }
 
 app.addEventListener('click', (ev) => {
@@ -376,7 +358,7 @@ app.addEventListener('click', (ev) => {
     if (S.sel?.step === 'hand') {
       const a = S.sel.card;
       if (a.uid === c.uid) { S.sel = null; render(); return; }
-      const ok = d.type !== 'affix' && !(DEF[a.id].minionOnly && d.type !== 'minion') && !c.affixes.some((x) => x.id === a.id);
+      const ok = canAttach(g, 0, a, c);
       if (!ok) { S.toast = '这张牌不能加这个词缀'; render(); return; }
       void attach(a, c);
       return;
@@ -384,7 +366,7 @@ app.addEventListener('click', (ev) => {
     if (S.sel?.card.uid === c.uid) { S.sel = null; render(); return; }
     if (g.costOf(0, c) > p.energy) { S.toast = '能量不够打这张牌'; S.sel = null; render(); return; }
     if (d.type === 'affix') {
-      const any = p.hand.some((x) => x.uid !== c.uid && DEF[x.id].type !== 'affix' && !(d.minionOnly && DEF[x.id].type !== 'minion'));
+      const any = p.hand.some((x) => canAttach(g, 0, c, x));
       if (!any) { S.toast = '手里没有可以加词缀的牌'; render(); return; }
       S.sel = { card: c, step: 'hand', slot: -1 };
       S.toast = '点一张手牌，把词缀加到它身上';
@@ -410,8 +392,8 @@ app.addEventListener('click', (ev) => {
     if (m) S.info = minionInfo(m, side, i);
     if (S.phase === 'plan' && !S.busy && S.ultPick) {
       const u = ULT[p.ult];
-      if (u.target === 'ally' && side === 0 && (p.slots[i] || plannedMinionAt(i))) { S.plan.ult = { target: i }; S.ultPick = false; }
-      else if (u.target === 'lane') { S.plan.ult = { target: i }; S.ultPick = false; }
+      if (u.target === 'ally' && side === 0 && ultTargets(g, 0, S.plan).includes(i)) { S.plan.ult = { target: i }; S.ultPick = false; }
+      else if (u.target === 'lane' && ultTargets(g, 0, S.plan).includes(i)) { S.plan.ult = { target: i }; S.ultPick = false; }
       render();
       return;
     }
@@ -471,7 +453,7 @@ function slotHTML(side: Side, i: number): string {
   if (S.phase === 'plan' && !S.busy) {
     if (S.ultPick) {
       const u = ULT[g.p[0].ult];
-      valid = u.target === 'lane' ? true : side === 0 && (!!m || plannedMinionAt(i));
+      valid = (u.target === 'lane' || side === 0) && ultTargets(g, 0, S.plan).includes(i);
     } else if (S.sel) {
       const d = DEF[S.sel.card.id];
       if (S.sel.step === 'slot') valid = side === 0 && g.validSlots(0, S.sel.card, S.plan).includes(i);
@@ -517,8 +499,7 @@ function cardHTML(c: CardInst): string {
   const dim = S.phase === 'plan' && cost > p.energy;
   let target = false;
   if (S.sel?.step === 'hand' && S.sel.card.uid !== c.uid) {
-    const a = DEF[S.sel.card.id];
-    target = d.type !== 'affix' && !(a.minionOnly && d.type !== 'minion') && !c.affixes.some((x) => x.id === S.sel!.card.id);
+    target = canAttach(g, 0, S.sel.card, c);
   }
   const typeName = d.type === 'minion' ? '随从' : d.type === 'spell' ? '法术' : '词缀';
   const affixes = c.affixes.map((a) => `<i class="afx ${a.correct ? 'ok' : ''}">${esc(DEF[a.id].name)}</i>`).join('');

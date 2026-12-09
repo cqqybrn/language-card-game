@@ -10,5 +10,5 @@
     "isolatedModules": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "sim.ts"]
+  "include": ["src", "sim.ts", "play.ts", "tests"]
 }

@@ -1,5 +1,7 @@
 import { DEF, ULT } from './cards';
 import { CFG, pick, rnd, type Agent, type Game } from './engine';
+import { canAttach, canPlay, finishAttach, finishPlay, ultTargets } from './plan-actions';
+import { settleShort } from './question-session';
 import type { Quiz } from './quiz';
 import type { CardInst, Option, QuizResult, RoundPlan, Side } from './types';
 
@@ -18,7 +20,7 @@ export class AiAgent implements Agent {
       const d = DEF[c.id];
       if (!d.wc) return false;
       const q = this.quizBank.short(this.quizBank.classFor(d.wc));
-      return g.answerShort(s, rnd() < this.acc, rnd() * 2, { cls: q.cls, word: q.word, gloss: q.gloss });
+      return settleShort(g, s, q, { correct: rnd() < this.acc, remain: rnd() * 2 });
     };
 
     // 词缀：附加到手里的随从或法术上
@@ -26,14 +28,10 @@ export class AiAgent implements Agent {
       const d = DEF[a.id];
       if (d.type !== 'affix' || g.costOf(s, a) > p.energy) continue;
       const cands = p.hand.filter((c) => {
-        const t = DEF[c.id];
-        if (c.uid === a.uid || t.type === 'affix' || c.affixes.some((x) => x.id === a.id)) return false;
-        if (d.minionOnly && t.type !== 'minion') return false;
-        if (a.id === 're' && !t.fx) return false;
-        return true;
+        return canAttach(g, s, a, c) && (a.id !== 're' || !!DEF[c.id].fx);
       });
       if (!cands.length || rnd() < 0.25) continue;
-      g.attachAffix(s, a, pick(cands), answer(a));
+      finishAttach(g, s, a, pick(cands), answer(a));
     }
 
     // 其余的牌从贵到便宜尝试
@@ -86,9 +84,8 @@ export class AiAgent implements Agent {
           continue;
         }
       }
-      const correct = answer(c);
-      g.pay(s, c);
-      plan.plays.push({ card: c, slot, target, correct });
+      if (!canPlay(g, s, plan, c, slot, target)) continue;
+      finishPlay(g, s, plan, c, slot, target, answer(c));
     }
 
     if (p.ultReady) {
@@ -100,6 +97,7 @@ export class AiAgent implements Agent {
       else if (u.id === 'once' && p.lastPlays.some((r) => DEF[r.id].fx)) plan.ult = { target: -1 };
       else if (u.id === 'tobe' && theirs.length) plan.ult = { target: theirs.sort((a, b) => e.slots[b]!.atk - e.slots[a]!.atk)[0] };
     }
+    if (plan.ult && !ultTargets(g, s, plan).includes(plan.ult.target)) plan.ult = null;
     return plan;
   }
 
