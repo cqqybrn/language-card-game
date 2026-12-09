@@ -1,8 +1,11 @@
 import { BANK } from './bank';
 import { pick, rnd, sample, shuffle } from './engine';
 import type { Lang, WordCard, WordClass } from './types';
+import type { QuestionMeta } from './content/question-schema';
 
-export interface ShortQ {
+type RankedMeta = { meta?: QuestionMeta };
+
+export interface ShortQ extends RankedMeta {
   tier: 'short';
   prompt: string;
   options: string[];
@@ -12,20 +15,34 @@ export interface ShortQ {
   cls: WordClass;
 }
 
-export interface MidQ {
+export interface MidQ extends RankedMeta {
   tier: 'mid';
   prompt: string;
   options: string[];
   answer: number;
 }
 
-export interface LongQ {
+export interface LongQ extends RankedMeta {
   tier: 'long';
   tokens: string[];
   answer: string[];
+  validOrders?: number[][];
+  punct?: string;
 }
 
-export type Question = ShortQ | MidQ | LongQ;
+export interface ReadingQ extends RankedMeta {
+  tier: 'long'; kind: 'reading'; prompt: string; options: string[]; answer: number;
+}
+export type Question = ShortQ | MidQ | LongQ | ReadingQ;
+export const isOrder = (q: Question): q is LongQ => q.tier === 'long' && 'tokens' in q;
+export interface QuestionBank {
+  readonly ranked?: boolean;
+  classFor(wc?: WordClass): WordClass;
+  short(cls?: WordClass): ShortQ;
+  mid(): MidQ;
+  long(): LongQ | ReadingQ;
+  wordCard(cls?: WordClass): WordCard;
+}
 
 const CLASSES: WordClass[] = ['n', 'v', 'a'];
 

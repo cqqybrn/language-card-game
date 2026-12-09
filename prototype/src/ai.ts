@@ -2,15 +2,16 @@ import { preselectDefense, preselectUlt } from './choice-plan';
 import { DEF, ULT } from './cards';
 import { CFG, pick, rnd, type Agent, type Game } from './engine';
 import { canAttach, canPlay, finishAttach, selectAndFinishPlay, ultTargets } from './plan-actions';
-import { settleShort } from './question-session';
-import type { Quiz } from './quiz';
+import { checkAnswer, settleShort } from './question-session';
+import type { QuestionBank } from './quiz';
+import { simulatedAnswer } from './content/ranked-quiz';
 import type { CardInst, Option, QuizResult, RoundPlan, Side } from './types';
 
 const other = (s: Side): Side => (1 - s) as Side;
 
 /** 电脑对手：按设定的正确率答题，出牌用简单的贪心规则 */
 export class AiAgent implements Agent {
-  constructor(private acc: number, private quizBank: Quiz) {}
+  constructor(private acc: number, private quizBank: QuestionBank) {}
 
   async plan(g: Game, s: Side): Promise<RoundPlan> {
     const p = g.p[s];
@@ -22,7 +23,7 @@ export class AiAgent implements Agent {
       const d = DEF[c.id];
       if (!d.wc) return false;
       const q = this.quizBank.short(this.quizBank.classFor(d.wc));
-      return settleShort(g, s, q, { correct: rnd() < this.acc, remain: rnd() * 2 });
+      return settleShort(g, s, q, { correct: this.quizBank.ranked ? checkAnswer(q,simulatedAnswer(q,this.acc)) : rnd() < this.acc, remain: rnd() * 2 });
     };
 
     // 词缀：附加到手里的随从或法术上
@@ -112,6 +113,10 @@ export class AiAgent implements Agent {
   }
 
   async quiz(_g: Game, _s: Side, tier: 'short' | 'mid' | 'long'): Promise<QuizResult> {
+    if (this.quizBank.ranked) {
+      const q = tier==='short' ? this.quizBank.short() : tier==='mid' ? this.quizBank.mid() : this.quizBank.long();
+      return {correct:checkAnswer(q,simulatedAnswer(q,this.acc)),remain:rnd()*CFG.quiz[tier]*.6};
+    }
     return { correct: rnd() < this.acc, remain: rnd() * CFG.quiz[tier] * 0.6 };
   }
 

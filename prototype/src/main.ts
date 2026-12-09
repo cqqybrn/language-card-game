@@ -4,10 +4,11 @@ import './style.css';
 import { AiAgent } from './ai';
 import { BLESS, CLS_NAME, DEF, KW_DESC, KW_NAME, RARITY_NAME, STARTER, ULT, UP, WC_NAME } from './cards';
 import { CFG, Game, pick, type Agent } from './engine';
-import { Quiz, type LongQ, type MidQ, type Question, type ShortQ } from './quiz';
+import { Quiz, isOrder, type QuestionBank, type LongQ, type MidQ, type Question, type ShortQ } from './quiz';
 import { runGame } from './run';
 import { canAttach, canPlay, finishAttach, selectAndFinishPlay, ultTargets } from './plan-actions';
-import { checkAnswer, settleShort } from './question-session';
+import { checkAnswer, correctAnswer, settleShort } from './question-session';
+import { loadRanked } from './content/registry';
 import type { CardInst, Lang, Minion, Option, QuizResult, RoundPlan, Side, WordClass } from './types';
 
 const app = document.getElementById('app')!;
@@ -21,6 +22,8 @@ interface Rec {
   picked: string;
   answer: string;
   correct: boolean;
+  explanation?: string;
+  sourceRef?: string;
 }
 
 interface Sel {
@@ -33,7 +36,7 @@ const S = {
   screen: 'start' as 'start' | 'game' | 'end',
   cfg: { cls: 'en' as Lang, ult: 'once', acc: 0.7, timer: 0 },
   g: null as Game | null,
-  quiz: new Quiz('en'),
+  quiz: new Quiz('en') as QuestionBank,
   phase: 'idle' as 'idle' | 'plan' | 'resolve',
   sel: null as Sel | null,
   plan: { plays: [], ult: null } as RoundPlan,
@@ -66,11 +69,22 @@ function closeModal() {
   modal.innerHTML = '';
 }
 
+/** Ranked results never extend the active quiz window or require a confirmation. */
+function quizFeedbackToast(message:string) {
+  document.getElementById('ranked-quiz-feedback')?.remove();
+  const toast=document.createElement('div');
+  toast.id='ranked-quiz-feedback';toast.setAttribute('role','status');toast.textContent=message;
+  Object.assign(toast.style,{position:'fixed',bottom:'1rem',left:'50%',transform:'translateX(-50%)',
+    zIndex:'1000',maxWidth:'90vw',background:'#fff8e8',color:'#302716',padding:'.6rem 1rem',
+    border:'1px solid #927951',pointerEvents:'none',whiteSpace:'pre-wrap'});
+  document.body.append(toast);setTimeout(()=>toast.remove(),3000);
+}
+
 function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass): Promise<QuizResult & { q: Question }> {
   return new Promise((resolve) => {
     const q: Question = tier === 'short' ? S.quiz.short(cls) : tier === 'mid' ? S.quiz.mid() : S.quiz.long();
     const limit = CFG.quiz[tier];
-    S.debugQ = q;
+    S.debugQ = q.meta ? null : q;
     const t0 = performance.now();
     let done = false;
     const built: number[] = [];
@@ -80,21 +94,27 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
       done = true;
       clearTimeout(timeout);
       const remain = Math.max(0, limit - (performance.now() - t0) / 1000);
-      const answer = q.tier === 'long' ? q.answer.join(' ') : q.options[q.answer];
-      const prompt = q.tier === 'long' ? '排序成句' : q.prompt;
-      S.records.push({ tier, prompt, picked, answer, correct });
+      if (q.meta && remain <= 0) correct=false;
+      const answer = correctAnswer(q);
+      const prompt = isOrder(q) ? '排序成句' : q.prompt;
+      S.records.push({ tier, prompt, picked, answer, correct, ...(q.meta?{explanation:q.meta.explanation,sourceRef:q.meta.sourceRef}:{}) });
       modal.querySelector('.sheet')?.classList.add(correct ? 'right' : 'wrong');
       modal.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((b) => {
         b.disabled = true;
-        if (q.tier !== 'long' && Number(b.dataset.opt) === q.answer) b.classList.add('ok');
+        if (!isOrder(q) && Number(b.dataset.opt) === q.answer) b.classList.add('ok');
       });
       const verdict = modal.querySelector('.verdict');
-      if (verdict) verdict.textContent = correct ? '答对了' : `答错了，正确答案：${answer}`;
+      if (verdict) verdict.textContent = (correct ? (q.meta?`答对了，正确答案：${answer}`:'答对了') : `答错了，正确答案：${answer}`) +
+        (q.meta ? ` · ${q.meta.explanation} · ${q.meta.sourceRef}` : '');
+      if(q.meta) {
+        quizFeedbackToast(q.meta.id+' · '+(verdict?.textContent ?? answer));
+        closeModal();resolve({correct,remain,q});return;
+      }
       setTimeout(() => { closeModal(); resolve({ correct, remain, q }); }, correct ? 420 : tier === 'short' ? 900 : 1500);
     };
 
-    const head = `<div class="q-title">${esc(title)}</div><div class="tbar"><i style="animation-duration:${limit}s"></i></div>`;
-    if (q.tier === 'long') {
+    const head = `<div class="q-title"${q.meta?` data-question-id="${esc(q.meta.id)}"`:''}>${esc(title)}</div><div class="tbar"><i style="animation-duration:${limit}s"></i></div>`;
+    if (isOrder(q)) {
       const draw = () => {
         const pool = q.tokens.map((t, i) => (built.includes(i) ? '' : `<button class="tok" data-tok="${i}">${esc(t)}</button>`)).join('');
         const line = built.map((i, k) => `<button class="tok on" data-rm="${k}">${esc(q.tokens[i])}</button>`).join('');
@@ -116,7 +136,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
           draw();
         }));
       };
-      openModal(`${head}<div class="long-box"></div><div class="verdict"></div>`, 'quiz long');
+      openModal(`${head}${q.punct?esc(q.punct):''}<div class="long-box"></div><div class="verdict"></div>`, 'quiz long');
       draw();
     } else {
       const opts = q.options.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join('');
@@ -128,7 +148,7 @@ function runQuiz(tier: 'short' | 'mid' | 'long', title: string, cls?: WordClass)
       }));
     }
     const timeout = setTimeout(() => {
-      const picked = q.tier === 'long' ? built.map((i) => q.tokens[i]).join(' ') || '（超时）' : '（超时）';
+      const picked = isOrder(q) ? built.map((i) => q.tokens[i]).join(' ') || '（超时）' : '（超时）';
       finish(false, picked);
     }, limit * 1000);
   });
@@ -231,6 +251,7 @@ function recordsModal() {
       <span class="r-tier">${tierName[r.tier]}</span>
       <span class="r-q">${esc(r.prompt)}</span>
       <span class="r-a">${r.correct ? esc(r.answer) : `你选了「${esc(r.picked)}」，正确答案是「${esc(r.answer)}」`}</span>
+      ${r.explanation ? `<span class="r-a">${esc(r.explanation)} · ${esc(r.sourceRef ?? '')}</span>` : ''}
     </li>`).join('');
   openModal(`<div class="q-title">答题记录</div><ul class="records">${rows || '<li class="hint">还没有答过题</li>'}</ul>
     <button class="btn ghost" data-close="1">关闭</button>`, 'pick');
@@ -621,6 +642,7 @@ function startHTML(): string {
         <div class="opt-row"><span>电脑答题正确率</span><div class="seg">${seg('acc', [[0.5, '50%'], [0.7, '70%'], [0.9, '90%']], c.acc)}</div></div>
         <div class="opt-row"><span>出牌限时</span><div class="seg">${seg('timer', [[0, '不限时'], [45, '45 秒'], [30, '30 秒']], c.timer)}</div></div>
         <button class="btn primary big" data-act="start">开始对局</button>
+        ${new URLSearchParams(location.search).has('rank')?'<p class="fine">静态签核题库本地试验 · 非正式天梯</p>':''}
         <p class="fine">${c.cls === 'en' ? '英语职业考英语单词和语法，释义是中文。' : '中文职业面向学中文的人，题目是中文，释义是英文。'}对手使用另一个职业。</p>
       </div>
       <ol class="rules">
@@ -639,7 +661,7 @@ function endHTML(): string {
   const [me, ai] = g.p;
   const title = g.winner === 0 ? '你赢了' : g.winner === 1 ? '你输了' : '平局';
   const wrong = S.records.filter((r) => !r.correct);
-  const rows = wrong.map((r) => `<li><span class="r-q">${esc(r.prompt)}</span><span class="r-a">正确答案：${esc(r.answer)}</span></li>`).join('');
+  const rows = wrong.map((r) => `<li><span class="r-q">${esc(r.prompt)}</span><span class="r-a">正确答案：${esc(r.answer)}</span>${r.explanation?`<span class="r-a">${esc(r.explanation)} · ${esc(r.sourceRef??'')}</span>`:''}</li>`).join('');
   const right = S.records.length - wrong.length;
   return `
     <div class="end">
@@ -674,8 +696,14 @@ async function startGame() {
   clearInterval(S.timerId);
   const me = S.cfg.cls;
   const foe: Lang = me === 'zh' ? 'en' : 'zh';
-  S.quiz = new Quiz(me);
-  const foeQuiz = new Quiz(foe);
+  const rank=new URLSearchParams(location.search).get('rank');
+  let foeQuiz:QuestionBank;
+  try {
+    [S.quiz,foeQuiz] = rank===null ? [new Quiz(me),new Quiz(foe)] : await Promise.all([loadRanked(me,rank),loadRanked(foe,rank)]);
+  } catch(err) {
+    openModal(`<div class="verdict">${esc(err instanceof Error?err.message:String(err))}</div>`);
+    setTimeout(closeModal,2500); return;
+  }
   const ai = new AiAgent(S.cfg.acc, foeQuiz);
   const wrapped: Agent = {
     async plan(g, s) {
@@ -722,5 +750,5 @@ async function startGame() {
 
 render();
 // 方便在浏览器里调试
-(window as unknown as { __S: typeof S }).__S = S;
+if (!new URLSearchParams(location.search).has('rank')) (window as unknown as { __S: typeof S }).__S = S;
 export type { LongQ, MidQ };

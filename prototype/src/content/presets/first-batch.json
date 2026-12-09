@@ -1,0 +1,1148 @@
+{
+  "version": 1,
+  "profile": "first-batch",
+  "sources": [
+    {
+      "commit": "109186142e5eda046794f5f2ac934754dd56cb4a",
+      "path": "设计/第一批/第一批-预设与模拟卡组.md",
+      "sha256": "7019879682b1f8a525656af6f2da2b677ce4f1b8700076c1873a8d87261bca3f",
+      "lastChangeCommit": "109186142e5eda046794f5f2ac934754dd56cb4a",
+      "workingTreeObservedSha256": "6372f59266f26e13993a887255e81a73d2eec20dd71bb733e3c3035029d7f0eb"
+    },
+    {
+      "commit": "109186142e5eda046794f5f2ac934754dd56cb4a",
+      "path": "设计/收集模拟-第一批牌清单.csv",
+      "sha256": "6c619083d7bc816a1125141800d25e8af68d3c709521895aedc2b22c7fb3f5c4",
+      "lastChangeCommit": "45d6f090a9223a9a482447a8987ff0186ec12a71",
+      "workingTreeObservedSha256": "6c619083d7bc816a1125141800d25e8af68d3c709521895aedc2b22c7fb3f5c4"
+    },
+    {
+      "commit": "109186142e5eda046794f5f2ac934754dd56cb4a",
+      "path": "设计/第一批/第一批-大招表.md",
+      "sha256": "22c16b91f090ee13b664d27b7a7fa3a3c73f75edd36440303e2b478e2599ef04",
+      "lastChangeCommit": "dac54524edb669e18f3ac46154b0cdd5aa0b212c",
+      "workingTreeObservedSha256": "4e55ba00c648cf089e45d6f2da70c2570be113cd54a6bea85465002dba7d640b"
+    }
+  ],
+  "cards": [
+    {
+      "id": "zh01",
+      "name": "书童",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh02",
+      "name": "合二为一",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh03",
+      "name": "守关士卒",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh04",
+      "name": "花木兰",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh05",
+      "name": "火字旁",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh06",
+      "name": "金字旁",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 1,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh07",
+      "name": "许慎",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh08",
+      "name": "王羲之",
+      "cls": "zh",
+      "flow": "拼字",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "zh09",
+      "name": "说书人",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh10",
+      "name": "弓手",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh11",
+      "name": "三人成虎",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh12",
+      "name": "一气呵成",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh13",
+      "name": "李清照",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh14",
+      "name": "班昭",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh15",
+      "name": "诸葛亮",
+      "cls": "zh",
+      "flow": "成语",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "zh16",
+      "name": "上下联",
+      "cls": "zh",
+      "flow": "对仗",
+      "tier": 1,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh17",
+      "name": "对联先生",
+      "cls": "zh",
+      "flow": "对仗",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh18",
+      "name": "王维",
+      "cls": "zh",
+      "flow": "对仗",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh19",
+      "name": "杜甫",
+      "cls": "zh",
+      "flow": "对仗",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh20",
+      "name": "苏轼",
+      "cls": "zh",
+      "flow": "对仗",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "zh21",
+      "name": "画龙点睛",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 1,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh22",
+      "name": "剑客",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh23",
+      "name": "百步穿杨",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh24",
+      "name": "毕昇",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "zh25",
+      "name": "排山倒海",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh26",
+      "name": "鲁班",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "zh27",
+      "name": "孙武",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh28",
+      "name": "李白",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "zh29",
+      "name": "仓颉",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "zh30",
+      "name": "愚公",
+      "cls": "zh",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en01",
+      "name": "Pre-",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 1,
+      "channel": "gift",
+      "affix": true
+    },
+    {
+      "id": "en02",
+      "name": "Un-",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 2,
+      "channel": "gift",
+      "affix": true
+    },
+    {
+      "id": "en03",
+      "name": "-er",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 1,
+      "channel": "pack",
+      "affix": true
+    },
+    {
+      "id": "en04",
+      "name": "Over-",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 1,
+      "channel": "pack",
+      "affix": true
+    },
+    {
+      "id": "en05",
+      "name": "Re-",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 2,
+      "channel": "gift",
+      "affix": true
+    },
+    {
+      "id": "en06",
+      "name": "-s",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 2,
+      "channel": "pack",
+      "affix": true
+    },
+    {
+      "id": "en07",
+      "name": "简·奥斯汀",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en08",
+      "name": "乔叟",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en09",
+      "name": "莎士比亚",
+      "cls": "en",
+      "flow": "词缀",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "en10",
+      "name": "回忆录",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en11",
+      "name": "钟表匠",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en12",
+      "name": "预言",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en13",
+      "name": "探险家",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en14",
+      "name": "编年史家",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en15",
+      "name": "刘易斯·卡罗尔",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en16",
+      "name": "狄更斯",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 3,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "en17",
+      "name": "牛顿",
+      "cls": "en",
+      "flow": "时态",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "en18",
+      "name": "报童",
+      "cls": "en",
+      "flow": "快攻",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en19",
+      "name": "打油诗",
+      "cls": "en",
+      "flow": "快攻",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en20",
+      "name": "水手",
+      "cls": "en",
+      "flow": "快攻",
+      "tier": 1,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en21",
+      "name": "拜伦",
+      "cls": "en",
+      "flow": "快攻",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en22",
+      "name": "吟游诗人",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en23",
+      "name": "抄写员",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en24",
+      "name": "达尔文",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en25",
+      "name": "法拉第",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "en26",
+      "name": "爱伦·坡",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en27",
+      "name": "塞缪尔·约翰逊",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "en28",
+      "name": "玛丽·雪莱",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en29",
+      "name": "梅尔维尔",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "en30",
+      "name": "弥尔顿",
+      "cls": "en",
+      "flow": "通用",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "ja01",
+      "name": "棋士",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja02",
+      "name": "居合",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja03",
+      "name": "浪人",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja04",
+      "name": "飛脚",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja05",
+      "name": "千利休",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja06",
+      "name": "宮本武蔵",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "ja07",
+      "name": "世阿弥",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 3,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "ja08",
+      "name": "紫式部",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "ja09",
+      "name": "俳人",
+      "cls": "ja",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja10",
+      "name": "行商",
+      "cls": "ja",
+      "flow": "通用",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja11",
+      "name": "表記切替",
+      "cls": "ja",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "ja12",
+      "name": "葛飾北斎",
+      "cls": "ja",
+      "flow": "通用",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "ja13",
+      "name": "清少納言",
+      "cls": "ja",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "ja14",
+      "name": "松尾芭蕉",
+      "cls": "ja",
+      "flow": "通用",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "ja15",
+      "name": "巴御前",
+      "cls": "ja",
+      "flow": "押落点",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "nu01",
+      "name": "译者学徒",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu02",
+      "name": "驿卒",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu03",
+      "name": "镖师",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu04",
+      "name": "商队护卫",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu05",
+      "name": "佣兵",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu06",
+      "name": "驼队",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 1,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu07",
+      "name": "张骞",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu08",
+      "name": "马可·波罗",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 2,
+      "channel": "gift",
+      "affix": false
+    },
+    {
+      "id": "nu09",
+      "name": "伊本·白图泰",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "nu10",
+      "name": "阿倍仲麻吕",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "nu11",
+      "name": "商博良",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 2,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "nu12",
+      "name": "郑和",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 2,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "nu13",
+      "name": "玄奘",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 3,
+      "channel": "tutorial",
+      "affix": false
+    },
+    {
+      "id": "nu14",
+      "name": "亚历山大·冯·洪堡",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "nu15",
+      "name": "徐霞客",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 3,
+      "channel": "pack",
+      "affix": false
+    },
+    {
+      "id": "nu16",
+      "name": "无名译者",
+      "cls": "neutral",
+      "flow": "中立",
+      "tier": 4,
+      "channel": "tutorial",
+      "affix": false
+    }
+  ],
+  "decks": [
+    {
+      "id": "zh-merge",
+      "name": "中文·拼字流",
+      "cls": "zh",
+      "ult": "yizi",
+      "cards": [
+        "zh01",
+        "zh01",
+        "zh02",
+        "zh02",
+        "zh03",
+        "zh03",
+        "zh04",
+        "zh04",
+        "zh05",
+        "zh05",
+        "zh06",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh21",
+        "zh21",
+        "zh22",
+        "zh22",
+        "zh23",
+        "nu03"
+      ],
+      "profile": "first-batch",
+      "channel": "full",
+      "coreIds": [
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08"
+      ]
+    },
+    {
+      "id": "zh-idiom",
+      "name": "中文·成语流",
+      "cls": "zh",
+      "ult": "simian",
+      "cards": [
+        "zh09",
+        "zh09",
+        "zh10",
+        "zh10",
+        "zh11",
+        "zh11",
+        "zh12",
+        "zh12",
+        "zh13",
+        "zh13",
+        "zh14",
+        "zh14",
+        "zh15",
+        "zh22",
+        "zh22",
+        "zh23",
+        "zh23",
+        "nu05",
+        "nu05",
+        "nu03"
+      ],
+      "profile": "first-batch",
+      "channel": "full",
+      "coreIds": [
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh13",
+        "zh14",
+        "zh15"
+      ]
+    },
+    {
+      "id": "en-affix",
+      "name": "英语·词缀流",
+      "cls": "en",
+      "ult": "tobe",
+      "cards": [
+        "en01",
+        "en01",
+        "en03",
+        "en04",
+        "en05",
+        "en06",
+        "en07",
+        "en08",
+        "en08",
+        "en09",
+        "en18",
+        "en18",
+        "en19",
+        "en19",
+        "en22",
+        "en22",
+        "en23",
+        "en23",
+        "en25",
+        "en25"
+      ],
+      "profile": "first-batch",
+      "channel": "full",
+      "coreIds": [
+        "en01",
+        "en03",
+        "en04",
+        "en05",
+        "en06",
+        "en07",
+        "en08",
+        "en09",
+        "en18"
+      ]
+    },
+    {
+      "id": "en-tense",
+      "name": "英语·时态流",
+      "cls": "en",
+      "ult": "once",
+      "cards": [
+        "en10",
+        "en10",
+        "en11",
+        "en11",
+        "en12",
+        "en12",
+        "en13",
+        "en13",
+        "en14",
+        "en14",
+        "en15",
+        "en16",
+        "en16",
+        "en17",
+        "en22",
+        "en22",
+        "en23",
+        "en23",
+        "en26",
+        "en29"
+      ],
+      "profile": "first-batch",
+      "channel": "full",
+      "coreIds": [
+        "en10",
+        "en11",
+        "en12",
+        "en13",
+        "en14",
+        "en15",
+        "en16",
+        "en17"
+      ]
+    },
+    {
+      "id": "ja-yomi",
+      "name": "日语·押落点流",
+      "cls": "ja",
+      "ult": "yohaku",
+      "cards": [
+        "ja01",
+        "ja01",
+        "ja02",
+        "ja02",
+        "ja03",
+        "ja03",
+        "ja04",
+        "ja04",
+        "ja05",
+        "ja05",
+        "ja06",
+        "ja06",
+        "ja07",
+        "ja08",
+        "ja09",
+        "ja09",
+        "ja10",
+        "ja10",
+        "ja14",
+        "ja15"
+      ],
+      "profile": "first-batch",
+      "channel": "full",
+      "coreIds": [
+        "ja01",
+        "ja02",
+        "ja03",
+        "ja04",
+        "ja05",
+        "ja06",
+        "ja07",
+        "ja08",
+        "ja14",
+        "ja15"
+      ]
+    },
+    {
+      "id": "zh-gift-starter",
+      "name": "中文·白送起始",
+      "cls": "zh",
+      "ult": "yizi",
+      "cards": [
+        "zh01",
+        "zh01",
+        "zh02",
+        "zh02",
+        "zh03",
+        "zh03",
+        "zh04",
+        "zh04",
+        "zh10",
+        "zh10",
+        "zh12",
+        "zh22",
+        "zh22",
+        "zh23",
+        "zh23",
+        "zh24",
+        "zh24",
+        "nu04",
+        "nu05",
+        "nu06"
+      ],
+      "profile": "first-batch",
+      "channel": "gift",
+      "coreIds": []
+    },
+    {
+      "id": "en-gift-starter",
+      "name": "英语·白送起始",
+      "cls": "en",
+      "ult": "tobe",
+      "cards": [
+        "en01",
+        "en01",
+        "en02",
+        "en05",
+        "en05",
+        "en08",
+        "en11",
+        "en11",
+        "en12",
+        "en13",
+        "en13",
+        "en18",
+        "en19",
+        "en22",
+        "en22",
+        "en23",
+        "en23",
+        "en25",
+        "nu05",
+        "nu06"
+      ],
+      "profile": "first-batch",
+      "channel": "gift",
+      "coreIds": []
+    },
+    {
+      "id": "ja-gift-starter",
+      "name": "日语·白送起始",
+      "cls": "ja",
+      "ult": "yohaku",
+      "cards": [
+        "ja01",
+        "ja01",
+        "ja02",
+        "ja02",
+        "ja03",
+        "ja03",
+        "ja04",
+        "ja04",
+        "ja05",
+        "ja05",
+        "ja09",
+        "ja09",
+        "ja10",
+        "ja10",
+        "ja11",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07"
+      ],
+      "profile": "first-batch",
+      "channel": "gift",
+      "coreIds": []
+    }
+  ],
+  "freezeCommit": "109186142e5eda046794f5f2ac934754dd56cb4a",
+  "reviewCommit": "366db0f6dce223f70e795f6242fc6700136cbab5",
+  "notesPolicy": "hidden_pending_confirmation"
+}

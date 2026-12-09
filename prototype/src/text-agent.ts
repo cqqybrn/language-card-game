@@ -2,8 +2,8 @@ import { preselectDefense, preselectUlt } from './choice-plan';
 import { DEF } from './cards';
 import type { Agent, Game } from './engine';
 import { finishAttach, selectAndFinishPlay, planActions, type PlanAction } from './plan-actions';
-import { QuestionSession, questionView, settleShort, validOrder } from './question-session';
-import type { Quiz, ShortQ } from './quiz';
+import { QuestionSession, questionView, rankedFeedback, settleShort, validOrder } from './question-session';
+import { isOrder, type Question, type QuestionBank } from './quiz';
 import { publicPlayer, stateView, type PublicPlayer } from './state-view';
 import type { Option, QuizResult, RoundPlan, Side, WordClass } from './types';
 
@@ -38,9 +38,10 @@ export class JsonlSession {
   private closed: PlayAborted | undefined;
   constructor(private readonly emit: (packet: unknown) => void) {}
 
-  request(packet: Packet, accepts?: (action: Reply) => boolean, timeoutMs?: number): Promise<Reply> {
+  request(packet: Packet, accepts?: (action: Reply) => boolean, timeoutMs?: number, onId?: (id:number)=>void): Promise<Reply> {
     if (this.closed) return Promise.reject(this.closed);
     const request: Request = { ...packet, requestId: ++this.serial };
+    onId?.(request.requestId);
     return new Promise((resolve, reject) => {
       const p: Pending = { request, resolve, reject, accepts: accepts ?? ((a) => packet.options.some((o) => equal(a, o))) };
       this.pending.set(request.requestId, p);
@@ -48,6 +49,8 @@ export class JsonlSession {
       this.emit(request);
     });
   }
+
+  feedback(packet: unknown) { this.emit(packet); }
 
   private finish(p: Pending, action: Reply) {
     this.pending.delete(p.request.requestId);
@@ -82,11 +85,31 @@ export class JsonlSession {
   }
 }
 
+/** Feedback goes exclusively to the owner session, with no additional decision/wait. */
+export async function askQuestion(io: JsonlSession, q: Question, side: Side, view: unknown, title: string, clock: 'fixed'|'real'): Promise<QuizResult> {
+  const session = new QuestionSession(q, clock);
+  const skip = { op: 'skip' };
+  const options = isOrder(q)
+    ? [{ op: 'answer', order: { permutationOf: q.tokens.map((_, i) => i) } }, skip]
+    : [...q.options.map((_, index) => ({ op: 'answer', index })), skip];
+  let id = 0;
+  const a = await io.request({
+    kind: 'quiz', title, side, view,
+    question: questionView(q), clock, seconds: session.limit, options,
+  }, isOrder(q) ? (a) => equal(a, skip) ||
+    (a.op === 'answer' && Object.keys(a).length === 2 && validOrder(q.tokens.length, a.order)) : undefined,
+  clock === 'real' ? session.remaining() * 1000 : undefined, value=>{id=value});
+  const result = session.result(isOrder(q) ? a.order : a.index, a.op === 'skip');
+  const feedback = rankedFeedback(q,result,id,side);
+  if (feedback) io.feedback(feedback);
+  return result;
+}
+
 export class TextAgent implements Agent {
   private currentPlan?: RoundPlan;
   private frozenEnemy?: PublicPlayer;
   private opponentPlan?: RoundPlan;
-  constructor(private readonly io: JsonlSession, private readonly bank: Quiz, private readonly clock: 'fixed' | 'real' = 'fixed') {}
+  constructor(private readonly io: JsonlSession, private readonly bank: QuestionBank, private readonly clock: 'fixed' | 'real' = 'fixed') {}
 
   /** runGame plans side 1 before side 0. Capture opponent's public resources BEFORE it plans. */
   beforeOpponentPlan(g: Game, opponent: Side) {
@@ -134,19 +157,8 @@ export class TextAgent implements Agent {
     return a.index as number;
   }
 
-  private async askQuestion(g: Game, s: Side, q: ShortQ | ReturnType<Quiz['mid']> | ReturnType<Quiz['long']>, title: string): Promise<QuizResult> {
-    const session = new QuestionSession(q, this.clock);
-    const skip = { op: 'skip' };
-    const options = q.tier === 'long'
-      ? [{ op: 'answer', order: { permutationOf: q.tokens.map((_, i) => i) } }, skip]
-      : [...q.options.map((_, index) => ({ op: 'answer', index })), skip];
-    const a = await this.io.request({
-      kind: 'quiz', title, side: s, view: this.view(g, s),
-      question: questionView(q), clock: this.clock, seconds: session.limit, options,
-    }, q.tier === 'long' ? (a) => equal(a, skip) ||
-      (a.op === 'answer' && Object.keys(a).length === 2 && validOrder(q.tokens.length, a.order)) : undefined,
-    this.clock === 'real' ? session.remaining() * 1000 : undefined);
-    return session.result(q.tier === 'long' ? a.order : a.index, a.op === 'skip');
+  private askQuestion(g: Game, s: Side, q: Question, title: string): Promise<QuizResult> {
+    return askQuestion(this.io,q,s,this.view(g,s),title,this.clock);
   }
 
   async quiz(g: Game, s: Side, tier: 'short' | 'mid' | 'long', title: string): Promise<QuizResult> {
