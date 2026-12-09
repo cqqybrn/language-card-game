@@ -1,0 +1,63 @@
+import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,keyword,log,random,type State,type Side,type Card,type Play} from "./state";
+import {adjacent,legalEnemy,select,priorityLegal} from "./targeting";
+import {extra} from "./budget";
+import {KEYWORDS,type DesignId} from "../content/first-batch";
+const prefixes=["en01","en02","en04","en05"];
+export const AFFIX_IDS=["en01","en02","en03","en04","en05","en06"] as const;
+export function attachCost(g:State,s:Side,a:Card) {return a.cost>0&&has(g,s,"en07")&&!g.players[s].freeAffix?0:a.cost;}
+export function canAttach(g:State,s:Side,a:Card,h:Card){
+  if(!AFFIX_IDS.includes(a.id as typeof AFFIX_IDS[number])||def(h.id).type==="affix"||g.players[s].attaches>=2)return false;
+  if(h.affixes.some(x=>prefixes.includes(x.id)===prefixes.includes(a.id)))return false;
+  const d=def(h.id);
+  if(["en01","en04","en06"].includes(a.id))return d.type==="minion";
+  if(a.id==="en03")return d.type==="spell";
+  if(a.id==="en02")return d.type==="minion"||["en19","en12","zh12","ja11"].includes(h.id);
+  if(a.id==="en05")return ["平","巧"].includes(d.rarity)&&!d.mechanics.includes("past")&&["en12","en19","en25"].includes(h.id);
+  return false;
+}
+export function attach(g:State,s:Side,a:Card,h:Card,correct:boolean){
+  const p=g.players[s],cost=attachCost(g,s,a);
+  if(cost===0&&a.cost>0)p.freeAffix=true;
+  p.energy-=cost;p.attaches++;p.hand.splice(p.hand.indexOf(a),1);h.affixes.push({id:a.id,correct});log(g,"attached",{s,affix:a.uid,host:h.uid,cost,correct});
+}
+export function affixPlacement(g:State,s:Side,p:Play){
+  const u=findUnit(g,s,p.unitUid);
+  if(!u)return;
+  for(const a of p.card.affixes){
+    if(a.id==="en01"){grant(u,"firstStrike");if(a.correct)grant(u,"shield",g.round);}
+    if(a.id==="en04"){grant(u,"pierce");if(a.correct)grant(u,"firstStrike",g.round);}
+  }
+}
+export function affixBefore(g:State,s:Side,p:Play){
+  for(const a of p.card.affixes)if(a.id==="en02"){
+    const anchor=(def(p.card.id).type==="minion"?p.choice.slot:p.choice.target)!;
+    const chosen=a.correct&&p.choice.affixTarget!==undefined&&adjacent(anchor).includes(p.choice.affixTarget)&&legalEnemy(g,s,p.choice.affixTarget)?p.choice.affixTarget:anchor;
+    if(legalEnemy(g,s,chosen)){const u=at(g,other(s),chosen)!;for(const k of KEYWORDS)remove(u,k);}
+    else log(g,"affix-no-target",{s,id:a.id});
+  }
+}
+export function affixAfter(g:State,s:Side,p:Play){
+  for(const a of p.card.affixes){
+    const own=g.players[s];
+    if(a.id==="en03"){
+      const i=[1,2,3,4,5,6].find(i=>empty(g,s,i));
+      if(i!==undefined){const u=summon(g,s,i,"walker",2,2);if(a.correct)grant(u,"firstStrike",g.round);}
+      else grant(random(g,own.board.filter(u=>u&&!keyword(g,u,"shield")))??null,"shield",g.round);
+    }
+    if(a.id==="en06"){
+      const u=findUnit(g,s,p.unitUid);if(!u)continue;const i=nearest(g,s,own.board.indexOf(u)+1);
+      if(i!==undefined){if(extra(g,s,p.card.uid,"copy",{type:"copy",source:u,slot:i,size:1})&&a.correct)grant(at(g,s,i),"firstStrike",g.round);}
+      else grant(u,"shield",g.round);
+    }
+    if(a.id==="en05"){
+      if(p.card.id==="en19"){
+        const candidates=[2,3,4,5,6].filter(i=>i!==p.choice.target&&priorityLegal(g,s,i)&&!g.priority.some(m=>m.side===s&&m.slot===i)&&[1,2,3,4,5,6].some(j=>j<i&&(at(g,s,j)||at(g,other(s),j))&&!g.priority.some(m=>m.slot===j)));
+        const i=select(g,candidates,a.correct?p.choice.repeatTarget:undefined);
+        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"priority",slot:i});
+      }else if(p.card.id==="en25"||p.card.id==="en12"){
+        const i=select(g,[1,2,3,4,5,6].filter(i=>legalEnemy(g,s,i)),a.correct?p.choice.repeatTarget:undefined);
+        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:5});
+      }
+    }
+  }
+}
