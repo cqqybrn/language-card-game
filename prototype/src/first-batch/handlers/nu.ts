@@ -1,19 +1,155 @@
 import {recordBaseTarget,nativeRecord,baseComponent,budgetAvailable,extra,borrowOrigins} from "../budget";
-import { at, other, findUnit, grant, keyword, def, has, empty, summon, locate, move, flip, random, log, type State, type Side, type Play } from "../state";
+import {resolveSelection,type CandidateValue} from "../candidates";
+import {KEYWORDS,type Keyword} from "../../content/first-batch";
+import { at, other, grant, keyword, def, empty, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
 import { damage, hero } from "../combat";
-import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
-import { self, bonus, type Handler } from "../handler-api";
+import { adjacent, legalEnemy, select, wordTargets } from "../targeting";
+import { self, bonus, type Handler, type UnitContext } from "../handler-api";
+
+const slots=[1,2,3,4,5,6];
+const classes=["n","v","a"] as const;
+const randomWord=(g:State,s:Side)=>word(g,s,random(g,classes)!);
+const noTarget=(g:State,s:Side,id:string)=>log(g,"no-target",{s,id});
+const priorPlays=({g,side:s,unit}:UnitContext,id:string)=>g.players[s].allHistory.filter(p=>p.card.id===id&&unit.origins.includes(p.card.uid));
+const used=(g:State,event:string,origin:number,round?:number)=>g.trace.filter(t=>t.event===event&&(round===undefined||t.round===round)&&(t.data as {origin?:number}).origin===origin);
+const publicEnemyPool=(board:readonly (Unit|null)[],round:number)=>{
+  const units=board.flatMap((u,i)=>u?[{slot:i+1,u}]:[]);
+  const preferred=units.filter(({u})=>u.keywords.includes("shield")||u.keywords.includes("stealth")||(u.temporary.shield??0)>=round||(u.temporary.stealth??0)>=round);
+  return preferred.length?preferred:units;
+};
+const permanent=(units:readonly (Unit|null)[])=>KEYWORDS.filter(k=>units.some(u=>u?.keywords.includes(k)));
+/** Include known, paid allied placements, never newly covered opponent cards or speculative effects. */
+function plannedKeywords(own:Readonly<Player>,slot:number,round:number):Keyword[]{
+  const board=own.board.map(u=>u?[...u.keywords]:[]);
+  for(const p of [...own.futures.filter(p=>p.round===round),...own.plans.filter(p=>!def(p.card.id).mechanics.includes("future"))]){
+    const d=def(p.card.id),i=p.choice.slot;if(d.type!=="minion"||i===undefined)continue;
+    const printed=d.forms?.[p.choice.form??0]?.keywords??d.keywords;
+    const keys:Keyword[]=[...printed,...(p.card.affixes.some(a=>a.id==="en01")?["firstStrike" as const]:[]),...(p.card.affixes.some(a=>a.id==="en04")?["pierce" as const]:[])];
+    board[i-1]=d.mechanics.includes("merge")?[...board[i-1],...keys]:keys;
+  }
+  return KEYWORDS.filter(k=>board.some((keys,i)=>i!==slot-1&&keys.includes(k)));
+}
+
 export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
+  nu01:{ordinary:c=>randomWord(c.g,c.side)},
   nu02:bonus("stealth"),
-  nu06:{},
-  nu05:{},
+  nu03:{ordinary:c=>{if(c.play.correct){const u=self(c);if(!u)return;const i=c.g.players[c.side].board.indexOf(u)+1;
+    if(legalEnemy(c.g,c.side,i))damage(c.g,other(c.side),i,1);
+    else if(!at(c.g,other(c.side),i))hero(c.g,other(c.side),1);
+    else noTarget(c.g,c.side,"nu03");
+  }}},
   nu04:{ordinary:c=>{const {g,side:s,play:p}=c,u=self(c);if(!u)return;
     const slot=g.players[s].board.indexOf(u)+1,neighbors=adjacent(slot).filter(i=>!!at(g,s,i));
     const pool=neighbors.filter(i=>!keyword(g,at(g,s,i)!,"shield"));
     const i=random(g,pool);if(i===undefined){log(g,neighbors.length?"redundant":"no-target",{s,id:p.card.id});return;}
     recordBaseTarget(g,s,p,i);grant(at(g,s,i),"shield");
-    if(p.correct)for(const j of pool)if(j!==i)grant(at(g,s,j),"shield");
+    if(p.correct)for(const j of pool)if(j!==i){grant(at(g,s,j),"shield");log(g,"shield-bonus",{s,id:p.card.id,slot:j});}
   }},
+  nu05:{}, // printed cleave, not a second entry effect
+  nu06:{}, // printed vanilla stats
+  nu07:{
+    validate:({g,side:s,choice,planned})=>{
+      const t=choice.target;if(t!==undefined&&(t===choice.slot||!empty(g,s,t)||planned(t)))return "illegal-empty-slot";
+    },
+    afterCombat:c=>{
+      const {g,side:s,unit}=c;
+      for(const p of priorPlays(c,"nu07").filter(p=>p.round===g.round&&p.choice.target!==undefined)){
+        const origin=p.card.uid;if(used(g,"nu07-move",origin,g.round).length)continue;
+        const i=g.players[s].board.indexOf(unit)+1,t=p.choice.target!;
+        const base=adjacent(i).filter(j=>empty(g,s,j));
+        const j=p.correct&&empty(g,s,t)?t:select(g,base,t);
+        const moved=j!==undefined&&move(g,s,origin,j);
+        if(!moved)noTarget(g,s,"nu07");
+        log(g,"nu07-move",{s,origin,dest:j,moved});
+      }
+    }
+  },
+  nu08:{
+    candidates:c=>({pool:classes.filter(k=>c.choice.wordClass===undefined||k===c.choice.wordClass).map(wordClass=>({kind:"wordClass",wordClass})),count:1}),
+    afterCombat:c=>{
+      const {g,side:s,unit}=c;
+      const records=priorPlays(c,"nu08");
+      // A transformed original can possess the passive without an entry record;
+      // only an actual correct native play has the first-word choice.
+      const origins=records.length?records.map(p=>p.card.uid):[unit.uid];
+      for(const origin of origins){
+        const grants=used(g,"nu08-word",origin);
+        if(grants.length>=2||grants.some(t=>t.round===g.round))continue;
+        const p=records.find(p=>p.card.uid===origin),pick=p?.correct&&grants.length===0?p.selection?.find(x=>x.kind==="wordClass"):undefined;
+        const cls=pick?.kind==="wordClass"?pick.wordClass:random(g,classes)!;
+        word(g,s,cls);log(g,"nu08-word",{s,origin,cls});
+      }
+    }
+  },
+  nu09:{roundStart:({g,side:s,unit})=>{
+    const j=slots.find(i=>empty(g,s,i)&&!at(g,other(s),i));if(j===undefined)noTarget(g,s,"nu09");else move(g,s,unit.uid,j);
+  }},
+  nu10:{ordinary:c=>{
+    const {g,side:s}=c,u=self(c),words=g.players[s].words;
+    if(words.some(w=>w.resourceClass==="n"))grant(u,"shield");
+    if(words.some(w=>w.resourceClass==="v"))grant(u,"firstStrike",g.round);
+    if(words.some(w=>w.resourceClass==="a"))grant(u,"stealth",g.round);
+  }},
+  nu11:{
+    validate:({g,side:s,choice})=>{
+      if(choice.target!==undefined&&!publicEnemyPool(g.players[other(s)].board,g.round).some(x=>x.slot===choice.target))return "illegal-enemy-target";
+      if(choice.targetUid!==undefined&&!publicEnemyPool(g.players[other(s)].board,g.round).some(x=>x.u.uid===choice.targetUid&&(choice.target===undefined||choice.target===x.slot)))return "illegal-enemy-uid";
+    },
+    candidates:c=>({pool:publicEnemyPool(c.enemyBoard,c.round).filter(x=>(c.choice.target===undefined||c.choice.target===x.slot)&&(c.choice.targetUid===undefined||c.choice.targetUid===x.u.uid)).map(x=>({kind:"unit",uid:x.u.uid})),count:1}),
+    ordinary:c=>{
+      const {g,side:s,play:p}=c;
+      const pool=publicEnemyPool(g.players[other(s)].board,g.round);
+      const preferred=p.correct?p.selection?.find(x=>x.kind==="unit"):undefined;
+      const pick=select(g,pool,preferred?.kind==="unit"?pool.find(x=>x.u.uid===preferred.uid):undefined);
+      if(!pick){noTarget(g,s,"nu11");return;}
+      // An original valid target must be the same publicly selected instance.
+      remove(pick.u,"shield");remove(pick.u,"stealth");
+      damage(g,other(s),pick.slot,2);
+    }
+  },
+  nu13:{
+    validate:({g,side:s,choice})=>{
+      if(choice.wordUid===undefined&&choice.wordClass===undefined){
+        if(g.players[s].words.some(w=>w.resourceClass!=="w"))return "word-choice-required";
+        return;
+      }
+      if(choice.wordUid===undefined||choice.wordClass===undefined||!wordTargets(g,s,choice.wordClass).includes(choice.wordUid))return "illegal-word-conversion";
+    },
+    ordinary:c=>{
+      const {g,side:s,play:p}=c,to=p.choice.wordClass;
+      const target=to===undefined?undefined:select(g,wordTargets(g,s,to),p.choice.wordUid);
+      const src=g.players[s].words.find(w=>w.uid===target);
+      if(!src||to===undefined){noTarget(g,s,"nu13");return;}
+      const from=src.resourceClass;src.resourceClass=to;
+      log(g,"word-converted",{s,uid:src.uid,from,to});
+      if(p.correct)word(g,s,to);
+    }
+  },
+  nu14:{
+    validate:({g,side:s,choice})=>{
+      if(choice.keywords===undefined)return;
+      const pool=plannedKeywords(g.players[s],choice.slot!,g.round);
+      if(choice.keywords.length!==Math.min(pool.length,2)||choice.keywords.some(k=>!pool.includes(k)))return "illegal-keywords";
+    },
+    candidates:c=>({pool:plannedKeywords(c.own,c.choice.slot!,c.round).filter(k=>c.choice.keywords===undefined||c.choice.keywords.includes(k)).map(keyword=>({kind:"keyword",keyword})),count:2}),
+    ordinary:c=>{
+      const {g,side:s,play:p}=c,u=self(c);if(!u)return;
+      const available=permanent(g.players[s].board.filter(x=>x!==u));
+      const pool=available.filter(k=>!u.keywords.includes(k));
+      if(!pool.length){if(available.length||keyword(g,u,"shield"))log(g,"redundant",{s,id:p.card.id});else grant(u,"shield");return;}
+      const candidates:CandidateValue[]=pool.map(keyword=>({kind:"keyword",keyword}));
+      for(const pick of resolveSelection(g,candidates,2,p.correct?p.selection:undefined))if(pick.kind==="keyword")grant(u,pick.keyword);
+    }
+  },
+  nu15:{
+    ...bonus("shield",false),
+    afterCombat:({g,side:s,unit})=>{
+      const i=g.players[s].board.indexOf(unit)+1;
+      const j=empty(g,s,i+1)?i+1:slots.find(k=>empty(g,s,k));
+      if(j!==undefined&&move(g,s,unit.uid,j))grant(unit,"shield");
+      else noTarget(g,s,"nu15");
+    }
+  },
   nu16:{
     validate:c=>{const origin=c.choice.historyUid??c.choice.targetUid;if(origin!==undefined&&!borrowOrigins(c.g,c.side).includes(origin))return "illegal-borrow-origin";},
     ordinary:c=>{const {g,side:s,play:p}=c;
@@ -27,5 +163,4 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       if(!pick||!extra(g,s,pick.origin,"borrow",pick.component))grant(self(c),"shield");
     }
   },
-  nu03:{ordinary:c=>{if(c.play.correct){const i=c.play.choice.slot!;if(legalEnemy(c.g,c.side,i))damage(c.g,other(c.side),i,1);else if(!at(c.g,other(c.side),i))hero(c.g,other(c.side),1);}}},
 };
