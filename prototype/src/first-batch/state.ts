@@ -34,6 +34,12 @@ export type PendingReturn={card:Card;playUid:number;reason:"closed-slot"};
 export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; questionId?: string };
 export type PlanningMove={uid:number;from:number;dest:number};
 export type DelayedMark={side:Side;slot:number;uid:number;due:number;sourceUid:number;playUid:number};
+/** Explicit opt-in for full lifecycle; absent preserves fixed audit fixtures. */
+export type MatchRules={kind:'ordinary'|'tutorial';fatigue:boolean;backwater:boolean;shuffle:boolean;firstQuiz:boolean;wordDrop:boolean;allowReplace:boolean;allowAffixSwap:boolean;blessing?:boolean;wordSynth?:boolean;allowedKw?:Keyword[];disableQuizCardIds?:DesignId[];tutorialWordOrder?:WC[]};
+export type BlessingId='chongzheng'|'pingzhang'|'shibei';
+export type UpgradeId='zhuchao'|'shoucang'|'diliuge'|'qiangxian'|'chengsheng'|'shunshou'|'chuzhen'|'shiru';
+export type UpgradeSelection={token:string;uids:number[];wordClass:WC;options:UpgradeId[]};
+export type MatchResult={winner:Side|-1;reason:'hero'|'fatigue'|'round-limit'|'aborted';round:number;hp:[number,number]};
 export type Player = {
   moveAvailable?:true; planningMove?:PlanningMove; moveLocked?:true;
   profession?: Profession; hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
@@ -43,12 +49,14 @@ export type Player = {
   chronicle?:ChronicleRecord[];
   pendingReturns?:PendingReturn[]; failedPlays?:Play[];
   committed: boolean; attaches: number; exchanged: boolean; freeAffix: boolean; heroShield: boolean;
+  startingBarrier?:true; tutorialDrops?:number;
+  blessing?:BlessingId; upgrades?:UpgradeId[]; upgradeSelection?:UpgradeSelection; synthDone?:boolean;
   discount?: {round:number; type:"spell"|"minion"};
   ultimate?: {id:UltimateId;readyRound?:number;plan?:UltimatePlan;affixCandidates?:readonly DesignId[];releasedWindow?:string};
 };
 export type Snapshot = readonly [readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[], readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[]];
 export type Trace = {round:number; phase:string; event:string; data:unknown};
-export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; delayedMarks?:DelayedMark[]; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]] };
+export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; delayedMarks?:DelayedMark[]; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]]; match?:MatchRules; result?:MatchResult };
 export const uid = (g:State) => g.nextUid++;
 export const card = (g:State,id:DesignId, cost=def(id).cost):Card => ({uid:uid(g),id,cost,affixes:[]});
 export function log(g:State,event:string,data:unknown={}) { g.trace.push({round:g.round,phase:g.phase,event,data:structuredClone(data)}); }
@@ -59,9 +67,11 @@ export function random<T>(g:State, items:readonly T[]):T|undefined {
   log(g,"random",{rng:g.rng,index,count:items.length}); return items[index];
 }
 export function has(g:State,s:Side,id:DesignId) {return g.players[s].board.some(u=>u?.ids.includes(id));}
-export function open(g:State,s:Side,i:number) {return Number.isInteger(i)&&i>=1&&(i<=5||(i===6&&has(g,s,"zh26")));}
+export function open(g:State,s:Side,i:number) {return Number.isInteger(i)&&i>=1&&(i<=5||(i===6&&(has(g,s,"zh26")||!!g.match&&!!g.players[s].upgrades?.includes('diliuge'))));}
 export function exists(g:State,s:Side,i:number) {return open(g,s,i)||(i===6&&!!g.players[s].board[5]);}
-export function at(g:State,s:Side,i:number) {return g.players[s].board[i-1]??null;}
+const tutorialKeywordGate=new WeakMap<Unit,readonly Keyword[]>();
+function gateUnit(g:State,u:Unit){if(g.match?.kind==='tutorial'&&g.match.allowedKw)tutorialKeywordGate.set(u,g.match.allowedKw);return u;}
+export function at(g:State,s:Side,i:number) {const u=g.players[s].board[i-1];return u?gateUnit(g,u):null;}
 export function locate(g:State,s:Side,id:number) {return g.players[s].board.findIndex(u=>u?.uid===id||u?.origins.includes(id))+1;}
 /** Exact physical identity; locate/findUnit also resolve plan/component UIDs. */
 export function exactUnit(g:State,s:Side,id:number|undefined){return g.players[s].board.find(u=>id!==undefined&&u?.uid===id)??null;}
@@ -116,6 +126,7 @@ function storeEvidence(u:Unit,keys:Iterable<Keyword>,explicit=false){
     components(u).some(c=>c.kind==="copy")&&set.size>0)u.verifiedPermanent=verified;
 }
 export function resetPermanentKeywords(u:Unit,keys:readonly Keyword[]){
+  const allowed=tutorialKeywordGate.get(u);if(allowed)keys=keys.filter(k=>allowed.includes(k));
   u.keywords=[...keys];delete u.verifiedPermanent;
   permanentEvidence.set(u,new Set(keys));
 }
@@ -130,6 +141,7 @@ function ordinaryExpiry(u:Unit,k:Keyword){
 export function clearTemporary(u:Unit,k:Keyword){delete u.temporary[k];const evidence=temporaryEvidence.get(u);if(evidence)delete evidence[k];}
 export function grant(u:Unit|null,k:Keyword,until?:number,origin:"ordinary"|"extra"="ordinary") {
   if(!u)return;
+  const allowed=tutorialKeywordGate.get(u);if(allowed&&!allowed.includes(k))return;
   if(until!==undefined){
     if(!u.keywords.includes(k)){
       const previous=ordinaryExpiry(u,k);
@@ -175,7 +187,7 @@ export function sharedWords(round:number,board:readonly (Unit|null)[]){
   });
 }
 export function keyword(g:State,u:Unit,k:Keyword) {
-  return ownKeyword(g.round,u,k)||g.players.some(p=>boardKeyword(g.round,p.board,u,k));
+  return ownKeyword(g.round,u,k)||g.players.some(p=>boardKeyword(g.round,p.board,u,k)||g.match&&k==='firstStrike'&&p.streak>=5&&p.upgrades?.includes('shiru')&&p.board.includes(u));
 }
 /** Damage/reborn spends exactly one live source; removal effects still only
  * remove the targeted entity's own words. Never materialize shared words. */
@@ -194,7 +206,7 @@ export function unit(g:State,p:Play):Unit {
   const d=def(p.card.id), f=d.forms?.[p.choice.form??0],hp=f?.hp??d.hp!, atk=f?.atk??d.atk!;
   const u:Unit={uid:p.card.uid,origins:[p.card.uid],ids:[d.id],id:d.id,atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:!p.arrival,form:d.forms?p.choice.form??0:undefined};
   if(p.playUid!==undefined)u.components=[{uid:u.uid,id:d.id,kind:"native",playUid:p.playUid,...(u.form!==undefined?{form:u.form}:{})}];
-  resetPermanentKeywords(u,f?.keywords??d.keywords);return u;
+  gateUnit(g,u);resetPermanentKeywords(u,f?.keywords??d.keywords);return u;
 }
 export function merge(a:Unit,b:Unit) {
   const verified=[...verifiedPermanentKeywords(a),...verifiedPermanentKeywords(b)];
@@ -231,10 +243,10 @@ export function planningState(g:State,s:Side):State{
   players[s]={...players[s],board:planningBoard(players[s])};return {...g,players};
 }
 export function nearest(g:State,s:Side,from:number) {return [1,2,3,4,5,6].filter(i=>empty(g,s,i)).sort((a,b)=>Math.abs(a-from)-Math.abs(b-from)||a-b)[0];}
-export function summon(g:State,s:Side,i:number,kind:"ink"|"tiger"|"walker"|"treasure-ship",atk:number,hp:number){
+export function summon(g:State,s:Side,i:number,kind:"ink"|"tiger"|"walker"|"treasure-ship"|"stele",atk:number,hp:number){
   if(!empty(g,s,i))return null;
   const id=uid(g),u:Unit={uid:id,origins:[id],ids:[],id:`first-batch/token/${kind}`,atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:false,token:true};
-  g.players[s].board[i-1]=u;log(g,"summon",{s,i,u});return u;
+  g.players[s].board[i-1]=gateUnit(g,u);log(g,"summon",{s,i,u});return u;
 }
 export function move(g:State,s:Side,origin:number,dest:number,swap=false){
   const i=locate(g,s,origin);if(!i||i===dest||!open(g,s,dest)||reserved(g,s,dest)||(!swap&&at(g,s,dest)))return false;
@@ -250,7 +262,7 @@ export function snapshot(g:State):Snapshot {
   const side=(s:Side)=>Object.freeze(g.players[s].board.map(u=>u?Object.freeze({uid:u.uid,fresh:u.newThisRound,ids:Object.freeze([...u.ids])}):null));
   return Object.freeze([side(0),side(1)] as const);
 }
-export function wordCap(g:State,s:Side){return 6+(has(g,s,"en27")?2:0);}
+export function wordCap(g:State,s:Side){return 6+(has(g,s,"en27")?2:0)+(g.match&&g.players[s].upgrades?.includes('shoucang')?2:0);}
 /** Shrinking an aura preserves the oldest actual instances, unlike the
  * established ordinary award-at-cap rule. */
 export function trimWords(g:State,s:Side){const p=g.players[s],cap=wordCap(g,s);if(p.words.length>cap){const removed=p.words.splice(cap);log(g,"word-cap-shrink",{s,cap,removed});}}
@@ -259,8 +271,8 @@ export function consumeComposition(g:State,s:Side,ids:readonly number[]){const p
   p.words=p.words.filter(w=>!ids.includes(w.uid)||w.uid===keep);
   if(keep!==undefined)log(g,"composition-retained",{s,uid:keep});
 }
-export function word(g:State,s:Side,c:WC,questionId?:string){const p=g.players[s],cap=wordCap(g,s);
-  while(p.words.length>=cap)p.words.shift();p.words.push({uid:uid(g),resourceClass:c,...(questionId?{sourceClass:c,questionId}:{})});
+export function word(g:State,s:Side,c:WC,questionId?:string,sourceClass:WC=c){const p=g.players[s],cap=wordCap(g,s);
+  const removed:Word[]=[];while(p.words.length>=cap){const old=p.words.shift()!;if(g.match)removed.push(old);}const w:Word={uid:uid(g),resourceClass:c,...(questionId?{sourceClass,questionId}:{})};p.words.push(w);if(g.match)log(g,'word-award',{s,word:w,removed});
 }
 /** First-batch total hand cap confirmed by 52cc08c; paid plans, word
  * resources, future reservations and units do not count. */
@@ -272,6 +284,26 @@ export function affixHandHasSpace(p:Pick<Player,"hand">){
 }
 export function canReceive(p:Pick<Player,"hand">,c:Pick<Card,"id">){return def(c.id).type==="affix"?affixHandHasSpace(p):handHasSpace(p);}
 export function draw(p:Player){if(!p.deck[0]||!canReceive(p,p.deck[0]))return;const c=p.deck.shift();if(c)p.hand.push(c);}
+export function matchDraw(g:State,s:Side,reason:string){
+  const p=g.players[s],top=p.deck[0],count=p.deck.length;draw(p);
+  log(g,'draw-attempt',{s,reason,top:top?.uid??null,actual:count!==p.deck.length?top!.uid:null,cardId:count!==p.deck.length?top!.id:null,hand:p.hand.length,deck:p.deck.length});
+}
+export function shuffleMatchDeck(g:State,s:Side){
+  const d=g.players[s].deck;
+  for(let i=d.length-1;i>0;i--){const j=random(g,Array.from({length:i+1},(_,j)=>j))!;[d[i],d[j]]=[d[j],d[i]];}
+  log(g,'shuffle',{s,order:d.map(c=>c.uid)});
+}
+/** Full match checkpoints only: do not change fixture trace or closure. */
+export function endMatch(g:State,reason:MatchResult['reason']='hero'){
+  if(!g.match||g.result)return !!g.result;
+  const [a,b]=g.players.map(p=>p.hp);
+  if(reason==='hero'||reason==='fatigue'){if(a>0&&b>0)return false;}
+  const winner=reason==='round-limit'||reason==='aborted'||a===b?-1:a>b?0:1;
+  g.result={winner,reason,round:g.round,hp:[a,b]};g.phase='finished';
+  for(const p of g.players){p.plans=[];p.futures=[];p.heroShield=false;delete p.startingBarrier;delete p.pendingReturns;delete p.planningMove;delete p.moveLocked;delete p.moveAvailable;delete p.upgradeSelection;if(p.ultimate){delete p.ultimate.readyRound;delete p.ultimate.plan;delete p.ultimate.affixCandidates;delete p.ultimate.releasedWindow;}}
+  g.priority=[];delete g.delayedMarks;delete g.attackModifiers;delete g.zh13Sources;
+  log(g,'match-end',g.result);return true;
+}
 /** Exactly one original failed attempt; no refund, re-award or success record. */
 export function returnPaid(g:State,s:Side,p:Play){
   const own=g.players[s],origin=playIdentity(p);

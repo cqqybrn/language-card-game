@@ -10,6 +10,7 @@ import { canAttach, canPlay, finishAttach, selectAndFinishPlay, ultTargets } fro
 import { checkAnswer, correctAnswer, settleShort } from './question-session';
 import { loadRanked } from './content/registry';
 import type { CardInst, Lang, Minion, Option, QuizResult, RoundPlan, Side, WordClass } from './types';
+import { mountFirstBatch } from './first-batch/match-ui';
 
 const app = document.getElementById('app')!;
 const modal = document.getElementById('modal')!;
@@ -642,6 +643,7 @@ function startHTML(): string {
         <div class="opt-row"><span>电脑答题正确率</span><div class="seg">${seg('acc', [[0.5, '50%'], [0.7, '70%'], [0.9, '90%']], c.acc)}</div></div>
         <div class="opt-row"><span>出牌限时</span><div class="seg">${seg('timer', [[0, '不限时'], [45, '45 秒'], [30, '30 秒']], c.timer)}</div></div>
         <button class="btn primary big" data-act="start">开始对局</button>
+        <p class="fine"><a href="/?profile=first-batch">第一批正式卡组 · 本地 D1 试玩与教学</a></p>
         ${new URLSearchParams(location.search).has('rank')?'<p class="fine">静态签核题库本地试验 · 非正式天梯</p>':''}
         <p class="fine">${c.cls === 'en' ? '英语职业考英语单词和语法，释义是中文。' : '中文职业面向学中文的人，题目是中文，释义是英文。'}对手使用另一个职业。</p>
       </div>
@@ -748,7 +750,10 @@ async function startGame() {
   render();
 }
 
-render();
-// 方便在浏览器里调试
-if (!new URLSearchParams(location.search).has('rank')) (window as unknown as { __S: typeof S }).__S = S;
+if(new URLSearchParams(location.search).get('profile')==='first-batch')mountFirstBatch(app);
+else {
+  render();
+  // 方便在浏览器里调试
+  if (!new URLSearchParams(location.search).has('rank')) (window as unknown as { __S: typeof S }).__S = S;
+}
 export type { LongQ, MidQ };

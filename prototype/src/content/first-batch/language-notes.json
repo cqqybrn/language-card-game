@@ -1,0 +1,950 @@
+{
+  "version": "first-batch-91-annotation-v1",
+  "status": "approved_display_only",
+  "displayOnly": true,
+  "sourceFiles": {
+    "第一批牌表-中文.md": "34ecdacaf34838c7efe04a36fb8a96415121f7f4e441e1c187bf368353a57a9d",
+    "第一批牌表-英语.md": "2c040a2b504c038fb380b00593d448387b89280662792ec6466583ac87601cb6",
+    "第一批牌表-日语.md": "695b1dba9e17e3e60f85b6f0cf5b88d34c6bd7ab779b34452f13caca17bf261a",
+    "第一批牌表-中立.md": "b6cc1dfd6ce84e0d6b22e9d823a18f19137255c50e98a28937a03c91e7ee68d2"
+  },
+  "sourceRefs": {
+    "S1": "《说文解字》水部原典（国图古籍影印：卷十一水部，第四册图像72） https://upload.wikimedia.org/wikipedia/commons/0/01/NCPSSD-70065623_%E8%AA%AA%E6%96%87%E8%A7%A3%E5%AD%97%E5%8D%81%E4%BA%94%E5%8D%B7_%E7%AC%AC%E5%9B%9B%E5%86%8C.pdf#page=72 ； https://ctext.org/wiki.pl?chapter=211825&if=en",
+    "S2": "https://www.folger.edu/explore/shakespeares-works/romeo-and-juliet/read/ (4.5)",
+    "S3": "https://www.gutenberg.org/cache/epub/12/pg12-images.html (Chapter V)",
+    "S4": "v1弃用的eligible词条，交互站在复核环境打不开；不用于v2定稿。",
+    "S5": "https://www2.ntj.jac.go.jp/dglib/contents/learn/edc9/zeami/gyouseki/kaden_details.html",
+    "C1/E1/J1 etc": "D:/cardgame/设计/学习/第一批牌面语言核对表.md §IV；其余以原49逐条候选和引文来源为据",
+    "S4a": "Harvard Houghton Library 1755 dictionary exhibit 直接引原词条 Lexicographer: A writer of dictionaries; https://library.harvard.edu/sites/default/files/static/onlineexhibits/johnson/dictionary.html",
+    "S4b": "University of Saskatchewan Library Special Collections 1755原书专题同引此条 https://library.usask.ca/uasc/rare-books/dictionary-of-the-english-language.php"
+  },
+  "records": [
+    {
+      "cardId": "en01",
+      "name": "Pre-",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "前缀pre-常表示预先",
+      "exampleText": "heat→preheat（预热）",
+      "exampleType": "词形例",
+      "basis": "E2"
+    },
+    {
+      "cardId": "en02",
+      "name": "Un-",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "前缀un-常表否定或解除",
+      "exampleText": "happy→unhappy（不快乐）",
+      "exampleType": "词形例",
+      "basis": "E2"
+    },
+    {
+      "cardId": "en03",
+      "name": "-er",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "后缀-er常构成施事名词，也见于比较级",
+      "exampleText": "teach→teacher（教师）",
+      "exampleType": "词形例",
+      "basis": "E2/E3"
+    },
+    {
+      "cardId": "en04",
+      "name": "Over-",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "前缀over-可表示过度",
+      "exampleText": "cook→overcook（煮过头）",
+      "exampleType": "词形例",
+      "basis": "E2"
+    },
+    {
+      "cardId": "en05",
+      "name": "Re-",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "前缀re-常表示再次",
+      "exampleText": "do→redo（重做）",
+      "exampleType": "词形例",
+      "basis": "E2"
+    },
+    {
+      "cardId": "en06",
+      "name": "-s",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "规则名词复数常加-s或-es",
+      "exampleText": "book→books（一本书→多本书）",
+      "exampleType": "词形例",
+      "basis": "E3"
+    },
+    {
+      "cardId": "en07",
+      "name": "简·奥斯汀",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en08",
+      "name": "乔叟",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "中古英语吸收法语、拉丁语成分",
+      "exampleText": "rewrite（重写；re-为拉丁语源，现代例）",
+      "exampleType": "现代例，不归于乔叟",
+      "basis": "原49§II/III，E2"
+    },
+    {
+      "cardId": "en09",
+      "name": "莎士比亚",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "莎剧中可见un-构成的形容词",
+      "exampleText": "uncomfortable time（令人痛苦的时刻；旧义）",
+      "exampleType": "古剧短引：《罗密欧与朱丽叶》4.5",
+      "basis": "S2"
+    },
+    {
+      "cardId": "en10",
+      "name": "回忆录",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "规则动词一般过去式常加-ed",
+      "exampleText": "remember→remembered（记得）",
+      "exampleType": "词形例",
+      "basis": "E3"
+    },
+    {
+      "cardId": "en11",
+      "name": "钟表匠",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "will加动词原形可表将来",
+      "exampleText": "will arrive（将到达）",
+      "exampleType": "语法例",
+      "basis": "E1"
+    },
+    {
+      "cardId": "en12",
+      "name": "预言",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "will可表达对将来的预测",
+      "exampleText": "It will happen tomorrow.（明天会发生。）",
+      "exampleType": "自编例句",
+      "basis": "E1"
+    },
+    {
+      "cardId": "en13",
+      "name": "探险家",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "will后接动词原形表将来",
+      "exampleText": "We will set off soon.（我们很快就会出发。）",
+      "exampleType": "自编例句",
+      "basis": "E1"
+    },
+    {
+      "cardId": "en14",
+      "name": "编年史家",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "不规则过去式有特定词形",
+      "exampleText": "write→wrote（写）",
+      "exampleType": "词形例",
+      "basis": "E3"
+    },
+    {
+      "cardId": "en15",
+      "name": "刘易斯·卡罗尔",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "《镜中奇遇》白皇后戏言能记住未来",
+      "exampleText": "memory that only works backwards（只记得过去的记忆）",
+      "exampleType": "原文短引：第5章",
+      "basis": "S3"
+    },
+    {
+      "cardId": "en16",
+      "name": "狄更斯",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "《圣诞颂歌》有过去、现在、未来三精灵",
+      "exampleText": "Yet to Come（尚未来临）",
+      "exampleType": "原文名称短语",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "en17",
+      "name": "牛顿",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "will加动词原形可表将来",
+      "exampleText": "will fall（将落下）",
+      "exampleType": "语法例",
+      "basis": "E1"
+    },
+    {
+      "cardId": "en18",
+      "name": "报童",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en19",
+      "name": "打油诗",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en20",
+      "name": "水手",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "后缀-or有时指做动作的人",
+      "exampleText": "sail→sailor（水手）",
+      "exampleType": "词形例",
+      "basis": "E2；原49§II"
+    },
+    {
+      "cardId": "en21",
+      "name": "拜伦",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en22",
+      "name": "吟游诗人",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en23",
+      "name": "抄写员",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en24",
+      "name": "达尔文",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en25",
+      "name": "法拉第",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en26",
+      "name": "爱伦·坡",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "《乌鸦》以叠句强化节奏",
+      "exampleText": "Nevermore.（再也不。）",
+      "exampleType": "诗歌短引",
+      "basis": "E5"
+    },
+    {
+      "cardId": "en27",
+      "name": "塞缪尔·约翰逊",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "约翰逊1755年词典释义并引书证",
+      "exampleText": "lexicographer（词典编纂者）",
+      "exampleType": "1755原词典词条",
+      "basis": "E4；S4a／S4b"
+    },
+    {
+      "cardId": "en28",
+      "name": "玛丽·雪莱",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en29",
+      "name": "梅尔维尔",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "en30",
+      "name": "弥尔顿",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "弥尔顿失明后口述创作史诗",
+      "exampleText": "Paradise Lost（《失乐园》）",
+      "exampleType": "作品名",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "ja01",
+      "name": "棋士",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "日语谓语形式常体现肯否",
+      "exampleText": "来る（来）→来ない（不来）",
+      "exampleType": "语法例",
+      "basis": "J6"
+    },
+    {
+      "cardId": "ja02",
+      "name": "居合",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "动词礼貌体也有肯否之分",
+      "exampleText": "来ます（来）→来ません（不来）",
+      "exampleType": "语法例",
+      "basis": "J6"
+    },
+    {
+      "cardId": "ja03",
+      "name": "浪人",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "表示存在的动词可变为否定",
+      "exampleText": "いる（在）→いない（不在）",
+      "exampleType": "语法例",
+      "basis": "J6"
+    },
+    {
+      "cardId": "ja04",
+      "name": "飛脚",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "动词否定形可由词典形变化而来",
+      "exampleText": "届く（送达）→届かない（未送达）",
+      "exampleType": "语法例",
+      "basis": "J6"
+    },
+    {
+      "cardId": "ja05",
+      "name": "千利休",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "日语可用话语省略表达委婉",
+      "exampleText": "ちょっと…（有点不方便……）",
+      "exampleType": "语用例，视语境",
+      "basis": "J6"
+    },
+    {
+      "cardId": "ja06",
+      "name": "宮本武蔵",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "日文汉字与简体中文并非总同形",
+      "exampleText": "宮本武蔵（中文：宫本武藏）",
+      "exampleType": "字形例",
+      "basis": "J1"
+    },
+    {
+      "cardId": "ja07",
+      "name": "世阿弥",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "世阿弥以花比喻能乐的艺术魅力",
+      "exampleText": "秘すれば花（秘藏方显花之妙）",
+      "exampleType": "古论短引：花传第七别纸口传",
+      "basis": "S5"
+    },
+    {
+      "cardId": "ja08",
+      "name": "紫式部",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "日语常省略语境中已知的主语",
+      "exampleText": "もう食べました。（语境：我已吃过。）",
+      "exampleType": "自编语境句",
+      "basis": "J6"
+    },
+    {
+      "cardId": "ja09",
+      "name": "俳人",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "同词可以不同表记，语感视语境",
+      "exampleText": "言葉／ことば（词语）",
+      "exampleType": "双表记例",
+      "basis": "J3/J5"
+    },
+    {
+      "cardId": "ja10",
+      "name": "行商",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "ja11",
+      "name": "表記切替",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "部分词有汉字与假名两种表记",
+      "exampleText": "沢山／たくさん（许多）",
+      "exampleType": "双表记例",
+      "basis": "J1/J3/J5"
+    },
+    {
+      "cardId": "ja12",
+      "name": "葛飾北斎",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "换形借用词语的汉字、假名表记",
+      "exampleText": "子供／こども（孩子）",
+      "exampleType": "双表记例",
+      "basis": "J3"
+    },
+    {
+      "cardId": "ja13",
+      "name": "清少納言",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "有些词可用汉字或假名写成",
+      "exampleText": "綺麗／きれい（漂亮）",
+      "exampleType": "双表记例",
+      "basis": "J3/J5"
+    },
+    {
+      "cardId": "ja14",
+      "name": "松尾芭蕉",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "发句常为五七五音拍，并非汉字数",
+      "exampleText": "古池や(5)・蛙飛びこむ(7)・水の音(5)",
+      "exampleType": "古句短引",
+      "basis": "原49§I/III"
+    },
+    {
+      "cardId": "ja15",
+      "name": "巴御前",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "日语动词可由词典形变为否定",
+      "exampleText": "出る（出场）→出ない（不出场）",
+      "exampleType": "语法例",
+      "basis": "J6"
+    },
+    {
+      "cardId": "nu01",
+      "name": "译者学徒",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu02",
+      "name": "驿卒",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu03",
+      "name": "镖师",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu04",
+      "name": "商队护卫",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu05",
+      "name": "佣兵",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu06",
+      "name": "驼队",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu07",
+      "name": "张骞",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu08",
+      "name": "马可·波罗",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu09",
+      "name": "伊本·白图泰",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu10",
+      "name": "阿倍仲麻吕",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "遣唐留学生晁衡的日文姓名",
+      "exampleText": "阿倍仲麻呂（あべの なかまろ）",
+      "exampleType": "姓名字形",
+      "basis": "J1；原49§I.3"
+    },
+    {
+      "cardId": "nu11",
+      "name": "商博良",
+      "applicable": true,
+      "glossLang": "zh",
+      "noteText": "商博良借铭文对照推进古埃及文破译",
+      "exampleText": "罗塞塔石碑（希腊文／世俗体／圣书体）",
+      "exampleType": "历史实物例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "nu12",
+      "name": "郑和",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu13",
+      "name": "玄奘",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu14",
+      "name": "亚历山大·冯·洪堡",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu15",
+      "name": "徐霞客",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "nu16",
+      "name": "无名译者",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh01",
+      "name": "书童",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Many Chinese characters combine components.",
+      "exampleText": "木＋木→林",
+      "exampleType": "复合部件例",
+      "basis": "C2"
+    },
+    {
+      "cardId": "zh02",
+      "name": "合二为一",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Combine two things into one.",
+      "exampleText": "两队合二为一。",
+      "exampleType": "自编用例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh03",
+      "name": "守关士卒",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh04",
+      "name": "花木兰",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh05",
+      "name": "火字旁",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "火 often hints at fire or heat.",
+      "exampleText": "灯：火＋丁",
+      "exampleType": "部件例",
+      "basis": "C2"
+    },
+    {
+      "cardId": "zh06",
+      "name": "金字旁",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "The component 钅 often hints at metal.",
+      "exampleText": "铁：钅＋失",
+      "exampleType": "部件例",
+      "basis": "C2"
+    },
+    {
+      "cardId": "zh07",
+      "name": "许慎",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Shuowen Jiezi groups characters by radicals.",
+      "exampleText": "河（水部）",
+      "exampleType": "古籍字例",
+      "basis": "C2；S1"
+    },
+    {
+      "cardId": "zh08",
+      "name": "王羲之",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Some characters have a left-middle-right layout.",
+      "exampleText": "街（彳＋圭＋亍）",
+      "exampleType": "视觉部件例",
+      "basis": "C2"
+    },
+    {
+      "cardId": "zh09",
+      "name": "说书人",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh10",
+      "name": "弓手",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Many Chinese idioms have four characters.",
+      "exampleText": "百发百中",
+      "exampleType": "成语例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh11",
+      "name": "三人成虎",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Repeated rumors may be mistaken for truth.",
+      "exampleText": "别轻信传言，三人成虎。",
+      "exampleType": "自编用例",
+      "basis": "C1"
+    },
+    {
+      "cardId": "zh12",
+      "name": "一气呵成",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Finish something in one continuous effort.",
+      "exampleText": "这篇文章一气呵成。",
+      "exampleType": "自编用例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh13",
+      "name": "李清照",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Reduplication can create rhythm in ci poetry.",
+      "exampleText": "寻寻觅觅",
+      "exampleType": "古词短引：《声声慢》",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh14",
+      "name": "班昭",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Ban Zhao helped complete the Book of Han.",
+      "exampleText": "《汉书》",
+      "exampleType": "古籍书名",
+      "basis": "C5"
+    },
+    {
+      "cardId": "zh15",
+      "name": "诸葛亮",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh16",
+      "name": "上下联",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "A couplet consists of two paired lines.",
+      "exampleText": "春风吹柳岸／细雨润桃枝",
+      "exampleType": "自编示例联",
+      "basis": "C3"
+    },
+    {
+      "cardId": "zh17",
+      "name": "对联先生",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Parallel phrases often match grammatical structure.",
+      "exampleText": "春风／夏雨",
+      "exampleType": "自编短语对",
+      "basis": "C3"
+    },
+    {
+      "cardId": "zh18",
+      "name": "王维",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Regulated verse usually uses parallel middle couplets.",
+      "exampleText": "大漠孤烟直，长河落日圆",
+      "exampleType": "古诗短引：《使至塞上》",
+      "basis": "C3；C6"
+    },
+    {
+      "cardId": "zh19",
+      "name": "杜甫",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Parallel lines can balance words, structure and meaning.",
+      "exampleText": "无边落木萧萧下，不尽长江滚滚来",
+      "exampleType": "古诗短引：《登高》",
+      "basis": "C3；原49§II/III"
+    },
+    {
+      "cardId": "zh20",
+      "name": "苏轼",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Palindromic ci lines can read meaningfully in reverse.",
+      "exampleText": "柳庭风静人眠昼，昼眠人静风庭柳",
+      "exampleType": "古词短引：《菩萨蛮》",
+      "basis": "原49§I.7"
+    },
+    {
+      "cardId": "zh21",
+      "name": "画龙点睛",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "A finishing touch can bring a work to life.",
+      "exampleText": "这个结尾有画龙点睛之妙。",
+      "exampleType": "自编用例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh22",
+      "name": "剑客",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh23",
+      "name": "百步穿杨",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Shoot with extraordinary accuracy.",
+      "exampleText": "他箭法高超，百步穿杨。",
+      "exampleType": "自编用例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh24",
+      "name": "毕昇",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Movable type uses reusable individual blocks.",
+      "exampleText": "「山」字活字（可在排版后复用）",
+      "exampleType": "原理示意非实物",
+      "basis": "C7"
+    },
+    {
+      "cardId": "zh25",
+      "name": "排山倒海",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Describes an overwhelming, unstoppable force.",
+      "exampleText": "欢呼声排山倒海般涌来。",
+      "exampleType": "自编用例",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh26",
+      "name": "鲁班",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh27",
+      "name": "孙武",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh28",
+      "name": "李白",
+      "applicable": false,
+      "glossLang": null,
+      "noteText": null,
+      "exampleText": null,
+      "exampleType": null,
+      "basis": null
+    },
+    {
+      "cardId": "zh29",
+      "name": "仓颉",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Cangjie is legendary; writing developed over time.",
+      "exampleText": "仓颉造字（传说）",
+      "exampleType": "文化典故",
+      "basis": "原49§II/III"
+    },
+    {
+      "cardId": "zh30",
+      "name": "愚公",
+      "applicable": true,
+      "glossLang": "en",
+      "noteText": "Persistence can overcome great difficulties.",
+      "exampleText": "愚公移山",
+      "exampleType": "成语例",
+      "basis": "原49§II/III，《列子·汤问》"
+    }
+  ],
+  "approval": {
+    "ownerDecision": "可以加小注（事项45，总管转达）",
+    "candidateSHA256": "3f05c90840552b6ff6469943421c75083ce6fc7133777c5511eca8ad5e3aca4e",
+    "v1ReviewSHA256": "ebb666e9c8cd9a0bff647e5796a777289fbe451121b6cdd16d658955fa5531f9",
+    "v2ReviewSHA256": "7bec38347301be656ecadfd5e4959a6fb98687d992aaca391597c7b02c0fa749",
+    "plannerReviewCommits": [
+      "0d7893c",
+      "9f50b21",
+      "c26117c"
+    ],
+    "independentReviewer": "Claude Opus v1+v2",
+    "pass": 58,
+    "blank": 33,
+    "hold": 0,
+    "sourceAccessCaveat": "S4a 实查1755原词条，S4b HTTP403未实查仅附备查；S1 PDF第72页实查。v1 eligible停用。",
+    "renderContract": "noteText + exampleText只展示；applicable=false不渲染；glossLang为说明媒介语，例子含目标语或文化实物；无题目、词卡、答案、学习或奖励映射。"
+  }
+}

@@ -6,7 +6,8 @@ import type { ShortQ } from "../quiz";
 import { checkAnswer } from "../question-session";
 
 import { FirstBatchGame, type Command, type Config, type Question, type Questions } from "./game";
-import { def, type Choice, type Side, type Player } from "./state";
+import { def, type Choice, type Side, type Player, type BlessingId,type UpgradeId,type WC } from "./state";
+import {MATCH_BLESSINGS,MATCH_UPGRADES} from './game';
 import { KEYWORDS } from "../content/first-batch";
 
 export type D1Language = "zh" | "en" | "ja";
@@ -14,7 +15,7 @@ export type D1Config = Config & { languages: [D1Language, D1Language]; rank: "D1
 export const SHORT_LIMIT_MS = 3000;
 const SIDES = [0, 1] as const;
 type SideCommand = Extract<Command, {side: Side}>;
-export type PlayerCommand = {op:"plan-move";move:{uid:number;dest:number}|null} | {op:"prepare";uid:number;choice:Choice} |
+export type PlayerCommand = {op:'blessing';id:BlessingId;uids:number[]}|{op:'pass-blessing'}|{op:'freeze-upgrade';uids:number[];wordClass?:WC}|{op:'select-upgrade';token:string;id:UpgradeId}|{op:'cancel-upgrade';token:string}|{op:'end-synth'}|{op:"plan-move";move:{uid:number;dest:number}|null} | {op:"prepare";uid:number;choice:Choice} |
   {op:"attach";uid:number;host:number} | {op:"exchange";uid:number} | {op:"commit"} |
   {op:"answer";requestId:string;answer:number} | {op:"select";token:string;ids:string[]} |
   {op:"cancel";token:string}|{op:"compose";uids:number[]}|{op:"freeze-wordcraft"}|{op:"plan-ultimate";plan:UltimatePlan|null}|{op:"mid-answer";windowId:string;requestId:string;answer:number};
@@ -26,9 +27,12 @@ export type Feedback = {requestId:string;questionId:string;correct:boolean;reaso
   answeredAt:number;remainMs:number;answer:number|null;correctIndex:number;correctAnswer:string;
   settlement:"selection-pending"|"settled";
   explanation:string;word:string;gloss:string;glossLang:string;sourceRef:string;license:string;seal:Seal};
-type View = ReturnType<FirstBatchGame["view"]> & {question:QuestionView|null;feedback:Feedback|null;answerPolicy:"answer-locks-play";mid?:MidView};
+type View = ReturnType<FirstBatchGame["view"]> & {question:QuestionView|null;feedback:Feedback|null;answerPolicy:"answer-locks-play";mid?:MidView;wordDetails?:{uid:number;word:string;gloss:string;lang:D1Language}[]};
 export type PlayerEndpoint = Readonly<{view:()=>View;send:(command:unknown)=>View}>;
+export type MatchEndpoint=PlayerEndpoint & Readonly<{canPrepare:(uid:number,choice:Choice)=>boolean;canAttach:(uid:number,host:number)=>boolean;canPlanUltimate:(plan:UltimatePlan|null)=>boolean;canPlanMove:(move:{uid:number;dest:number}|null)=>boolean}>;
 type Event = {kind:"begin";at:number} |
+  {kind:'opening';at:number;issued:[Issued,Issued]} | {kind:'abort';at:number} |
+  {kind:'opening-expiry';at:number;feedback:Feedback[]} |
   {kind:"player";side:Side;at:number;command:PlayerCommand;issued?:Issued;feedback?:Feedback} |
   {kind:"expiry";at:number;settled:{side:Side;requestId:string;feedback:Feedback;coreCommand:Command}[];midExpired?:number};
 
@@ -94,6 +98,12 @@ function choice(raw:unknown):Choice {
 function parse(raw:unknown):PlayerCommand {
   const c=record(raw);
   switch(c.op){
+    case 'blessing':exact(c,['op','id','uids']);if(!MATCH_BLESSINGS.includes(c.id as BlessingId))throw Error('illegal-blessing');return {op:c.op,id:c.id as BlessingId,uids:list(c.uids,x=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0,'illegal-mulligan') as number[]};
+    case 'pass-blessing':exact(c,['op']);return {op:c.op};
+    case 'freeze-upgrade':{const explicit=Object.hasOwn(c,'wordClass');exact(c,explicit?['op','uids','wordClass']:['op','uids']);if(explicit&&!['n','v','a'].includes(c.wordClass as string))throw Error('illegal-synthesis-class');return {op:c.op,uids:list(c.uids,x=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0,'illegal-composition') as number[],...(explicit?{wordClass:c.wordClass as WC}:{})};}
+    case 'select-upgrade':exact(c,['op','token','id']);if(typeof c.token!=='string'||typeof c.id!=='string'||!Object.hasOwn(MATCH_UPGRADES,c.id))throw Error('illegal-upgrade');return {op:c.op,token:c.token,id:c.id as UpgradeId};
+    case 'cancel-upgrade':exact(c,['op','token']);if(typeof c.token!=='string')throw Error('invalid-upgrade-token');return {op:c.op,token:c.token};
+    case 'end-synth':exact(c,['op']);return {op:c.op};
     case "plan-move":{exact(c,["op","move"]);if(c.move===null)return {op:c.op,move:null};const m=record(c.move);exact(m,["uid","dest"]);return {op:c.op,move:{uid:positive(m.uid),dest:positive(m.dest)}};}
     case "compose":exact(c,["op","uids"]);return {op:c.op,uids:list(c.uids,x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-composition") as number[]};
     case "freeze-wordcraft":exact(c,["op"]);return {op:c.op};
@@ -131,6 +141,7 @@ export class D1Host {
   #config:D1Config;
   #pending:[Issued|null,Issued|null]=[null,null];
   #feedback:[Feedback|null,Feedback|null]=[null,null];
+  #wordDisplay:[Map<string,{word:string;gloss:string;lang:D1Language}>,Map<string,{word:string;gloss:string;lang:D1Language}>]=[new Map(),new Map()];
   #events:Event[]=[];
   #shoes!: [D1MidShoe,D1MidShoe];
   #mid!:MidWindowHost;
@@ -139,6 +150,8 @@ export class D1Host {
   #counter=0;
   #lastAt=-Infinity;
   #active?:{side:Side;at:number;kind:"action"|"answer"|"expiry"};
+  #opening=false;
+  #opened=false;
   private constructor(config:D1Config,private readonly clock:()=>number,private readonly autoMid:boolean){
     this.#config=structuredClone(config);
 
@@ -201,10 +214,37 @@ export class D1Host {
       answeredAt:at,remainMs:Math.max(0,p.view.deadline-at),answer,correctIndex:p.q.answer,
       correctAnswer:p.q.options[p.q.answer],explanation:m.explanation,word:p.q.word,gloss:p.q.gloss,
       glossLang:m.glossLang,sourceRef:m.sourceRef,license:m.license,seal:p.seal};
+    if(this.#config.match&&feedback.correct&&!this.#opening)this.#wordDisplay[s].set(m.id,{word:p.q.word,gloss:p.q.gloss,lang:p.view.lang});
     this.#pending[s]=null;this.#feedback[s]=feedback;return feedback;
   }
   #view(s:Side):View {
-    return structuredClone({...this.#game.view(s),question:this.#pending[s]?.view??null,feedback:this.#feedback[s],answerPolicy:"answer-locks-play",...(this.#config.ultimates?{mid:this.#mid.forSide(s).view()}: {})});
+    const v=this.#game.view(s),mid=this.#config.ultimates?this.#mid.forSide(s).view():undefined;
+    if(this.#config.match)for(const gift of mid?.ownGifts??[])this.#wordDisplay[s].set(gift.word.questionId,{word:gift.word.word,gloss:gift.word.gloss,lang:gift.word.lang});
+    return structuredClone({...v,question:this.#pending[s]?.view??null,feedback:this.#feedback[s],answerPolicy:"answer-locks-play",...(mid?{mid}: {}),...(this.#config.match?{wordDetails:v.own.words.flatMap(w=>{const label=w.questionId&&this.#wordDisplay[s].get(w.questionId);return label?[{uid:w.uid,...label}]:[];})}:{})});
+  }
+  matchForSide(s:Side):MatchEndpoint {
+    if(!this.#config.match)throw Error('not-match');
+    return Object.freeze({...this.forSide(s),canPrepare:(uid:number,choice:Choice)=>this.#game.canPrepare(s,uid,choice),canAttach:(uid:number,host:number)=>this.#game.canAttach(s,uid,host),canPlanUltimate:(plan:UltimatePlan|null)=>this.#game.canPlanUltimate(s,plan),canPlanMove:(move:{uid:number;dest:number}|null)=>this.#game.canPlanMove(s,move)});
+  }
+  /** Start simultaneous signed D1 first-player questions only after setup. */
+  openFirst(){
+    if(!this.#config.match?.firstQuiz||this.#opened||this.#game.view(0).phase!=='setup'||!this.#game.blessingsComplete())throw Error('cannot-open-first');
+    const at=this.#time();this.#opening=true;this.#opened=true;
+    for(const side of SIDES){this.#active={side,at,kind:'action'};try{this.#issue(side);}finally{this.#active=undefined;}}
+    this.#events.push(structuredClone({kind:'opening',at,issued:this.#pending as [Issued,Issued]}));this.#lastAt=at;
+  }
+  #finishOpening(){
+    if(!this.#opening||this.#pending.some(Boolean))return;
+    const [a,b]=this.#feedback;
+    this.#game.setOpeningFirst(a?.correct?(b?.correct?(a.remainMs>=b.remainMs?0:1):0):b?.correct?1:null);
+    this.#opening=false;
+  }
+  /** Trusted simulation service, invoked only after a player has committed to a question.
+   * Ordinary action selection sees neither the answer nor private audit. */
+  simulatedAnswer(s:Side,accuracy:number,rng:()=>number){
+    if(!this.#config.match||!Number.isFinite(accuracy)||accuracy<0||accuracy>1)throw Error('invalid-simulation');
+    const p=this.#pending[s];if(p){const wrong=p.q.options.map((_,i)=>i).filter(i=>i!==p.q.answer);return rng()<accuracy?p.q.answer:wrong[Math.floor(rng()*wrong.length)];}
+    return this.#mid.simulatedAnswer(s,accuracy,rng);
   }
   forSide(s:Side):PlayerEndpoint {
     if(s!==0&&s!==1)throw Error("invalid-side");
@@ -212,6 +252,8 @@ export class D1Host {
   }
   #send(s:Side,raw:unknown):View {
     const c=parse(raw),at=this.#time();
+    if(!this.#config.match&&['blessing','pass-blessing','freeze-upgrade','select-upgrade','cancel-upgrade','end-synth'].includes(c.op))throw Error('invalid-player-operation');
+    if(c.op==='pass-blessing'&&this.#game.alreadyPassedBlessing(s))return this.#view(s);
     const event:Extract<Event,{kind:"player"}>={kind:"player",side:s,at,command:c};
     this.#midAt=at;
     if(c.op==="mid-answer"){
@@ -222,8 +264,9 @@ export class D1Host {
       const p=this.#pending[s];
       if(!p||p.view.requestId!==c.requestId||c.answer>=p.view.options.length)throw Error("invalid-answer-request");
       if(at>=p.view.deadline)throw Error("expired-request");
-      this.#dispatch({op:"answer",side:s,id:p.q.meta!.id,answer:c.answer},at,"answer");
+      if(!this.#opening)this.#dispatch({op:"answer",side:s,id:p.q.meta!.id,answer:c.answer},at,"answer");
       event.feedback=this.#gradeFeedback(s,p,at,c.answer);
+      this.#finishOpening();
     }else {
       const selection=this.#game.view(s).selection;
       if(c.op==="select"||c.op==="cancel"){
@@ -251,6 +294,7 @@ export class D1Host {
     }
   }
   begin():void {
+    if(this.#config.match?.firstQuiz&&(!this.#opened||this.#opening))throw Error('opening-required');
     const at=this.#time();this.#game.dispatch({op:"begin"});
     this.#events.push({kind:"begin",at});this.#lastAt=at;
     this.#feedback=[null,null];
@@ -262,6 +306,7 @@ export class D1Host {
    * exact synthetic core command for faithful replay. */
   expireDue():number {
     const at=this.#time(),settled:Extract<Event,{kind:"expiry"}>["settled"]=[];
+    if(this.#opening){const feedback:Feedback[]=[];for(const s of SIDES){const p=this.#pending[s];if(p&&at>=p.view.deadline)feedback.push(this.#gradeFeedback(s,p,at,null));}if(feedback.length){this.#events.push(structuredClone({kind:'opening-expiry',at,feedback}));this.#lastAt=at;this.#finishOpening();}return feedback.length;}
     for(const s of SIDES){
       const p=this.#pending[s];if(!p||at<p.view.deadline)continue;
       const coreCommand={op:"answer",side:s,id:p.q.meta!.id,answer:0} as const;
@@ -275,6 +320,7 @@ export class D1Host {
     if(settled.length||midExpired){this.#events.push(structuredClone({kind:"expiry",at,settled,...(midExpired?{midExpired}:{})}));this.#lastAt=at;}
     return settled.length+midExpired;
   }
+  abort(){const at=this.#time();this.#game.abort();this.#pending=[null,null];this.#feedback=[null,null];this.#opening=false;this.#mid.abort();if(this.#midTimer!==undefined){clearTimeout(this.#midTimer);this.#midTimer=undefined;}this.#events.push({kind:'abort',at});this.#lastAt=at;}
   /** Server-only, contains answers and both sides' hidden state. */
   audit(){return structuredClone({config:this.#config,events:this.#events,game:this.#game.audit(),...(this.#config.ultimates?{mid:this.#mid.audit(),shoes:this.#shoes.map(x=>x.audit())}:{})});}
 }
@@ -305,6 +351,8 @@ export async function replayD1(audit:D1Audit):Promise<D1Audit>{
   for(const e of audit.events){
     at=e.at;
     if(e.kind==="begin")host.begin();
+    else if(e.kind==='opening')host.openFirst();
+    else if(e.kind==='abort')host.abort();
     else if(e.kind==="player")host.forSide(e.side).send(e.command);
     else host.expireDue();
   }

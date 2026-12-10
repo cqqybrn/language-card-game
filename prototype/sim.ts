@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setImmediate } from 'node:timers/promises';
+import {firstBatchCLI,runMatchCLI} from './src/first-batch/match-entry';
 
 export async function simulateOne(cell:Cell,master:number,index:number):Promise<GameResult> {
   const seed=gameSeed(master,index), {decks,first}=matchConfig(cell,index);
@@ -88,6 +89,7 @@ export async function runSimulation(cfg:SimConfig, one=simulateOne) {
 }
 async function main() {
   const args=process.argv.slice(2);
+  if(firstBatchCLI(args)){await runMatchCLI(args,'sim');return;}
   if(args.length===1&&args[0]==='--help') {console.log(HELP);return;}
   if(args.length===1&&args[0]==='--list-decks') {console.log(JSON.stringify([...deckRegistry().values()],null,2));return;}
   await runSimulation(parseSim(args));

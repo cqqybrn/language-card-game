@@ -180,6 +180,9 @@ export class MidWindowHost {
   }
   /** Internal only: pending deadline for an external scheduler when a custom clock is used. */
   deadline(){return this.#active?.info.deadline??null;}
+  /** Trusted simulation only, after the window and plan are frozen. */
+  simulatedAnswer(s:Side,accuracy:number,rng:()=>number){const a=this.#active;if(!a||a.feedback[s])throw Error('no-simulation-question');const q=a.issued[s].q,wrong=q.options.map((_,i)=>i).filter(i=>i!==q.answer);return rng()<accuracy?q.answer:wrong[Math.floor(rng()*wrong.length)];}
+  abort(){this.#clearTimer();this.#active=null;this.#queue=[];this.#phase=false;}
   /** Server-only private audit; never serialize this to players. */
   audit(){return clone({events:this.#events,failed:this.#failed,active:this.#active,round:this.#round,phase:this.#phase,...(this.#fault?{fault:this.#fault}:{})});}
 }

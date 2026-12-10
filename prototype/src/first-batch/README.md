@@ -1338,3 +1338,42 @@ main commits. No main edit/reset/push, dependency install or design
 drive modifications. This developer gate does **not** start 74
 ordinary-game opening/draw/energy/deckbuilding/UI or 85, and is not
 a claim of ordinary complete match balance or formal release.
+
+## 74 separate ordinary match and nine teaching stages
+
+The local playable first-batch profile now uses `FullMatch` (`match.ts`),
+not the historical injected-hand fixture. The entry, command reference,
+exact signed rule scope (4446f3f / 50312fa / 0a5a842), local UI evidence,
+19 complete replay audits, developer gate 480/480 (451 old + 29 new, including four review fixes),
+old 59 exact projection and full replay hashes, and rollback procedure
+are recorded in [FIRST-BATCH-PLAY.md](../../FIRST-BATCH-PLAY.md).
+
+Run from `prototype/`:
+
+```powershell
+npm.cmd --silent run play -- --profile first-batch --deck0 zh-merge --deck1 en-affix --rank D1 --side 0 --seed 42 --clock real
+npm.cmd --silent run sim -- --profile first-batch --deck0 tests/first-batch-74-custom.json --deck1 en-tense --rank D1 --seed 59 --games 1
+npm.cmd run dev
+# http://localhost:5183/?profile=first-batch
+```
+
+Same pure legal validator for the eight locked presets and a versioned
+custom 20-card main-profession-plus-neutral deck. Ordinary play has real
+opening/round draws, signed D1 short and mid, blessings, eight approved
+upgrades, explicit round commit and signed-HP terminal; the three old
+long events are deliberately off per §16. The nine tutorial modes have
+separate approved fixed configurations and no account rewards. The old
+40-card default and original fixture audit schemas are preserved. The
+language notes are cardId-display only (58/91); no quiz/word binding.
+No balance/learning result or ownership/persistence is claimed.
+
+Implementation freeze `9c83c43e704856019fc8fa40e7eea8f4605edf57` from
+`8129ebb325bdd1c3834eb28ac5b599a91d62d927`, first reviewed candidate
+`91da5528dacf8f24afef2de3544b0ee316c67948` (FAIL: en-t3 enemy fixed order),
+review-fix code `7c1d894251f62ffc2c1f7a7b409cfdec3a12e727` and documentation
+child remain a single merge/revert unit. The review fix also exposes
+explicit `{"op":"pass-blessing"}` (no separate blessing timer), actual
+tutorial terminal reward metadata as preview only, and no stale terminal
+question feedback. Actual main merge SHA remains
+pending independent review and coordinator merge. Do not merge or revert
+main from this development worktree.
