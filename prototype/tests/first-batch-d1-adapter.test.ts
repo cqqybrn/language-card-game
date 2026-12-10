@@ -294,13 +294,31 @@ test("signed candidate cards wrong and expiry settle immediately, zero/one candi
 });
 
 // Compatibility is semantic, not a claim that v2 audit bytes equal v1.
-// Remove only the known additions at their precise paths; hash the whole rest.
+// Check the current complete audit, then remove only the known additions at
+// their precise paths; hash the whole rest against both historical freezes.
 test("ordinary seed77 frozen audit semantics survive the exact known schema additions",async()=>{
-  for(const [audit,expected,professions,baseTarget] of [
-    [await seed77Fixture(),"a76919ed29b41d591909ae0961debb90097dd0faa56c73879345e58d293a275f",["ja",undefined],false],
-    [await timeoutFixture(),"dc1be159d446b1e61e6fa57f3ec9e890f41aae0653bb9115abefea21478090c6",["zh","en"],true]
+  const digest=(value:unknown)=>createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  for(const [audit,current,expected,professions,baseTarget,jaFreeze] of [
+    [await seed77Fixture(),"7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9","a76919ed29b41d591909ae0961debb90097dd0faa56c73879345e58d293a275f",["ja",undefined],false,true],
+    [await timeoutFixture(),"42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2","dc1be159d446b1e61e6fa57f3ec9e890f41aae0653bb9115abefea21478090c6",["zh","en"],true,false]
   ] as const){
+    assert.equal(digest(audit),current);
     const projected=JSON.parse(JSON.stringify(audit));
+    if(jaFreeze){
+      // bb2a46b §8 separates the fixed guess from the actual effect.
+      // The previously implicit successful freeze is now explicitly logged.
+      // Precisely one event, not a general filter of effect records.
+      const trace=projected.game.state.trace;
+      const freeze={round:1,phase:"5-yomi-resolve",event:"freeze",data:{s:0,uid:1,targetUid:3,slot:2}};
+      assert.deepEqual(trace.filter((t:{event:string})=>t.event==="freeze"),[freeze]);
+      assert.deepEqual(trace[27],{round:1,phase:"4-yomi-decide",event:"guess",data:{s:0,uid:1,hit:true,guessedUid:3}});
+      assert.deepEqual(trace[29],freeze);
+      assert.equal(trace[30].event,"yomi-result");
+      assert.equal(trace[30].data.boards[1][1].uid,3);
+      assert.equal(trace[30].data.boards[1][1].frozen,true);
+      trace.splice(29,1);
+      assert.equal(digest(projected),"0862ee6795c42a2a46ddfc956b9983a09b28f3e66b0e74ab1cba73c66ab82753");
+    }
     for(const e of projected.events){
       if(e.feedback){assert.equal(e.feedback.settlement,"settled");delete e.feedback.settlement;}
       if(e.kind==="expiry")for(const r of e.settled){assert.equal(r.feedback.settlement,"settled");delete r.feedback.settlement;}
@@ -315,6 +333,6 @@ test("ordinary seed77 frozen audit semantics survive the exact known schema addi
         assert.equal(players[1][k][0].baseTargetSlot,1);delete players[1][k][0].baseTargetSlot;
       }
     }
-    assert.equal(createHash("sha256").update(JSON.stringify(projected)).digest("hex"),expected);
+    assert.equal(digest(projected),expected);
   }
 });
