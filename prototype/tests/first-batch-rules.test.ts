@@ -23,10 +23,10 @@ function setup(hands:Config["hands"],decks:Config["decks"]=[[],[]],energy=40){
   return {g,begin,play,attach,end,state,replay};
 }
 test("prevalidate target, energy, unbound handler before obtaining answer; invalid action cannot consume question",()=>{
-  const x=setup([["en19","en25","zh02","nu06"],[]],undefined,1);x.begin();
+  const x=setup([["en19","en25","zh18","nu06"],[]],undefined,1);x.begin();
   assert.throws(()=>x.play(0,"en19",{target:1}),/illegal-priority/);
   assert.throws(()=>x.play(0,"en25",{slot:1,target:2}),/insufficient-energy/);
-  assert.throws(()=>x.play(0,"zh02",{slot:1}),/handler-unbound/);
+  assert.throws(()=>x.play(0,"zh18",{slot:1}),/handler-unbound/);
   assert.equal(x.state().trace.filter(t=>t.event==="question").length,0);
   assert.equal(x.state().players[0].energy,1);
 });
