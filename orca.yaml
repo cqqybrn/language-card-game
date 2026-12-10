@@ -1,0 +1,6 @@
+# Orca 工作区配置。新开的 worktree 直接共享主仓库已装好的依赖，不用每次重装。
+# 前提：主仓库 prototype/node_modules 已安装且被 .gitignore 忽略。
+# 改 package.json / 锁文件的任务要单独立项，装依赖前先确认不会影响其他工作区。
+worktree:
+  sharedDirectories:
+    - prototype/node_modules
