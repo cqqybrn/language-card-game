@@ -31,7 +31,7 @@ export type Player = {
   allHistory: Play[]; dead: {uid:number;id:DesignId;cost:number;atk:number;hp:number}[];
   committed: boolean; attaches: number; exchanged: boolean; freeAffix: boolean; heroShield: boolean;
   discount?: {round:number; type:"spell"|"minion"};
-  ultimate?: {id:UltimateId;readyRound?:number;plan?:UltimatePlan;releasedWindow?:string};
+  ultimate?: {id:UltimateId;readyRound?:number;plan?:UltimatePlan;affixCandidates?:readonly DesignId[];releasedWindow?:string};
 };
 export type Snapshot = readonly [readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[], readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[]];
 export type Trace = {round:number; phase:string; event:string; data:unknown};

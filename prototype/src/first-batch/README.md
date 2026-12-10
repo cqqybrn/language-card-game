@@ -279,7 +279,7 @@ ultimates:[id0,id1]})` 启动。无配置时普通第一批/历史回放保持�
   盾不叠、临时至轮末、押错仍盾，押来冻原快照UID与友方是否存活独立。
   once 仅 en12/en23/en25/nu04 原生安全分量，沿 baseTargetSlot，
   上轮原记录、至多1次、共用执行方+origin预算3/1；没有可用候选走备用盾。
-- 暂不绑定 wordcraft：当前独立第一批 core 尚未统一手牌容量与非当轮
+- **历史基线（现已由本文末尾 63 收口替代）**：暂不绑定 wordcraft：当时独立第一批 core 尚未统一手牌容量与非当轮
   附加配额的结构宿主筛选边界，未设计划结束冻结候选的独立选择入口；
   配置直接拒绝，不把未绑定系统假装已开放。王羲之 zh02/其他未绑定牌
   的合体/源身份、王维共享等不在本片冒充完成；不改四片handlers、牌面数值。
@@ -569,3 +569,88 @@ all 32 true D1 generated JSONL records (every field and SHA) and their
 32 deterministic full replays. The three fixed D1 SHA values and
 mid fixed stdout SHA remain exactly those listed above; no reseal.
 Full stage diff remains the original ten authorized paths.
+
+## 63 收口：Wordcraft 与真实王羲之一字千金
+
+本单从实际 main `66300b3b4279cfd20b3d0354cc60ed4fd9acc172`
+（24dcbb0 共享一阶段与已审六招）独立施工，依据 dac5452 §3.1/§4/§7
+及 52cc08c 手牌/拼合合同。仅启用第一批 D1 专用 core 的第七招；
+不开放未接完的101牌、旧版构筑/AI/UI/经济/平衡矩阵，不改四片handler、
+问答数据、§十二未来返还或原第0批。
+
+**D1 私有最终确认协议**（不增加新的问答或共窗）：
+
+1. 先在 planning 原路完成 prepare/attach、短题与答后锁定的原生选择。
+   ready 的 Wordcraft 方要用大招时，发送 `{op:"freeze-wordcraft"}`。
+   未答题或待结算原生选择均拒绝，已付牌不回手；原 commit 接受原生
+   选择默认值的行为不改。冻结时从己方实际剩余手牌用
+   `structuralAffixHosts`、`freezeStructuralAffixes` 筛六种词缀并固定至多3种，
+   不检查当轮已附次数。只在本人 own.ultimate.affixCandidates 返回，
+   即使为 [] 也锁住原计划；不能重新 freeze、prepare、attach、exchange。
+2. 一次性发送 `{op:"plan-ultimate",plan:{affix:"en03",backup:1}}`
+   （affix 必须是已显示的冻结定义；0候选仅发送 `{backup:1}`）。
+   备用格须为己方合法格，可以为空；不能修改/撤销已经冻结的计划。
+   原 commit 仍必需，未选则拒绝；无需使用大招时可以不 freeze 直接
+   commit 保留 ready。对方 planning 仅能见 ID/ready 及普通 committed。
+3. 双方 commit 后，原 6.5 顺序开共窗，每窗两道实际签核 D1 中题，
+   起点/截止共同5秒；公开 target 为 `private-affix`，不泄露候选、
+   首选或备用格。防对仍由原防守赠词路径生成一词，不属于词缀生成。
+   结算只重查冻结池中至少有一个实际在手合法非缀宿主的定义；
+   full/weak 保合法首选，否则在剩余合法池独立确定性随机；
+   blocked/chaos 不使用首选。0/1 不掷，冻结与结算抽选不推进
+   战斗 RNG 或题鞋。full/chaos 一张0费，weak/blocked 一张原费1，
+   只调用现有 generated；无附加、无原生出牌/题/费用/附加次数或额外学习奖励。
+   当前总手牌已7、缀已3或无合法候选，则走预选本轮盾；
+   空格 noTarget、已有盾 redundant，不迁移也不叠盾。
+   日志 `wordcraft-freeze`、`wordcraft-random`、
+   `ultimate-component`/generated/denied 为服务端证据。
+
+**真实签核夹具** `--final` 单独生成27条，不替换旧32条：
+
+- Wordcraft 四档真实D1，首选与错方确定性结果区别明确；
+  0/1/多候选；原已支付最后宿主（手剩仅词缀不算宿主）；
+  已附两次仍可生成；真实莎士比亚/乔叟生成及背水抽牌形成手6/7和缀2/3，
+  单独手7缀2拒绝；计划初7缀3经真实附件扣除手牌实例腾位生成；
+  乔叟普通阶段生成第3缀导致冻结后容量不合法；
+  备用实盾、空格、已有盾；双5秒窗口两种先后、重复/错方请求、
+  双超时、双Ready在原生第三步终局取消，隐私及不可重开验证。
+- 宿主在冻结到6.5之间被移除目前没有可达的已绑定牌效（己方
+  付费计划锁住，当前普通效果只会增加手牌）。因此用实际D1开窗审计
+  的一份**脱离对局副本**单测首选失效、剩余2/1/0、前后缀与不扩池；
+  不计为真实JSONL，不注入live state/ready/答案结论。
+- 王羲之真实短题支付 zh08 4/5、zh05 3/1、zh04 2/2，
+  两种实际路径：王羲之原牌左右两邻均吸收；或R1吸收火字旁、
+  R2付费zh02在发起者3格UID1吸收花木兰。三个原始支付
+  origin，合体9攻8最大血、零己方死亡。真实三类词合成后次轮
+  ready，付费zh12赋予额外攻击。两道签核中题 full首次13非18，
+  weak12/blocked11/chaos11或12；对位3血新增穿透最多4，
+  原盾一次吸13无英雄溢出，空路只13，控制组无大招空路9+9。
+  连斩永久关键词与大招已施加UID随后被移位的组合在当前已绑定牌
+  不自然可达，只在真实开窗审计副本做隔离组件测试，结果随UID
+  移到4格只打一击13，不写入真回放。原冻前/冻后/死目标六招测试保留。
+
+复跑（可信QA审计含答案，不交给玩家）：
+
+```powershell
+cd prototype
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --final
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --replay tests/first-batch-ultimate-final-replay.jsonl
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --replay tests/first-batch-ultimate-replay.jsonl
+node --import tsx --test tests/*.test.ts src/*.test.ts
+npm run check
+npm run build
+```
+
+旧32条由原入口逐对象重新生成并按每条SHA/全部字段比较，全部相同，
+旧JSONL无修改；三fixed D1的SHA及中题fixed stdout SHA同本章前述
+Stage 1门禁，旧2×100/CLI24由实际原测试核验且无改动。
+本候选全量实际门禁 285/285，0失败/0TODO；check/build 通过，
+旧32与新27逐行SHA及完整对象重新生成、逐行命令回放 deepEqual。
+
+**本单回滚合同**：合并前实际main
+`66300b3b4279cfd20b3d0354cc60ed4fd9acc172`；合并后主程记录实际
+merge SHA（待主程）。只允许 `git revert -m 1 <实际mergeSHA>`
+回滚本单，包括新真实JSONL、入口、测试与文档、私有计划生成接线；
+不撤63之前的六招、共享一阶段或四片。异家Claude须在独立树实际
+merge/revert验证 restored tree 等于合并第一父树，并全量复测。
+本施工不操作main、不安装依赖、不推送、不reset、不修改D盘资料。

@@ -206,6 +206,193 @@ export async function reviewFixture(kind:"yizi-overflow"|"once-en12"|"once-en25"
   const audit=host.audit();assert.deepEqual(await replayD1(audit),audit);
   return audit;
 }
+/** Actual short and joint-mid question commands only. All state is created
+ * through D1Host; audit snapshots are for assertions, never injected. */
+export type WordcraftKind="many"|"one"|"zero"|"empty"|"shielded"|"quota"|"cap2"|"cap3"|"cap7"|"hand7"|"vacated"|"cap-after"|"dual"|"timeout";
+export async function wordcraftFixture(kind:WordcraftKind,outcome:UltimateOutcome="full",first:Side=0,onOpen?:(audit:D1Audit)=>void):Promise<D1Audit>{
+  let now=1000;
+  const gen=kind==="cap2"||kind==="cap3"||kind==="cap7"||kind==="hand7"||kind==="vacated"||kind==="cap-after";
+  const three=kind==="cap3"||kind==="cap7"||kind==="vacated";
+  const own:DesignId[]=gen?
+    ["en09",three?"en08":"nu02","nu02",...(kind==="cap-after"?["en08"] as const:[]),...Array<DesignId>(kind==="cap3"?3:kind==="cap-after"?3:4).fill("nu02")]:
+    [kind==="shielded"?"en13":"nu02","nu02","nu02",...(kind==="one"?["en01","nu02"]:kind==="quota"?["en01","en06","nu02","nu02"]:kind==="zero"?["nu02","en01"]:kind==="empty"||kind==="shielded"?["nu02"]:["en12","nu02"])] as DesignId[];
+  const dual=kind==="dual";
+  const host=await D1Host.create({seed:6,first,hp:200,energy:30,rank:"D1",languages:["en","en"],ultimates:["wordcraft",dual?"tobe":null],hands:[own,dual?["nu02","nu02","nu02","nu02","nu02"]:kind==="hand7"?["nu06","nu06","nu06","nu05","nu05"]:[]],...(kind==="hand7"?{decks:[["nu02"],[]]}:{})},()=>now);
+  const c=[host.forSide(0),host.forSide(1)];
+  const answer=(s:Side,right=true)=>{
+    const q=c[s].view().question!;const e=host.audit().events.at(-1);
+    assert.ok(q&&e?.kind==="player"&&e.issued);
+    now+=100;c[s].send({op:"answer",requestId:q.requestId,answer:right?e.issued.q.answer:(e.issued.q.answer+1)%4});
+    const selection=c[s].view().selection;
+    if(selection){
+      if(kind==="cap-after"&&c[s].view().round===2)assert.throws(()=>c[s].send({op:"freeze-wordcraft"}),/question-pending/);
+      const desired=selection.options.filter(o=>o.value.kind==="definition"&&["en01","en06"].includes(o.value.id));
+      const options=[...desired,...selection.options.filter(o=>!desired.includes(o))];
+      c[s].send({op:"select",token:selection.token,ids:options.slice(0,selection.count).map(o=>o.id)});
+    }
+  };
+  function paid(s:Side,id:DesignId,choice:Choice,right=true){
+    const h=c[s].view().own.hand.find(x=>x.id===id)!;assert.ok(h,id);
+    const q=c[s].send({op:"prepare",uid:h.uid,choice}).question;
+    if(q)answer(s,right);return h.uid;
+  }
+  function attachPaid(id:DesignId,hostUid:number){
+    const h=c[0].view().own.hand.find(x=>x.id===id)!;assert.ok(h,id);
+    const q=c[0].send({op:"attach",uid:h.uid,host:hostUid}).question;
+    if(q)answer(0);
+  }
+  host.begin();
+  for(let i=0;i<3;i++)paid(0,own[i],{slot:i+1});
+  if(dual)for(let i=1;i<=5;i++){paid(1,"nu02",{slot:i});if(new Set(c[1].view().own.words.map(w=>w.resourceClass)).size===3)break;}
+  if(kind==="hand7")for(let i=1;i<=5;i++)paid(1,i<=3?"nu06":"nu05",{slot:i});
+  for(const x of c)x.send({op:"commit"});
+  for(const s of dual?[0,1] as const:[0] as const){
+    const words=c[s].view().own.words;
+    const uids=["n","v","a"].map(k=>words.find(w=>w.resourceClass===k)!.uid);
+    c[s].send({op:"compose",uids});
+    assert.equal(c[s].view().own.ultimate?.readyRound,2);
+  }
+  host.begin();
+  if(kind==="one"||kind==="quota"){
+    const hostUid=c[0].view().own.hand.find(x=>x.id==="nu02")!.uid;
+    attachPaid("en01",hostUid);
+    if(kind==="quota")attachPaid("en06",hostUid);
+  }else if(kind==="zero"||kind==="empty"||kind==="shielded")paid(0,"nu02",{slot:4});
+  else if(kind==="cap-after"){
+    const h=c[0].view().own.hand.find(x=>x.id==="en08")!;
+    c[0].send({op:"prepare",uid:h.uid,choice:{slot:4}});
+    assert.throws(()=>c[0].send({op:"freeze-wordcraft"}),/question-pending/);
+    answer(0);
+  }else if(kind==="vacated"){
+    assert.equal(c[0].view().own.hand.length,7);
+    attachPaid("en01",c[0].view().own.hand.find(x=>x.id==="nu02")!.uid);
+  }
+  if(kind==="hand7")assert.equal(c[0].view().own.hand.length,7);
+  const enemyBefore=c[1].view(),ownBefore=c[0].view().own;
+  const rng=host.audit().game.state.rng,shoes=host.audit().shoes;
+  const f=c[0].send({op:"freeze-wordcraft"}).own.ultimate!.affixCandidates!;
+  assert.ok(f.length<=3);
+  assert.equal(host.audit().game.state.rng,rng);
+  assert.deepEqual(host.audit().shoes,shoes);
+  assert.deepEqual(c[1].view(),enemyBefore);
+  assert.throws(()=>c[0].send({op:"freeze-wordcraft"}),/locked/);
+  assert.throws(()=>c[0].send({op:"commit"}),/choice-required/);
+  assert.throws(()=>c[0].send({op:"plan-ultimate",plan:null}),/locked/);
+  if(ownBefore.hand.length)assert.throws(()=>c[0].send({op:"prepare",uid:ownBefore.hand[0].uid,choice:{slot:5}}),/locked/);
+  assert.throws(()=>c[0].send({op:"exchange",uid:1}),/locked/);
+  assert.throws(()=>c[0].send({op:"attach",uid:1,host:2}),/locked/);
+  const plan:UltimatePlan={backup:kind==="empty"?5:1,...(f.length?{affix:f[Math.min(1,f.length-1)]}:{})};
+  if(kind==="one")assert.deepEqual(f,["en06"]);
+  if(kind==="zero"||kind==="empty"||kind==="shielded")assert.deepEqual(f,[]);
+  if(f.length){assert.throws(()=>c[0].send({op:"plan-ultimate",plan:{backup:1}}),/illegal-ultimate-plan/);assert.throws(()=>c[0].send({op:"plan-ultimate",plan:{backup:1,affix:["en01","en02","en03","en04","en05","en06"].find(x=>!f.some(id=>id===x))}}),/illegal-ultimate-plan/);}
+  assert.throws(()=>c[0].send({op:"plan-ultimate",plan:{...plan,backup:6}}),/illegal-ultimate-plan/);
+  c[0].send({op:"plan-ultimate",plan});
+  assert.throws(()=>c[0].send({op:"plan-ultimate",plan}),/locked/);
+  assert.deepEqual(c[1].view(),enemyBefore);
+  if(dual)c[1].send({op:"plan-ultimate",plan:{slot:1}});
+  c[0].send({op:"commit"});assert.equal(c[0].view().phase,"planning");
+  c[1].send({op:"commit"});
+  while(host.audit().mid?.active){
+    const active=host.audit().mid!.active!,w=active.info;
+    assert.equal(w.deadline-w.start,5000);
+    const s=w.attacker;
+    if(w.id==="wordcraft"){
+      onOpen?.(host.audit());
+      assert.equal(c[1].view().mid!.window!.target,"private-affix");
+      assert.equal(c[1].view().enemy.ultimate!.id,"wordcraft");
+      assert.throws(()=>c[0].send({op:"plan-ultimate",plan}),/not-planning/);
+      if(kind==="timeout"){
+        now=w.deadline;
+        assert.throws(()=>c[0].send({op:"mid-answer",windowId:w.windowId,requestId:active.issued[0].view.requestId,answer:0}),/expired-request/);
+        assert.equal(host.expireDue(),2);continue;
+      }
+    }
+    for(const side of [1,0] as const){
+      const q=c[side].view().mid!.question!,a=active.issued[side].q.answer;
+      const right=w.id==="wordcraft"?(side===s?(outcome==="full"||outcome==="weak"):(outcome==="weak"||outcome==="blocked")):false;
+      assert.throws(()=>c[otherSide(side)].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:a}),/invalid-answer-request/);
+      now+=100;c[side].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:right?a:(a+1)%4});
+      assert.throws(()=>c[side].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:a}),/invalid-answer-request/);
+    }
+  }
+  const audit=host.audit();assert.equal(audit.game.state.phase,"settled");
+  assert.equal(audit.game.state.players[0].ultimate?.affixCandidates,undefined);
+  assert.deepEqual(await replayD1(audit),audit);return audit;
+}
+export async function wordcraftTerminalFixture():Promise<D1Audit>{
+  let now=1000;
+  const host=await D1Host.create({seed:77,hp:1,energy:30,rank:"D1",languages:["en","zh"],ultimates:["wordcraft","simian"],hands:[["nu02","nu02","nu02","nu02","nu02","en12"],["nu02","nu02","nu02","nu02","nu02","zh10"]]},()=>now);
+  const c=[host.forSide(0),host.forSide(1)];
+  function paid(s:Side,id:DesignId,choice:Choice,right=true){
+    const uid=c[s].view().own.hand.find(x=>x.id===id)!.uid;
+    const q=c[s].send({op:"prepare",uid,choice}).question!;
+    const e=host.audit().events.at(-1);assert.ok(q&&e?.kind==="player"&&e.issued);
+    now+=100;c[s].send({op:"answer",requestId:q.requestId,answer:right?e.issued.q.answer:(e.issued.q.answer+1)%4});
+  }
+  host.begin();
+  for(const s of [0,1] as const){for(let i=1;i<=5;i++)paid(s,"nu02",{slot:i});c[s].send({op:"commit"});}
+  assert.deepEqual(c.map(x=>x.view().own.hp),[1,1]);
+  for(const x of c){const words=x.view().own.words;x.send({op:"compose",uids:["n","v","a"].map(k=>words.find(w=>w.resourceClass===k)!.uid)});}
+  host.begin();
+  const candidates=c[0].send({op:"freeze-wordcraft"}).own.ultimate!.affixCandidates!;
+  c[0].send({op:"plan-ultimate",plan:{affix:candidates[0],backup:1}});
+  paid(1,"zh10",{slot:1},false);
+  c[1].send({op:"plan-ultimate",plan:{slots:[1]}});
+  for(const x of c)x.send({op:"commit"});
+  const audit=host.audit();
+  assert.equal(audit.game.state.players[0].hp,0);
+  assert.equal(audit.mid!.events.length,0);
+  assert.ok(audit.game.state.players.every(p=>p.ultimate?.readyRound===undefined));
+  assert.equal(audit.game.state.players[0].ultimate?.affixCandidates,undefined);
+  assert.deepEqual(await replayD1(audit),audit);return audit;
+}
+const otherSide=(s:Side):Side=>s===0?1:0;
+/** Wang Xizhi absorbs a real 3-attack component in R1; paid zh02
+ * then merges a real 2-attack component into the retained Wang UID in R2. */
+export async function wangFixture(outcome:UltimateOutcome,target:"three"|"shield"|"empty"="three",release=true,nativeBoth=false,onOpen?:(audit:D1Audit)=>void):Promise<D1Audit>{
+  let now=1000;
+  const host=await D1Host.create({seed:6,hp:200,energy:30,rank:"D1",languages:["zh","en"],ultimates:["yizi",null],
+    hands:[nativeBoth?["zh08","zh05","zh04","zh12"]:["zh08","zh05","zh01","zh04","zh02","zh12"],["nu06","nu06",...(target==="empty"?[]:["nu03"] as const),...(target==="shield"?["nu04"] as const:[])]]},()=>now);
+  const c=[host.forSide(0),host.forSide(1)];
+  function paid(s:Side,id:DesignId,choice:Choice,right=true){
+    const h=c[s].view().own.hand.find(x=>x.id===id)!;assert.ok(h,id);
+    const q=c[s].send({op:"prepare",uid:h.uid,choice}).question;
+    if(q){const e=host.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);
+      now+=100;c[s].send({op:"answer",requestId:q.requestId,answer:right?e.issued.q.answer:(e.issued.q.answer+1)%4});}
+    return h.uid;
+  }
+  host.begin();
+  const wang=paid(0,"zh08",{slot:3}),fire=paid(0,"zh05",{slot:2});
+  const thirdBefore=nativeBoth?paid(0,"zh04",{slot:4}):undefined;
+  if(!nativeBoth)paid(0,"zh01",{slot:5});
+  paid(1,"nu06",{slot:1});paid(1,"nu06",{slot:2});
+  for(const x of c)x.send({op:"commit"});
+  assert.equal(c[0].view().own.board[2]?.uid,wang);
+  assert.deepEqual(c[0].view().own.board[2]?.origins,nativeBoth?[wang,fire,thirdBefore]:[wang,fire]);
+  const words=c[0].view().own.words;
+  c[0].send({op:"compose",uids:["n","v","a"].map(k=>words.find(w=>w.resourceClass===k)!.uid)});
+  host.begin();
+  const third=thirdBefore??paid(0,"zh04",{slot:4},false);
+  if(!nativeBoth)paid(0,"zh02",{target:3,direction:"right"});
+  paid(0,"zh12",{target:3});
+  if(target!=="empty")paid(1,"nu03",{slot:3},false);
+  if(target==="shield")paid(1,"nu04",{slot:4},false);
+  if(release)c[0].send({op:"plan-ultimate",plan:{slot:3}});
+  for(const x of c)x.send({op:"commit"});
+  if(!release){const audit=host.audit();assert.deepEqual(await replayD1(audit),audit);return audit;}
+  const active=host.audit().mid!.active!;assert.ok(active);
+  onOpen?.(host.audit());
+  const u=c[0].view().own.board[2]!;
+  assert.equal(u.uid,wang);assert.equal(u.atk,9);assert.equal(u.maxHp,8);
+  assert.deepEqual(u.origins,[wang,fire,third]);assert.equal(u.extra,true);
+  assert.equal(c[0].view().own.dead.length,0);
+  for(const s of [0,1] as const){
+    const q=c[s].view().mid!.question!,a=active.issued[s].q.answer;
+    const right=s===0?(outcome==="full"||outcome==="weak"):(outcome==="weak"||outcome==="blocked");
+    now+=100;c[s].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:right?a:(a+1)%4});
+  }
+  const audit=host.audit();assert.deepEqual(await replayD1(audit),audit);return audit;
+}
 function digest(audit:D1Audit){return createHash("sha256").update(JSON.stringify(audit)).digest("hex");}
 async function main(){
   if(process.argv[2]==="--replay"){
@@ -214,6 +401,23 @@ async function main(){
       assert.deepEqual(JSON.parse(JSON.stringify(await replayD1(audit))),audit);
       console.log(JSON.stringify({replay:"deepEqual",sha256}));
     }return;
+  }
+  if(process.argv[2]==="--final"){
+    for(const outcome of ["full","weak","blocked","chaos"] as const){
+      const audit=await wordcraftFixture("many",outcome);console.log(JSON.stringify({fixture:"wordcraft-"+outcome,sha256:digest(audit),audit}));
+      const wang=await wangFixture(outcome);console.log(JSON.stringify({fixture:"wang-"+outcome,sha256:digest(wang),audit:wang}));
+    }
+    for(const kind of ["one","zero","empty","shielded","quota","cap2","cap3","cap7","hand7","vacated","cap-after","timeout","dual"] as const){
+      const audit=await wordcraftFixture(kind,kind==="one"?"blocked":"full");console.log(JSON.stringify({fixture:"wordcraft-"+kind,sha256:digest(audit),audit}));
+    }
+    const terminal=await wordcraftTerminalFixture();console.log(JSON.stringify({fixture:"wordcraft-terminal",sha256:digest(terminal),audit:terminal}));
+    const dual=await wordcraftFixture("dual","chaos",1);console.log(JSON.stringify({fixture:"wordcraft-dual-reversed",sha256:digest(dual),audit:dual}));
+    for(const target of ["shield","empty"] as const){
+      const audit=await wangFixture("full",target);console.log(JSON.stringify({fixture:"wang-"+target,sha256:digest(audit),audit}));
+    }
+    const native=await wangFixture("full","three",true,true);console.log(JSON.stringify({fixture:"wang-native-both",sha256:digest(native),audit:native}));
+    const control=await wangFixture("full","empty",false);console.log(JSON.stringify({fixture:"wang-empty-control",sha256:digest(control),audit:control}));
+    return;
   }
   for(const outcome of ["weak","full","blocked","chaos"] as const){
     const audit=await yiziFixture(outcome);console.log(JSON.stringify({fixture:"yizi-"+outcome,sha256:digest(audit),audit}));

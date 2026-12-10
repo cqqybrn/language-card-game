@@ -17,7 +17,7 @@ type SideCommand = Extract<Command, {side: Side}>;
 export type PlayerCommand = {op:"prepare";uid:number;choice:Choice} |
   {op:"attach";uid:number;host:number} | {op:"exchange";uid:number} | {op:"commit"} |
   {op:"answer";requestId:string;answer:number} | {op:"select";token:string;ids:string[]} |
-  {op:"cancel";token:string}|{op:"compose";uids:number[]}|{op:"plan-ultimate";plan:UltimatePlan|null}|{op:"mid-answer";windowId:string;requestId:string;answer:number};
+  {op:"cancel";token:string}|{op:"compose";uids:number[]}|{op:"freeze-wordcraft"}|{op:"plan-ultimate";plan:UltimatePlan|null}|{op:"mid-answer";windowId:string;requestId:string;answer:number};
 export type QuestionView = {requestId:string;lang:D1Language;rank:"D1";tier:"short";cls:Question["cls"];
   prompt:string;options:string[];issuedAt:number;deadline:number};
 type Seal = {file:string;commit:string;sealSHA256:string};
@@ -95,11 +95,13 @@ function parse(raw:unknown):PlayerCommand {
   const c=record(raw);
   switch(c.op){
     case "compose":exact(c,["op","uids"]);return {op:c.op,uids:list(c.uids,x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-composition") as number[]};
+    case "freeze-wordcraft":exact(c,["op"]);return {op:c.op};
     case "plan-ultimate":{exact(c,["op","plan"]);if(c.plan===null)return {op:c.op,plan:null};
       const p=record(c.plan),out:Record<string,unknown>={};for(const k of Reflect.ownKeys(p)){
         if(typeof k!=="string")throw Error("illegal-ultimate-plan");
         if(["slot","first","backup"].includes(k))out[k]=positive(p[k]);
         else if(["slots","origins"].includes(k))out[k]=list(p[k],x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-ultimate-plan");
+        else if(k==="affix"&&typeof p[k]==="string"&&/^en0[1-6]$/.test(p[k]))out[k]=p[k];
         else if(k==="prediction"&&(p[k]==="come"||p[k]==="empty"))out[k]=p[k];
         else throw Error("illegal-ultimate-plan");
       }return {op:c.op,plan:out as UltimatePlan};}
