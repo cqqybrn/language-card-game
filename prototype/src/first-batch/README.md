@@ -1344,7 +1344,7 @@ a claim of ordinary complete match balance or formal release.
 The local playable first-batch profile now uses `FullMatch` (`match.ts`),
 not the historical injected-hand fixture. The entry, command reference,
 exact signed rule scope (4446f3f / 50312fa / 0a5a842), local UI evidence,
-19 complete replay audits, developer gate 476/476 (451 old + 25 new),
+19 complete replay audits, developer gate 480/480 (451 old + 29 new, including four review fixes),
 old 59 exact projection and full replay hashes, and rollback procedure
 are recorded in [FIRST-BATCH-PLAY.md](../../FIRST-BATCH-PLAY.md).
 
@@ -1368,7 +1368,12 @@ language notes are cardId-display only (58/91); no quiz/word binding.
 No balance/learning result or ownership/persistence is claimed.
 
 Implementation freeze `9c83c43e704856019fc8fa40e7eea8f4605edf57` from
-`8129ebb325bdd1c3834eb28ac5b599a91d62d927`, plus this documentation-only
-child, is a single merge/revert unit. Actual main merge SHA remains
+`8129ebb325bdd1c3834eb28ac5b599a91d62d927`, first reviewed candidate
+`91da5528dacf8f24afef2de3544b0ee316c67948` (FAIL: en-t3 enemy fixed order),
+review-fix code `7c1d894251f62ffc2c1f7a7b409cfdec3a12e727` and documentation
+child remain a single merge/revert unit. The review fix also exposes
+explicit `{"op":"pass-blessing"}` (no separate blessing timer), actual
+tutorial terminal reward metadata as preview only, and no stale terminal
+question feedback. Actual main merge SHA remains
 pending independent review and coordinator merge. Do not merge or revert
 main from this development worktree.

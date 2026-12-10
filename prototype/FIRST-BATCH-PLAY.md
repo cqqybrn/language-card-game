@@ -2,7 +2,7 @@
 
 ## 范围、来源、冻结
 
-- 独立工作树 `cqqybrn/first-batch-74-full-play`，实际合前基线 `8129ebb325bdd1c3834eb28ac5b599a91d62d927`（tree `bee7ccc929366036f241091b3a7992f840379709`）。施工/测试冻结提交 `9c83c43e704856019fc8fa40e7eea8f4605edf57`（tree `54375ac596bc0ce59660bf72073a38e42900717b`）。文档子提交的实际完整 SHA 由交接消息提供，不能把提交自身 SHA 写进自身。**主线合后 SHA 待独立复核、主程实际本地合并填写**。
+- 独立工作树 `cqqybrn/first-batch-74-full-play`，实际合前基线 `8129ebb325bdd1c3834eb28ac5b599a91d62d927`（tree `bee7ccc929366036f241091b3a7992f840379709`）。施工/测试冻结提交 `9c83c43e704856019fc8fa40e7eea8f4605edf57`（tree `54375ac596bc0ce59660bf72073a38e42900717b`）。首审失败候选 `91da5528dacf8f24afef2de3544b0ee316c67948` 已封存，续修代码提交 `7c1d894251f62ffc2c1f7a7b409cfdec3a12e727`（tree `458931dc5098f55ffa98162be7fef4c7425ca569`）；本次文档子提交的实际完整 SHA 由交接消息提供，不能把提交自身 SHA 写进自身。**主线合后 SHA 待独立复核、主程实际本地合并填写**。
 - 依据只读 `D:/cardgame/接力卡/主程-八套预设试玩联调.md`、`设计/第一批/第一批-逐牌施工边界与词类接口.md` §十三 `4446f3f` SD01–07、§十六 `50312fa`、§十七 `0a5a842` WW01/TK01/L601、`第一批牌表-补充规则.md`、锁定 `1091861` 的八套预设、`第一批-教学局设计.md`、`第一批-大招表.md` 及 D1 封存题和语言小注。主程明确允许 `combat.ts`、`tokens.ts` 的正式局最小接线；未改旧牌表、101 原生 handler、预算、大招、题库、原预设、旧回放、旧测试或包依赖。
 - 普通入口不等于 101 的注入 fixture；正常开局从合法20张实例库洗牌、真实顶抽4，私选祝福，再真D1开局题，R1能2且尝试两次抽牌。旧 `fixture-entry.ts`、`mid-fixture-entry.ts`、`ultimate-entry.ts` 固定注入 schema/行为和旧40牌入口仍保留。固定先手、无洗牌、无祝福只供显式测试 spec 使用，不是网页/CLI 默认模式。
 - 本地开发库存，不等于真实所有权、持久账号或玩家奖励。未写玩家存档、未发布、未 push；D 盘仅只读。暂无联网对战/跨设备恢复；可重播可信完整动作审计恢复原 seed 和原题/候选。普通的固定布牌截止未获签核，故只支持明确结束布牌（包含候选默认取足），不把短题 3 秒当作布牌时限。教学也用显式结束。新手体验、5分钟或平衡指标不是本开发门禁的结论。
@@ -41,6 +41,7 @@ npm.cmd --silent run play -- --profile first-batch --full-help
 
 ```json
 {"op":"blessing","id":"chongzheng","uids":[]}
+{"op":"pass-blessing"}
 {"op":"answer","requestId":"d1:0:1","answer":0}
 {"op":"prepare","uid":13,"choice":{"slot":1}}
 {"op":"cancel","token":"pick:2:0:13:1"}
@@ -65,9 +66,9 @@ npm.cmd --silent run play -- --profile first-batch --full-help
 
 ## 实际开发证据
 
-**476/476**（451旧含 src3 + 25新增，其中 core21、CLI3、回放1）。普通SD01–02与教学SD07真正从整副牌开局；SD03–06的孤立轮初注入仅用于明确边界（不冒充普通整局）。SD02 真20张空布牌对照 R1 6/14/2、R2 7/13/3、R6能7、R8–13 同拍19/17/14/10/5/−1，R13和且无抽、R14拒。SD03单/空库；SD04待返 UID 优先于普通2及额外；SD05牌顶缀阻；SD06独立屏障/背水及双负/R41；SD07固定起手和耗尽牌库无疲劳。50312fa合成池、取消重连、重复确认、延后ID、实际短题超时/不同耗时不变英雄伤，真实中题共窗5秒与弃局；WW01 实际 zh29 把两张有签核源词转换成w，三臂明确类且冻结，拒非法/错误类；TK01 实际 en-t1 满场 en06 不授盾、空位复制以及普通/en-t2授盾；L601 真20张合法自组同类词合成第六格、真实 D1 nu03 两侧两先手对照缺6/空6/有2/4守军，分别③20→⑦18、③19→⑦17、③20→⑦20；独立冻结/背水对照。另有实际势如破竹的对手未揭示视图不泄私有连击、合法 wordcraft 自组真实释放大招/终局回放。
+**480/480**（451旧含 src3 + 29新增，其中 core23、CLI5、回放1；首审476/476保留）。普通SD01–02与教学SD07真正从整副牌开局；SD03–06的孤立轮初注入仅用于明确边界（不冒充普通整局）。SD02 真20张空布牌对照 R1 6/14/2、R2 7/13/3、R6能7、R8–13 同拍19/17/14/10/5/−1，R13和且无抽、R14拒。SD03单/空库；SD04待返 UID 优先于普通2及额外；SD05牌顶缀阻；SD06独立屏障/背水及双负/R41；SD07固定起手和耗尽牌库无疲劳。50312fa合成池、取消重连、重复确认、延后ID、实际短题超时/不同耗时不变英雄伤，真实中题共窗5秒与弃局；WW01 实际 zh29 把两张有签核源词转换成w，三臂明确类且冻结，拒非法/错误类；TK01 实际 en-t1 满场 en06 不授盾、空位复制以及普通/en-t2授盾；L601 真20张合法自组同类词合成第六格、真实 D1 nu03 两侧两先手对照缺6/空6/有2/4守军，分别③20→⑦18、③19→⑦17、③20→⑦20；独立冻结/背水对照。另有实际势如破竹的对手未揭示视图不泄私有连击、合法 wordcraft 自组真实释放大招/终局回放。
 
-`tests/first-batch-74-full-replay.jsonl` 19个可信整局独立新审计（不与旧59混用），归一LF SHA256 `86721f32130868f5ffe48aae3f05597067b4551870241fbde43afb52b383cff6`；**每个实际 action replay 与重新 seed+accuracy AI 生成均完整 deepEqual**。9个普通预设配对覆盖八套各自双侧，另合法自组（duilian），9个教学固定签核关；短、中题及实际费用、词资源、首轮先手、终局带符号HP、每步追踪均在行内。未遇签核题耗尽，无假题/跨tier fallback。`runFullMatch` 若失败显式报错误，不制造统计胜负。下面结果是这些实际审计的摘要，正确率输入只用于测试，不视为平衡结论。
+`tests/first-batch-74-full-replay.jsonl` 19个可信整局独立新审计（不与旧59混用），归一LF SHA256 `a928ffb8852876d35aab9b4f8d0a924f525a2c2d779c3aa1fcfea0896a042ab9`；**每个实际 action replay 与重新 seed+accuracy AI 生成均完整 deepEqual**。9个普通预设配对覆盖八套各自双侧，另合法自组（duilian），9个教学固定签核关；短、中题及实际费用、词资源、首轮先手、终局带符号HP、每步追踪均在行内。未遇签核题耗尽，无假题/跨tier fallback。`runFullMatch` 若失败显式报错误，不制造统计胜负。下面结果是这些实际审计的摘要，正确率输入只用于测试，不视为平衡结论。
 
 | 对局（side0 / side1） | seed | R1先 | 终轮 | 最终HP | 胜方 |
 | --- | ---: | ---: | ---: | --- | ---: |
@@ -82,7 +83,7 @@ npm.cmd --silent run play -- --profile first-batch --full-help
 | ja-yomi / en-gift-starter | 48 | 0 | 7 | 9/−4 | 0 |
 | 自组验证 / en-tense | 59 | 0 | 7 | −2/17 | 1 |
 
-教学全部 seed42，玩家答题1、教学敌0.5，皆真实胜利（不是学习成效测试）：`zh-t1` R5 16/0；`zh-t2` R6 15/−8；`zh-t3` R7 18/−5（2中题窗）；`en-t1` R5 15/−1；`en-t2` R6 17/−3；`en-t3` R5 14/−4（1中题窗）；`ja-t1` R7 16/−1；`ja-t2` R6 13/−3；`ja-t3` R4 20/−5（1中题窗）。全部无奖励写入、固定牌序。教学奖励数据仅 metadata，待85，不宣称教学每种规则体验或胜率达到正式目标。
+教学全部 seed42，玩家答题1、教学敌0.5，皆真实胜利（不是学习成效测试）：`zh-t1` R5 16/0；`zh-t2` R6 15/−8；`zh-t3` R7 18/−5（2中题窗）；`en-t1` R5 15/−1；`en-t2` R6 17/−3；`en-t3` R5 14/−4（1中题窗）；`ja-t1` R7 16/−1；`ja-t2` R6 13/−3；`ja-t3` R4 20/−5（1中题窗）。全部无奖励写入、固定牌序。教学奖励数据仅预览，实际发放待85，不宣称教学每种规则体验或胜率达到正式目标。
 
 **实际 CLI**：按上述命令运行 `sim` 自组/英语，seed59 `kind:end` digest `556a558b70ecd40a45649d33503330feaac87cf61f3c5f59ea3888142421b4ab`，R7 `winner:1,hp:[-2,17]`；签核短题 12/13、13/13，中题 3/3、2/3；实际单局统计 summary，`play --replay` 同 digest。新增 CLI 测试另从真实进程用交互行跑真实许慎候选并默认确认，真实3秒开局超时 + 进入R1仍能选择布牌退出，非法自组进程状态1；敌方私有字段不进入交互 view。双 AI 的输入决策与完整 audit 可复跑。
 
@@ -105,8 +106,34 @@ node --import tsx src/first-batch/ultimate-entry.ts
 node --import tsx src/first-batch/ultimate-entry.ts --final
 ```
 
-实际全部命令成功，最终全测试 476/476；`%TEMP%/fb74-all-tests-final.txt`（输出 SHA256 `ff4ffdbed13bd79f502bcee142b876b920c987b68f5b9300aecd27e9e2e0749c`）、`fb74-check-final.txt`、`fb74-build-final.txt`（输出 SHA256 `8d2f1a3a4516f18692837eafc7b101f6825f21f13429dca14c682a9885cecb09`，日志首版时间可不同），实际 Vite 输出 TEMP。旧 101 91=85原生+6词缀，7大招全旧门禁不改；2×100 旧模拟 digest `c142c755b4b0e25f201deab08cce566dc13e845ebcc8c67597040e5d090c45fd` / `56b7ec5bf192d3528cee7be19eeb32f6035d74414997cd41b6be44d41d61dfb4` 与 CLI24 `c5adbab6f4fd9b4502d808c0ba8a0247f6872106b53dd5ce757390abdc978133` 实际旧测试过。冻结原59的文件字节不改（工作树 raw SHA `576d9dbeb18dbd8d9549576d4edc8c5060ba1e3c5d088d281f288750724aa17d`, `074fc45c8985b13712dd6dcc929153ee5c5737ceafb72dcf0a109438c05f6a3b`），原 canonical line SHA `af0170f3ba2e3bd554d6f9394f05399375997dae35942808dfd8df29699d0c0b`, `dd30559e463a1a4186693d5c3a49d60ee6c0a617eb54916579e32d827836c202`。
+首审候选开发门禁实际全部命令成功、476/476（续修480/480见末节）；`%TEMP%/fb74-all-tests-final.txt`（输出 SHA256 `ff4ffdbed13bd79f502bcee142b876b920c987b68f5b9300aecd27e9e2e0749c`）、`fb74-check-final.txt`、`fb74-build-final.txt`（输出 SHA256 `8d2f1a3a4516f18692837eafc7b101f6825f21f13429dca14c682a9885cecb09`，日志首版时间可不同），实际 Vite 输出 TEMP。旧 101 91=85原生+6词缀，7大招全旧门禁不改；2×100 旧模拟 digest `c142c755b4b0e25f201deab08cce566dc13e845ebcc8c67597040e5d090c45fd` / `56b7ec5bf192d3528cee7be19eeb32f6035d74414997cd41b6be44d41d61dfb4` 与 CLI24 `c5adbab6f4fd9b4502d808c0ba8a0247f6872106b53dd5ce757390abdc978133` 实际旧测试过。冻结原59的文件字节不改（工作树 raw SHA `576d9dbeb18dbd8d9549576d4edc8c5060ba1e3c5d088d281f288750724aa17d`, `074fc45c8985b13712dd6dcc929153ee5c5737ceafb72dcf0a109438c05f6a3b`），原 canonical line SHA `af0170f3ba2e3bd554d6f9394f05399375997dae35942808dfd8df29699d0c0b`, `dd30559e463a1a4186693d5c3a49d60ee6c0a617eb54916579e32d827836c202`。
 
 对旧32+27生成器实际重跑并逐字段递归核对：仅 `game.state.players[].chronicle` 64+54=118，`game.state.trace[].data.players[].chronicle` 128+108=236，以及 R对应 guessResult 1、effectOutcome 1；没有其他新增/删除/变值。原投影 exact深等与新完整59 deepEqual 都继续由原测试验证。新完整输出 SHA `e57c2629ad9693bc56ef79a447fec3588cfaf44b6053d94a38fe3b59b66b766d` / `341d7f097bc636afc01fcac1ef69f07b480827fcdc69c293937ffc44a6905582`。三个固定 D1 SHA `e25ac44fa748b1765d625299db6eae885bd0cd30c7b4321176b79702d0043f42`, `c948c9e940804ed5ce09e5925bc8244d3444903b3a60173875e3222c6046d957`, `75d563a03713c01341bcfa22544be04a022f2da5c0f0186b0c2fa9a7afae192b`，mid固定3行 canonical SHA `be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`，均与8129ebb既审值一致。输出在TEMP `fb74-final-{fixed,mid,ultimate,ultimate-final}.jsonl`。
 
-**回滚与独立复核**：本工作树不自行合 main。由主程按老板3404d5d首选 Claude Opus 5.5 high 独立复核（不足/报错按批准 Astra xhigh，记录实际模型），在单独临时审合树以 `8129ebb325bdd1c3834eb28ac5b599a91d62d927` 为第一父：真实 `git merge --no-ff <交接完整候选SHA>`，记录临时实际 merge SHA 与 tree 应等候选 tree；跑上列476完整门禁、历史59、实CLI和必要网页、核对WW01/TK01/L601及只读授权路径，再实际 `git revert -m 1 <临时实际mergeSHA>`，比对 tree 应回到 `bee7ccc929366036f241091b3a7992f840379709`、旧451/451、旧哈希不变。只有独立审查 PASS、临时实际回滚一致，主程才可本地 --no-ff 合 main；若 main 变化重新审查。实际主线需要撤回，本事项作为单一 merge 单元，运行 `git revert -m 1 <实际主线mergeSHA>`，不可用预测 SHA、不能 reset，也不波及旧存档。当前此处仅文档计划，未假称已临时实合/复核/主线合入。
+**回滚与独立复核**：本工作树不自行合 main。由主程按老板3404d5d首选 Claude Opus 5.5 high 独立复核（不足/报错按批准 Astra xhigh，记录实际模型），在单独临时审合树以 `8129ebb325bdd1c3834eb28ac5b599a91d62d927` 为第一父：真实 `git merge --no-ff <交接完整候选SHA>`，记录临时实际 merge SHA 与 tree 应等候选 tree；跑上列480完整门禁、历史59、实CLI和必要网页、核对WW01/TK01/L601及只读授权路径，再实际 `git revert -m 1 <临时实际mergeSHA>`，比对 tree 应回到 `bee7ccc929366036f241091b3a7992f840379709`、旧451/451、旧哈希不变。只有独立审查 PASS、临时实际回滚一致，主程才可本地 --no-ff 合 main；若 main 变化重新审查。实际主线需要撤回，本事项作为单一 merge 单元，运行 `git revert -m 1 <实际主线mergeSHA>`，不可用预测 SHA、不能 reset，也不波及旧存档。首审候选已有实际临时实合、回滚证据，但因F1配置失败禁止入主线；续修候选仍待再次独立复核及临时实合/回滚。
+
+## Claude 首审 FAIL 后续修（F1 / G1 / G2 / G3）
+
+首审报告 `%TEMP%/fb74rv/REPORT.md`、原始探针 `probes/`：Claude Opus 5.5 high 首次实际合并 `97295ccb9fd8aff61cd64cc4d15a99f4c61c0b40`、实际回滚 `56ec3773432c239304aa379cf28a705a62f6e549`，合并476/476、回滚451/451且 tree 恢复；**独立配置对照 F1 FAIL，未合 main**。本续修为原候选的子提交，仅九个既有74授权路径（`tutorial.ts/game.ts/d1-adapter.ts/match-entry.ts/match-ui.ts`、`first-batch-74-{core,cli,replay}.test.ts`、`first-batch-74-full-replay.jsonl`）及本文档/README，未改101牌效、锁牌表、题库和历史回放。
+
+### F1 精确修正和旧/新审计对照
+
+独立对照 `第一批-教学局设计.md` §6–8（本次读取文件 SHA256 `adf7a8777d51d4b25ebfdc44a5d2b72895c48bb5425eeedc3f993ccd6816b54f`）。新增九关独立原文字面表，逐项核双方起手与抽牌序、脚本四轮格/牌、20血/D1/默认先手/开关/大招/禁题牌/词类保底/奖励预览，并验证两个真实 side endpoint 的起手和 R1 两抽；不以配置与自身比较。`en-t3` 敌方固定起手由 `[nu03,nu06,nu04,nu03]` 改为 `[nu03,nu06,nu03,nu04]`，抽牌序由 `[nu06,nu03,nu04,nu06,nu03,nu06]` 改为 `[nu06,nu03,nu06,nu04,nu03,nu06]`，其余八关不变。
+
+只重新生成19行中的 **第16行 en-t3**，同 seed42、真实正确率1/.5；旧单行 canonical SHA256 `5b09e75dd2917b42959a10247c97c1f6635ee745b9695eb898c81823f8d6a4c7` → 新 `64863722960161a7e9fdbc0f19be36775498239ce60f9f123696b00d905b6199`；整文件归一LF SHA `86721f32130868f5ffe48aae3f05597067b4551870241fbde43afb52b383cff6`（旧）→ `a928ffb8852876d35aab9b4f8d0a924f525a2c2d779c3aa1fcfea0896a042ab9`。其余18行逐行规范字节完全一致，18行合计LF SHA `9342dbaabba9c2d7efdca6f29e1878045ec4ca9158a3c48ebd0adda004e01fde`，已在回归测试中永久钉住。
+
+逐标量递归比较旧/新完整第16行：仅104个值改变，无结构增删。其中 config.hands[1][2/3]、config.decks[1][2/3]四值及 `initial` trace 同四值改变；实际敌方出牌UID在 D1 events[23]/[53]、core commands对应两项分别 17→18、18→17；手牌中相关两张牌的ID/费用与实际起手/抽牌 cardId 按新顺序交换；余差仅敌方真实 unit/card UID、origins、board/snapshot、计划/历史/chronicle/死亡 UID 与 settled trace 的副本传递（追踪具体路径的变值计数：config4、D1 event2、core command2、最终玩家 state13、snapshot1、trace82）。两侧题与正误、RNG、费用支付、事件长度56、core commands54、trace276、mid events6、阶段时序、终局完全不变：R5 `winner=0,reason=hero,hp=[14,-4]`，side0短9/9中1/1付10、side1短2/3中0/1付5。未假造教学胜利；这是同合法入口真实重生后的结果。
+
+### G1–G3：显式操作与终局显示
+
+- 策划 `msg_c77604176051` 及主程邮件裁定：74普通本地祝福窗无独立倒计时，不新增任何计时数字。新 `{"op":"pass-blessing"}`（网页「放弃选择，采用首项（重整0张）」、CLI `kind:view` 的 `blessingPass.label / command`）锁定本侧冻结第一项，忽略未提交的重整勾选，0张洗抽；仍须双方锁定才公布/开3秒先手题。重复放弃只一次，重连保原候选与选择；已锁不同祝福不可覆盖。真实双侧固定测试一方先放弃、另一方等待120000ms（测试逻辑时钟，并非新增倒计时）及重连后选屏障，首方手牌原四UID和序、RNG、抽牌账不变，对手视图不变，屏障一次，开先手题后重复操作仍幂等；教学无此操作。`quit` / 网页退出仍整局 aborted。
+- G2 教学终局只显示 `tutorialRewardPreview` 的真实职业牌、首次共享牌、首个书匣（适用第3关），胜利显示「教学通关」，失败/和局/弃局显示「本次未通关」；两者均明确奖励仅预览、未发放、不写存档。CLI 交互终局和双AI教学摘要携带 `tutorialRewardPreview`/`passed`/`granted:false`。普通局原样无奖励预览。
+- G3 终局网页不残留答题反馈卡或题窗；CLI 终局 presentation 的 question/feedback、mid 已过期窗和反馈列表清空。真实作答过程仍展示/输出签核题ID、正误、正确答案与解析，可信审计仍原样保留。
+
+### 续修实际复跑（非独立审合结论）
+
+- `node --import tsx --test tests/*.test.ts src/*.test.ts` **480/480**（原476与4条新回归），0 fail/skip/todo；check/build均0，`%TEMP%/fb74-repair-tests.txt` SHA `e0b2f5c6bf2d04deaeef419eac5725838baef1439a000cc25263ab459920a28e`，`fb74-repair-check.txt`、`fb74-repair-build.txt` SHA `0e1773eeb58ac0910f2a43b09a4f25627dfe676e283409051fa40807bc11b89c`，build产物TEMP `fb74-repair-build`。四个旧生成输出逐字节等于首审 `fb74rv/m-{fixed,mid,ult,ultfinal}.jsonl`，规范SHA仍 `c09b1b7e7663ecc94e4bacd87a64e75832e0bfa226a547fbd3beecc826d9684c`、`be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`、`e57c2629ad9693bc56ef79a447fec3588cfaf44b6053d94a38fe3b59b66b766d`、`341d7f097bc636afc01fcac1ef69f07b480827fcdc69c293937ffc44a6905582`；原旧测试的历史59精确投影与全 audit replay、旧2×100/CLI24仍过。19行新完整审计逐 action 和 seed+accuracy 回放完整 deepEqual。
+- 实际 CLI 回归进程：普通 seed5 `--side 0 --clock fixed` 收到 `blessingPass`，放弃后手4同UID、敌屏障、己重整、开题，重复 pass 后原题/截止/手牌完全相同；已回答继续R1并退出。实际 `sim --profile first-batch --tutorial en-t3 --rank D1 --seed 42 --acc0 1 --acc1 0.5 --games 1` R5 HP14/−4、胜0、职业 `[en16,en17,en30]`、共享 `nu16`、`firstBook:true,granted:false,passed:true`；交互 ja-t3 实答一短题后弃局，仍先有完整反馈 packet，终局无过期反馈、奖励 `ja08/nu16/firstBook` 且 passed:false。原实 CLI 3秒、许慎取消/默认、默认40和自组replay也复跑。
+- 实际 Playwright 浏览器操作 Vite preview `127.0.0.1:5193/?profile=first-batch`：普通 seed5 起手 `[17:zh22,13:zh07,8:zh04,9:zh05]`，候选三项固定且无倒计时；先勾选一张重整牌再点放弃，仍相同4UID/顺序、库16、己重整/敌屏障，随后真实先手题3.0秒。答选项0出现正确答案 delicious (food)、题ID `zh_d1_s_a_036` 与解析；退出实际 aborted，反馈/题窗/奖励预览都不存在。切 en-t3 R1 实手 `[en22,en11,en12,en13,en23,en22]`，无祝福/放弃按钮，出 en22 答 watch → 正确反馈 `en_d1_s_v_045`，弃局结果预览显示未通关、狄更斯/牛顿/弥尔顿、无名译者、首匣且明确未写档；反馈/题窗已消失。重新按公开 DOM 操作真实 en-t3 seed42，出牌 UID5/4/8/6/10/2/11/13/7/1，短9/9、中题答 than 正确，R5实际胜利 HP14/−2（浏览器敌方采样与sim独立），显示教学通关/相同未发放预览，无终局旧反馈。又重开同关打出en22后空过至真实R4失败 HP−1/12，显示未通关/同一未发放预览，无过期题反馈；没有把失败当成通关。真实DOM操作记录此处保留，不把临时截图混入代码。
+
+续修尚需再次交 Claude high 在独立临时工作树真实 --no-ff merge/revert，并复核 F1/G1–G3、480全门禁及回滚旧451；未自行合 main、未 push、未安装、未写 D 盘/玩家存档。
