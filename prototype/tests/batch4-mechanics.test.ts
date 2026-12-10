@@ -174,13 +174,20 @@ test("4A registry: 408 cards (6x42 + 156 neutral), 18 ultimates, 3 empty 4B slot
   assert.equal(Object.keys(ULTIMATE_CLASSES).length, 18);
   assert.equal(Object.keys(ultimateName).length, 18);
 
-  // 3 zero-conflict 4B handler slots exist and start empty
-  assert.equal(Object.keys(BATCH4_CLASS_HANDLERS).length, 0);
-  assert.equal(Object.keys(BATCH4_NU_A_HANDLERS).length, 0);
-  assert.equal(Object.keys(BATCH4_NU_B_HANDLERS).length, 0);
+  // 3 zero-conflict 4B handler slots are now populated with all 108 Batch 4 cards (36 each)
+  assert.equal(Object.keys(BATCH4_CLASS_HANDLERS).length, 36);
+  assert.equal(Object.keys(BATCH4_NU_A_HANDLERS).length, 36);
+  assert.equal(Object.keys(BATCH4_NU_B_HANDLERS).length, 36);
   for (const bp of BATCH4_BLUEPRINTS) {
-    assert.equal(bound(bp.id), false, `4B slot card ${bp.id} should start unbound in 4A`);
+    assert.equal(bound(bp.id), true, `4B card ${bp.id} must be bound`);
   }
+  // Full 408-card pool executable binding audit (6x42 + 156 neutral = 408: 402 bound handlers + 6 affixes in affix.ts)
+  let affixCount = 0;
+  for (const c of allCards()) {
+    if (c.type === "affix") { affixCount++; continue; }
+    assert.equal(bound(c.id), true, `full-pool card ${c.id} must be bound`);
+  }
+  assert.equal(affixCount, 6, "exact 6 English affixes handled by affix.ts");
 
   // Exact Plan B sub_allowed in Batch 4: ONLY es39 and fr40
   assert.deepEqual(Object.keys(BATCH4_SUB_ALLOWED).sort(), ["es39", "fr40"]);
