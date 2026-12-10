@@ -2,7 +2,7 @@ import {borrowOrigins} from "./budget";
 import {candidateContext,makeSelection,selectionValues,type CandidateSelection,type CandidateValue} from "./candidates";
 import type {Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
-import { card, def, open, at, log, word, exists, empty, reserved, keyword, type State, type Side, type Player, type Choice, type WC } from "./state";
+import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFuture, uid as allocateUid, type Play, type State, type Side, type Player, type Choice, type WC } from "./state";
 import { bound, HANDLERS } from "./handlers";
 import { planUltimate, freezeWordcraft, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
 import type {MidResult,GiftEvent,WindowInfo} from "./mid-window";
@@ -14,7 +14,7 @@ export type Question = {id:string; prompt:string; options:readonly string[]; cls
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
 export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null]};
 export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]};
-type Pending={uid:number;choice:Choice;question:Question;host?:number;selection?:CandidateSelection};
+type Pending={uid:number;choice:Choice;question:Question;host?:number;selection?:CandidateSelection;paidPool?:CandidateValue[]};
 export class FirstBatchGame {
   #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0];
   constructor(private readonly cfg:Config,private readonly questions:Questions){
@@ -54,12 +54,12 @@ export class FirstBatchGame {
     const g=this.#g,p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
     if(!bound(x.id))throw Error("handler-unbound:"+x.id);const d=def(x.id);if(c.wordUid!==undefined&&!p.words.some(w=>w.uid===c.wordUid))throw Error("illegal-word-uid");if(d.type==="affix")throw Error("use-attach");
     if(p.energy<this.#cost(s,x))throw Error("insufficient-energy");
-    const e=s===0?1:0, planned=(i:number)=>p.plans.some(q=>q.choice.slot===i&&def(q.card.id).type==="minion"&&!def(q.card.id).mechanics.includes("future"));
+    const e=s===0?1:0, planned=(i:number)=>p.plans.some(q=>q.choice.slot===i&&def(q.card.id).type==="minion"&&!isFuture(q.card));
     const ally=(i:number)=>exists(g,s,i)&&(!!at(g,s,i)||planned(i)||p.futures.some(q=>q.choice.slot===i&&q.round===g.round&&def(q.card.id).type==="minion"));
     if(d.type==="minion"){
       if(c.slot===undefined||!open(g,s,c.slot))throw Error("illegal-slot");
-      if(p.plans.some(q=>q.choice.slot===c.slot&&def(q.card.id).type==="minion"&&(def(q.card.id).mechanics.includes("future")===d.mechanics.includes("future")))&&!d.mechanics.includes("merge"))throw Error("planned-slot");
-      if(reserved(g,s,c.slot)&&!d.mechanics.includes("future"))throw Error("reserved-slot");
+      if(p.plans.some(q=>q.choice.slot===c.slot&&def(q.card.id).type==="minion"&&(isFuture(q.card)===isFuture(x)))&&!d.mechanics.includes("merge"))throw Error("planned-slot");
+      if(reserved(g,s,c.slot)&&!isFuture(x))throw Error("reserved-slot");
       if(d.forms&&c.form!==0&&c.form!==1)throw Error("form-required");
     }
     if(x.id==="en19"&&(!c.target||c.target===1||!ally(c.target)||!exists(g,e,c.target)||(!planned(c.target)&&at(g,s,c.target)?.frozen)))throw Error("illegal-priority");
@@ -75,12 +75,21 @@ export class FirstBatchGame {
     const reason=HANDLERS[x.id]?.validate?.({g,side:s,card:x,choice:c,ally,planned});if(reason)throw Error(reason);
     return x;
   }
-  #pay(s:Side,uid:number,c:Choice,correct:boolean,selection?:CandidateValue[]){const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x);p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0)delete p.discount;p.hand.splice(p.hand.indexOf(x),1);p.plans.push({card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(x.id==="nu16"?{publicOrigins:borrowOrigins(g,s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(def(x.id).mechanics.includes("future")?{futureStatus:"pending" as const}:{})});log(g,"paid",{s,uid,id:x.id,cost,energy:p.energy,correct,choice:c});}
+  #pay(s:Side,uid:number,c:Choice,correct:boolean,selection?:CandidateValue[],paidPool?:CandidateValue[]){
+    const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x),handler=HANDLERS[x.id];
+    const pool=paidPool??(handler?.paid?handler.candidates?.(candidateContext(g,s,x,c)).pool:undefined)??[];
+    p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0)delete p.discount;
+    p.hand.splice(p.hand.indexOf(x),1);
+    const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(x.id==="nu16"?{publicOrigins:borrowOrigins(g,s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{})};
+    p.plans.push(play);
+    log(g,"paid",{s,uid,id:x.id,cost,energy:p.energy,correct,choice:c,...(play.playUid!==undefined?{playUid:play.playUid}:{})});
+    handler?.paid?.(g,s,play,pool);
+  }
   #attach(s:Side,uid:number,host:number){const g=this.#g,p=g.players[s],a=p.hand.find(x=>x.uid===uid),h=p.hand.find(x=>x.uid===host);if(!a||!h||!bound(h.id)||!canAttach(g,s,a,h))throw Error("illegal-attach");if(p.energy<attachCost(g,s,a))throw Error("insufficient-energy");return {a,h};}
   #question(s:Side,uid:number,choice:Choice,host?:number){const q=this.questions.issue(s);if(!["n","v","a"].includes(q.cls))throw Error("bad-question-class");this.#pending[s]={uid,choice:structuredClone(choice),question:structuredClone(q),host};log(this.#g,"question",{side:s,id:q.id,cls:q.cls});return structuredClone(q);}
   #finish(s:Side,q:Pending,correct:boolean,selection?:CandidateValue[]){
     const p=this.#g.players[s];
-    if(q.host!==undefined){const {a,h}=this.#attach(s,q.uid,q.host);attach(this.#g,s,a,h,correct);}else this.#pay(s,q.uid,q.choice,correct,selection);
+    if(q.host!==undefined){const {a,h}=this.#attach(s,q.uid,q.host);attach(this.#g,s,a,h,correct);}else this.#pay(s,q.uid,q.choice,correct,selection,q.paidPool);
     p.asked++;if(correct){p.right++;p.streak++;word(this.#g,s,q.question.cls,q.question.id);}else p.streak=0;
     this.#pending[s]=null;
   }
@@ -104,8 +113,10 @@ export class FirstBatchGame {
         const x=q.host===undefined?this.#validate(s,q.uid,q.choice):undefined;
         if(q.host!==undefined)this.#attach(s,q.uid,q.host);
         const correct=this.questions.grade(s,cmd.id,cmd.answer);
-        const spec=correct&&x?HANDLERS[x.id]?.candidates?.(candidateContext(this.#g,s,x,q.choice)):undefined;
-        if(spec){
+        const handler=x?HANDLERS[x.id]:undefined;
+        const spec=x&&(correct||handler?.paid)?handler?.candidates?.(candidateContext(this.#g,s,x,q.choice)):undefined;
+        if(handler?.paid&&spec)q.paidPool=structuredClone(spec.pool) as CandidateValue[];
+        if(correct&&spec){
           const request=makeSelection(this.#g,s,q.uid,++this.#serial[s],spec);
           log(this.#g,"candidate",{side:s,request});
           if(request.count>0&&request.count<request.options.length){q.selection=request;break;}

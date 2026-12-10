@@ -654,3 +654,146 @@ merge SHA（待主程）。只允许 `git revert -m 1 <实际mergeSHA>`
 不撤63之前的六招、共享一阶段或四片。异家Claude须在独立树实际
 merge/revert验证 restored tree 等于合并第一父树，并全量复测。
 本施工不操作main、不安装依赖、不推送、不reset、不修改D盘资料。
+## 101 stage 2A — returned paid cards, instance future, Byron, Johnson
+
+Base: actual reviewed main `e6191c0b891dfaf69fd88fdf2ef0675bb83adea1`
+(63 seven ultimates, 285 tests). Scope: first-batch only; apply the
+101 handover and f52a1c9 §§4,10,11,12, preserving the existing 1091861
+definitions, questions, profiles, economy, seven steps and 63 Wordcraft.
+The following supersedes the stage-1 §12 deferral above.
+
+- `isFuture(card)` reads a native blueprint future or the instance's
+  optional `future:true`. Newton (en17) selects an actual eligible hand UID
+  (cost ≥3, minion/spell, no past/future), reduces that instance by two,
+  and delays its next paid action until the following round. The same
+  helper drives planned occupancy, reservations, actual placement and
+  arrival/history. Structural affix eligibility still permits future
+  hosts (Re excludes past, not future); attached effects execute only
+  on actual arrival. Empty legal pool grants Newton ordinary shield.
+  Candidate selection remains private and locked; a stale choice uses
+  the normal wrong-answer legal pool, not a new question.
+- `returnPaid(g,s,play)` only called for actual failed native placements/
+  arrivals after the existing nearest legal nonreserved-slot fallback.
+  `failedPlays` snapshots the failed action once; it is not successful
+  `history`/`allHistory` or a native record. A failed yomi contributes
+  neither guess nor forced hit. Keep the actual hand instance (including
+  prior paid attachments and instance future/cost), with no energy
+  refund, learning revocation, word award, or restoration of consumed
+  temporary discount. `canReceive` uses total hand 7 / affix hand 3;
+  at capacity put the instance and reason in the optional owner-only
+  `pendingReturns` zone (not hand/deck/host/plan/candidate). On each
+  `roundStart`, before the existing draw, `retryReturns` tries all
+  waiting instances in actual failure order under current capacity.
+  A blocked instance waits, no overwrite or burn; successful returns
+  are removed, terminal settlement clears the remaining private zone.
+  Normal draw/generated/takeDeck use the same capacity without queue.
+  Explicit setup fixture preloads are not truncated; no new draw
+  schedule has been added.
+- `playIdentity(play)` is the native payment origin. For a first attempt
+  it is the historical card UID for frozen audit compatibility; a new
+  payment of a failed returned card gets a fresh `Play.playUid` (new
+  native fee and short question, same card UID). A live unit's physical
+  UID and constituent UIDs remain stable; when they differ from payment
+  origin, `Unit.components[].playUid` is explicit and survives merge/
+  evolution. Consumers of native origin use `nativeRecord(s)`,
+  `effectiveOrigins`, not an assumption about physical UID equality.
+  The failed payment can never be the replay/borrow/copy source; retry
+  copy/Re use the new origin under unchanged budget 3/1. In particular
+  zh09 reads its effective original source while retaining direction on
+  the same actual entity UID. Future reservation copies only the Play
+  wrapper, not a live unit; the existing active-keyword provenance
+  WeakMap is not detached. Bi Sheng's generated-source fallback is
+  rejected if there actually are real components with missing records.
+- Byron (en21) computes the legal actual affix UID pool for this native
+  action at answer time, at most one private selection. At payment, use
+  only that frozen pool, intersect with still-legal hand instances and
+  available quota. Correct preferred UID if live; otherwise seeded random
+  from remaining candidates (0/1 no RNG draw). `attachNativeFree` consumes
+  one actual affix and one attachment slot, not affix fee/question or
+  Austen's free privilege. It stores the real affix UID, base-only
+  correct=false. 0, full quota, conflicting prefix/suffix, spell-only
+  -er, or illegal Re all produce Byron's current-entry-round first strike
+  without consuming a slot. A subsequent failed placement retains the
+  legal attachment; normal retry may add only a different legal affix.
+- Johnson (en27) uses a boolean actual on-board source (6/8/8; there is
+  no other independent first-batch cap modifier in this base). The
+  existing word award route, including signed short answers and signed
+  defense gifts, uses `wordCap`. Last source leaving via replacement,
+  death or definition evolution calls `trimWords` immediately, truncating
+  newest entries, preserving the oldest six. Ordinary award overflow
+  keeps its existing oldest-eviction policy. Only after the original
+  compose validation succeeds, `consumeComposition` can preserve one
+  randomly chosen UID from the real consumed set (ordinary or universal),
+  same object, class, order, question provenance, no new award/learning.
+  Duplicate same-name sources never retain twice. Failed composition
+  never advances RNG or consumes words.
+- `keyword` no longer interprets a missing temporary word as valid at
+  setup round zero. Existing inclusive positive round expiry remains.
+
+### Evidence and scope
+
+`tests/first-batch-101-stage2a.test.ts` — 18 tests, including real
+dispatch/replay: six→seven same instance + retained affix; seven and
+dual queue (both same-round and consecutive failure rounds); fifth-hand
+round start return→existing backwater draw up to seven; terminal
+clearance; legal alternate slot; failed discounted native play with
+the discount actually consumed, no failed yomi/history; fresh retry
+origin actually used by -s copy; frozen private Newton/Byron selections,
+actual 2-slot budget, Austen free right still usable, correct/wrong
+fallbacks; normal 6, actual 8/8, first/last replacement and combat death;
+actual retained compose UID. The three signed D1 fixtures use real
+questions and full audited replay (Newton/Byron, Johnson short + defense
+gift + compose, and Chinese storyteller closed-slot failure → same card
+retry/new payment origin → actual right-side ink summon). Fixed short
+quiz harnesses are boundary fixtures, not claimed as signed D1.
+
+Explicit detached component-only cases: returning a true affix with
+three existing affix cards (none can naturally pay a native placement),
+Byron selected UID leaving the hand within frozen selection (public
+pending action locks other mutations), and selecting a universal word
+in Johnson's composition (no same-profession universal conversion in
+the present set). The universal case uses an actual earned word UID
+on a detached snapshot and fixed RNG that actually retains that UID;
+none is credited as public/live D1. The original 7/3 Wordcraft tests
+stay intact. Other handlers receive only isFuture substitutions; the
+explicitly authorized zh09 source lookup, en10 history origin lookup,
+affix/budget identity calls, minimal cap shrink/compose entry calls
+are the only additional integration changes. No effect or path of
+101-2B/2C is pre-implemented.
+
+**Remaining 2B/2C interfaces:** use the actual `playIdentity` and
+`effectiveOrigins` for new paid-history/replay/borrow/marker code; never
+include `failedPlays` as a successful native entry. Use `word` /
+`wordCap` for new awards and capacity, `trimWords` at new actual aura
+removal sites, and `isFuture` for new planning-vs-arrival eligibility.
+Remain open: en14/en30 frozen history, en26/zh30 delayed markers &
+destruction, zh18 symmetric word/shield sharing, zh27 private move,
+zh28 third-step clarification, nu12/nu16 real extra components,
+en05 pre-RNG budget, en24 transformation identity, en29 timing,
+and ja11 target-only/ja yomi snapshot-success separation. This stage
+suppresses only failed placement guesses, not the broader pending
+Japanese binding work.
+
+**Gate / rollback contract:** full baseline 285 plus 18 new = 303 tests;
+re-run all `tests/*.test.ts src/*.test.ts`, `npm run check`,
+`npm run build`, original 2×100 / CLI24 digest, the three fixed D1
+fixtures and fixed mid fixture. Regenerate old 32 and final 27 JSONL
+through the corresponding original entry modes, compare every parsed
+object and embedded SHA (normalized BOM/newline bytes also equal), then
+replay each original JSONL, never rewrite them.
+Candidate gate executed: 303/303 passed, 0 failures/0 TODO, check/build
+passed; both frozen 100-game cells and CLI24 passed unmodified test
+assertions. Old 32 + final 27 regenerated object-for-object (including
+each SHA and normalized bytes), all 59 replayed deepEqual, no reseal.
+The three fixed D1 SHA values and mid stdout SHA remain exactly
+`7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9`,
+`42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2`,
+`98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf`,
+and `be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`.
+Actual pre-merge main is `e6191c0b891dfaf69fd88fdf2ef0675bb83adea1`;
+actual post-merge SHA is **to be recorded by coordinator**, not this
+candidate. Only `git revert -m 1 <actual merge SHA>` reverts this stage.
+Independent reviewer must perform actual merge/revert on its own temp
+tree and compare restored tree to this first parent, running all gates
+on merged and restored states. No main merge, push, reset, dependency
+installation or D: modification in this candidate.

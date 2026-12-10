@@ -1,4 +1,4 @@
-import type {CandidateContext,CandidateSpec} from "./candidates";
+import type {CandidateContext,CandidateSpec,CandidateValue} from "./candidates";
 import { findUnit, grant, type State, type Side, type Play, type Card, type Choice, type Unit } from "./state";
 export type Context = { g:State; side:Side; play:Play; hit?:boolean; guessedUid?:number; four:boolean; ownCount:number; roundPlays?:readonly Play[]; forceHit?:(uid:number)=>void };
 /** Trusted, synchronous validator; never inspect the opponent's hidden hand/plans. */
@@ -7,6 +7,9 @@ export type UnitContext = {g:State;side:Side;unit:Unit;slot:number};
 export type Handler = {
   validate?: (c:PlanContext)=>string|undefined;
   candidates?: (c:CandidateContext)=>CandidateSpec;
+  /** Paid native action, before placement. Only the frozen private pool
+   * from that answer may be used; no second question. */
+  paid?: (g:State,side:Side,play:Play,pool:readonly CandidateValue[])=>void;
   placement?: (c:Context)=>void;
   early?: (c:Context)=>void;
   ordinary?: (c:Context)=>void;

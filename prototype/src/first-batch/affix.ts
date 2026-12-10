@@ -1,4 +1,4 @@
-import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,keyword,log,random,type State,type Side,type Card,type Play} from "./state";
+import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,keyword,log,random,playIdentity,type State,type Side,type Card,type Play} from "./state";
 import {adjacent,legalEnemy,select,priorityUseful} from "./targeting";
 import {extra,reHost,reShieldTargets} from "./budget";
 import {makeSelection} from "./candidates";
@@ -41,6 +41,14 @@ export function attach(g:State,s:Side,a:Card,h:Card,correct:boolean){
   if(cost===0&&a.cost>0)p.freeAffix=true;
   p.energy-=cost;p.attaches++;p.hand.splice(p.hand.indexOf(a),1);h.affixes.push({id:a.id,correct});log(g,"attached",{s,affix:a.uid,host:h.uid,cost,correct});
 }
+/** Byron's native payment has already happened. No extra question, fee or
+ * Austen free-right consumption. The source must still be an actual hand UID. */
+export function attachNativeFree(g:State,s:Side,a:Card,h:Card){
+  const p=g.players[s];
+  if(!p.hand.includes(a)||!canAttach(g,s,a,h))return false;
+  p.attaches++;p.hand.splice(p.hand.indexOf(a),1);h.affixes.push({id:a.id,correct:false,uid:a.uid});
+  log(g,"attached-native-free",{s,affix:a.uid,host:h.uid,cost:0,correct:false});return true;
+}
 export function affixPlacement(g:State,s:Side,p:Play){
   const u=findUnit(g,s,p.unitUid);
   if(!u)return;
@@ -67,20 +75,20 @@ export function affixAfter(g:State,s:Side,p:Play){
     }
     if(a.id==="en06"){
       const u=findUnit(g,s,p.unitUid);if(!u)continue;const i=nearest(g,s,own.board.indexOf(u)+1);
-      if(i!==undefined){if(extra(g,s,p.card.uid,"copy",{type:"copy",source:u,slot:i,size:1})&&a.correct)grant(at(g,s,i),"firstStrike",g.round);}
+      if(i!==undefined){if(extra(g,s,playIdentity(p),"copy",{type:"copy",source:u,slot:i,size:1})&&a.correct)grant(at(g,s,i),"firstStrike",g.round);}
       else grant(u,"shield",g.round);
     }
     if(a.id==="en05"){
       if(p.card.id==="en19"){
         const candidates=[2,3,4,5,6].filter(i=>i!==p.choice.target&&priorityUseful(g,s,i));
         const i=select(g,candidates,a.correct?p.choice.repeatTarget:undefined);
-        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"priority",slot:i});
+        if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"priority",slot:i});
       }else if(p.card.id==="nu04"){
         const i=select(g,reShieldTargets(g,s,p),a.correct?p.choice.repeatTarget:undefined);
-        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"shield",slot:i});
+        if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"shield",slot:i});
       }else if(p.card.id==="en25"||p.card.id==="en12"||p.card.id==="en23"){
         const i=select(g,[1,2,3,4,5,6].filter(i=>legalEnemy(g,s,i)),a.correct?p.choice.repeatTarget:undefined);
-        if(i!==undefined)extra(g,s,p.card.uid,"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:p.card.id==="en23"?1:5});
+        if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:p.card.id==="en23"?1:5});
       }
     }
   }
