@@ -1,5 +1,85 @@
 # 第一批 D1 独立题库适配（开发夹具，非正式入口）
 
+## Japanese shard integration audit delta (2026-12-10)
+
+Independent worktree based on `bb2aabfe117d4e102011f60b64aa70e4a477b0ee`
+(revert of the Japanese merge). Reverting that revert restores exactly the
+two reviewed Japanese paths from `8be59bb` / `d3ea9fc`; neither the
+handler nor the Japanese tests are further changed. The only additional
+edits are this evidence and the adapter's frozen-audit regression.
+
+Authority: read-only `D:/cardgame`, commit
+`bb2a46b861a2301d0078d529b7f300b683f302fb`,
+`设计/第一批/第一批-逐牌施工边界与词类接口.md`, §八 ja04 and
+shared guess-count boundary. Step 4 fixes the guess on the step-2 snapshot
+UID; step 5 rechecks the actual living, targetable entity, freezes the
+same UID when legal (including movement), records no-target for absent or
+stealthed entities and redundancy for already-frozen targets. The fixed
+guess is not cancelled by an ineffective effect. The section requires
+separate output for guessResult and actualEffectOutcome.
+
+Actual `fixture-entry.ts --fixed` JSONL captured before and after restoring
+the two Japanese paths, with full `--replay` deepEqual on every row.
+Recursive field-by-field comparison (including array order) finds **one
+insertion only** in the seed77-ja-en audit:
+
+```json
+{"round":1,"phase":"5-yomi-resolve","event":"freeze","data":{"s":0,"uid":1,"targetUid":3,"slot":2}}
+```
+
+Path: `/game/state/trace/29` (zero-based); previous record 27 is the
+unchanged step-4 guess of ja04 UID1, hit=true, guessedUid=3; record 28 is
+the unchanged step-5 phase marker; the following yomi-result (old index
+29, new index 30) already showed enemy nu06 UID3 at slot 2 frozen=true
+in both versions. The prior ordinary effect-result shows UID3 unfrozen
+and targetable. Guess count remains 1; all other trace events, board
+snapshots, commands, signed questions and seals, feedback, resource/HP
+changes, and RNG remain identical. No new gameplay effect occurred.
+This explicit successful-effect record supports the required distinction
+between the fixed guess and its actual effect, not a new guess; §八 does
+not mandate this exact event label.
+
+SHA-256 of UTF-8 JSON.stringify(audit), not the JSONL wrapper:
+
+| Fixture | Before (bb2aabf) | Restored Japanese paths |
+|---|---|---|
+| seed77-ja-en | 0862ee6795c42a2a46ddfc956b9983a09b28f3e66b0e74ab1cba73c66ab82753 | 7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9 |
+| zh-en-timeout | 42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2 | unchanged |
+| zh-en-locked-selection | 98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf | unchanged |
+
+Read-only comparison with the independently archived fixed JSONL in the
+same authority commit, under `测试报告/第一批数据/`:
+
+- `答后锁牌-72182e9独立复核/fixed.jsonl`: all three pre-restore
+  audits deepEqual the archived audits, with exact hashes above.
+- `D1真题七步-6d54de5-测试独立复核/fixed.jsonl`: the ja/en audit
+  after removing only the exact new record and the previously asserted
+  profession/feedback-settlement schema additions deepEquals the original
+  archived audit with its actual hash
+  `a76919ed29b41d591909ae0961debb90097dd0faa56c73879345e58d293a275f`.
+  Removing the prior schema additions alone (leaving the new freeze record)
+  yields `8910acb0278d978a1b183dd38d344c85ff09b5f4b9833ea62bc8344447a8a974`,
+  explaining the integration failure without replacing the historical hash.
+
+The regression now asserts the whole current audit hash, exactly one
+freeze event with the exact phase/source/target/slot and fixed index,
+the unchanged guess and actual frozen entity, then splices **only**
+that verified record and checks the entire intermediate pre-Japanese
+audit hash. It still asserts all previously known schema additions
+at their exact paths and both original projected hashes (timeout
+`dc1be159d446b1e61e6fa57f3ec9e890f41aae0653bb9115abefea21478090c6`).
+No general trace filtering, digest replacement, or replay normalization.
+The current full audit replay continues to check the unprojected data.
+
+Executed on the independent worktree (existing ignored node_modules
+junction to `../first-batch-d1-adapter/prototype/node_modules`; no install):
+`npm run check`, `npm run build`, `node --import tsx --test tests/*.test.ts src/*.test.ts`
+**203/203 PASS**; explicit
+`node --import tsx --test --test-name-pattern "frozen b389c89" tests/p2-registration.test.ts`
+**2/2 PASS** (both frozen 100-game aggregates and 24-packet CLI exact transcript).
+Final fixed JSONL capture and all three replay rows deepEqual with the
+current hashes above. Historical evidence below is preserved as-is.
+
 ## Current integration freeze (shared host, 2026-12-10)
 
 This section supersedes the historical standalone-adapter notes below.
