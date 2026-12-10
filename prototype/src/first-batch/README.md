@@ -406,9 +406,12 @@ not a declaration that all 91 cards or seven ultimates are playable.
   paid play UID; ordinary generated sources charge this actual Bi Sheng
   play UID. No fabricated generated-token native history. `extra` rechecks
   host, adjacency, nearest available destination and budget; copies are
-  pure derivatives, with no paid source/entry hooks. For ambiguous mixed
-  sources containing copied components and unattributable permanent
-  keywords, decline rather than transmit copied words. The two original
+  pure derivatives, with no paid source/entry hooks. Per f52a1c9 ?11,
+  mixed entities containing a real native or ordinary non-copy generated
+  constituent remain valid sources: only individually unproven permanent
+  words are declined, never the entire copy for lack of a proven word.
+  Stable real-primary origin is selected before budget availability; no
+  switch to a secondary real origin or the host after exhaustion. The two original
   zh24 TODO bodies now run unchanged as actual public command tests. An
   additional actual ink-derived copy cannot be used as another source.
 - `HAND_CAP=7`, `AFFIX_HAND_CAP=3`, `handHasSpace(player)`,
@@ -463,7 +466,7 @@ pure-generated merge, snapshot-four separate/absorbed/composite Li
 Qingzhao, true Wang Xizhi 9 attack, generated-copy recursion denial and
 capacity/structural tests.
 
-All `tests/*.test.ts src/*.test.ts`: 270 tests, 270 pass, zero fail/TODO;
+Stage 1 initial `30102d7` gate: 270 tests, 270 pass, zero fail/TODO;
 check/build pass. Old frozen b389c89 2x100/CLI24 gates unchanged and
 pass (see hashes in first freeze). All 32 generated true ultimate D1
 objects and every SHA identical to the existing pinned JSONL; replay
@@ -485,3 +488,84 @@ restores this stage's shared implementation, tests and README together;
 do not reset or revert unrelated four-slice/six-ultimate work. This
 candidate does not modify main, install dependencies, or write
 authoritative D: documents.
+
+
+### Stage 1 ?11 correction ? f52a1c9
+
+The independent review of `30102d7cc776fffcc94bfa1f31168d602d3da70c`
+was 270/270 and actual temporary merge/revert 4304d28 ? 6c4ba7e restored
+the first-parent tree; its one real flag (rejecting an entire mixed
+source when it contained a copied word) is corrected here. This is
+still stage 1, from the same pre-merge main
+`9793d963bceeee7ca94b48c1965f2a955deb6640`; actual main merge SHA pending.
+
+- `verifiedPermanentKeywords(unit)` is the active seven-word subset
+  independently attributable to a real printed/native/ordinary normal
+  grant. The live entity has per-word evidence separate from combat's
+  active word array. `grant(unit,k,until?,origin="ordinary")` creates
+  evidence only for ordinary permanent authorization; `origin="extra"`
+  (existing actual shared replay/borrow/Re-/Once shield component)
+  does not. Temporary grants never count. An independent grant of a
+  word already active from an extra source marks the word once, not a
+  new combat layer. `remove` deletes its evidence; same-UID flip and
+  evolution synchronize the evidence with their existing keyword rules.
+  Merge unions only currently verified active words, never promoting a
+  copied word by inheriting the panel. `resetPermanentKeywords` is
+  for actual printed initialization/definition transformation.
+- Normal live evidence is tracked with a per-Unit weak map so the old
+  audit format remains intact. Mixed/ambiguous sources or exceptions
+  with a non-verified permanent word materialize the verified subset
+  as `Unit.verifiedPermanent` (including an empty set represented by
+  `[]`). This is sufficient to audit the mixed copy decision; command
+  replay constructs the same actual evidence. Detached snapshots are
+  not a saved-game rehydration API; absent tracked evidence, an
+  ordinary original can establish only current printed words, and a
+  mixed copy without explicit evidence cannot infer even those. No
+  unrecorded nonprinted grant is guessed.
+- `copyOrigin` validates stable native payment records in constituent
+  order (real primary first), then checks only that chosen original's
+  budget. With no verified native origin and ordinary generated
+  component, the actual Bi Sheng origin applies. A copy-only mixture
+  is never a source. The actual shared `extra(copy)` now consumes the
+  verified subset, not the whole visible source panel.
+
+New tests in `first-batch-zh.test.ts` use actual dispatch and command
+replay: printed firstStrike + actual copied cleave mixed, zero proven
+words still 2/2, duplicate ordinary/copy cleave retained once, ordinary
+ink + actual copy uses host budget, two actual pure copies merged are
+ineligible, two original native sources + actual copied component
+select primary and second Bi Sheng cannot switch source on exhaustion,
+temporary firstStrike and actually consumed ordinary shield excluded,
+and an actual existing nu16 borrow shield remains active but does not
+propagate. An explicitly detached component-boundary test on real
+dispatched entities inserts an unknown word (which no legal command
+can fabricate), checks separate normal duplicate attribution,
+remove and extra-only regrant, and calls the actual shared `extra`
+with the original paid records; it is not billed as a real extra
+player command or signed quiz. Both original zh24 TODO assertions stay
+active and pass.
+
+The ?12 future-return holding area is explicitly **not implemented**
+in this correction: when an already-paid true instance fails placement
+or arrival, same instance returns only if space; otherwise private
+pending-return queue, failure-order restoration before normal draw,
+no burn/refund/reward/history promotion, new payment/play UID on
+replay while preserving eligible paid affixes. Capacity, queue privacy,
+and payment/history fixtures belong to the next 101 shared stage.
+The old failure-return code has not been touched here.
+
+This correction changes only five paths within the original ten:
+`state.ts`, `budget.ts`, `generation.ts`, this README, and
+`tests/first-batch-zh.test.ts`. No handler expansion, no signed
+question, replay JSONL, legacy or data edit. Independent reviewer
+must re-run actual temporary merge/revert from the same base on this
+new candidate rather than reusing 30102d7's earlier review.
+
+
+Corrected candidate gate: 278/278 passing across all
+`tests/*.test.ts src/*.test.ts` (0 fail/0 TODO), check/build pass.
+Frozen b389c89 two 100-game cells and CLI24 hashes unchanged, as are
+all 32 true D1 generated JSONL records (every field and SHA) and their
+32 deterministic full replays. The three fixed D1 SHA values and
+mid fixed stdout SHA remain exactly those listed above; no reseal.
+Full stage diff remains the original ten authorized paths.

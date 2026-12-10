@@ -1,4 +1,4 @@
-import { FIRST_BATCH_BY_ID, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
+import { FIRST_BATCH_BY_ID, KEYWORDS, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
 import type {CandidateValue} from "./candidates";
 import type {UltimateId,UltimatePlan,AttackModifier} from "./ultimate";
 import type {Profession} from "./generation";
@@ -20,7 +20,7 @@ export type UnitComponent = {uid:number; id:Unit["id"]; kind:"native"|"generated
 export type Unit = {
   uid: number; origins: number[]; ids: DesignId[]; id: DesignId | `first-batch/token/${string}`; atk: number; hp: number; maxHp: number;
   keywords: Keyword[]; temporary: Partial<Record<Keyword, number>>; extra: boolean; frozen: boolean;
-  newThisRound: boolean; form?: 0 | 1; token?: boolean; copied?:true; components?:UnitComponent[];
+  newThisRound: boolean; form?: 0 | 1; token?: boolean; copied?:true; components?:UnitComponent[]; verifiedPermanent?:Keyword[];
 };
 export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; futureStatus?: "pending"|"arrived"|"failed" };
 export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; questionId?: string };
@@ -68,18 +68,69 @@ export function effectiveOrigins(u:Unit,id:DesignId){
   return components(u).flatMap(c=>c.kind==="native"&&c.id===id&&c.playUid!==undefined?[c.playUid]:[]);
 }
 export function findUnit(g:State,s:Side,id:number|undefined) {return id===undefined?null:at(g,s,locate(g,s,id));}
-export function grant(u:Unit|null,k:Keyword,until?:number) {
-  if(!u||u.keywords.includes(k))return;
-  if(until===undefined){u.keywords.push(k);delete u.temporary[k];}
-  else u.temporary[k]=Math.max(u.temporary[k]??0,until);
+/** Provenance on the actual live entity, independent from its active
+ * combat/temporary word arrays. The simple all-verified case retains the
+ * historic audit schema. Mixed copies or unverified grants carry an explicit
+ * verified set in snapshots, including an empty set. Command replay always
+ * recreates the live evidence; a detached audit is not a saved game.
+ */
+const permanentEvidence=new WeakMap<Unit,Set<Keyword>>();
+function evidence(u:Unit):Set<Keyword>{
+  let set=permanentEvidence.get(u);
+  if(!set){
+    // For a detached ordinary original, only current printed words can be
+    // established from its definition; do not infer unrecorded extra grants.
+    const parts=components(u);
+    const printed=parts.some(c=>c.kind==="copy")?[]:parts.filter(realComponent).flatMap(c=>{
+      const d=def(c.id as DesignId);return d.forms?.[c.form??0]?.keywords??d.keywords;
+    });
+    set=new Set(u.verifiedPermanent??u.keywords.filter(k=>printed.includes(k)));
+    permanentEvidence.set(u,set);
+  }
+  return set;
+}
+export function verifiedPermanentKeywords(u:Unit):Keyword[]{
+  const set=evidence(u);
+  return u.keywords.filter((k,i)=>KEYWORDS.includes(k)&&set.has(k)&&u.keywords.indexOf(k)===i);
+}
+function storeEvidence(u:Unit,keys:Iterable<Keyword>,explicit=false){
+  const active=new Set(u.keywords),set=new Set([...keys].filter(k=>active.has(k)&&KEYWORDS.includes(k)));
+  permanentEvidence.set(u,set);
+  const verified=u.keywords.filter((k,i)=>set.has(k)&&u.keywords.indexOf(k)===i);
+  // Persist the distinction when it exists, even if the verified set is
+  // empty. A normal grant on a pure copy is independent of copied words.
+  if(explicit||u.verifiedPermanent!==undefined||u.keywords.some(k=>!set.has(k))||
+    components(u).some(c=>c.kind==="copy")&&set.size>0)u.verifiedPermanent=verified;
+}
+export function resetPermanentKeywords(u:Unit,keys:readonly Keyword[]){
+  u.keywords=[...keys];delete u.verifiedPermanent;
+  permanentEvidence.set(u,new Set(keys));
+}
+export function grant(u:Unit|null,k:Keyword,until?:number,origin:"ordinary"|"extra"="ordinary") {
+  if(!u)return;
+  if(until!==undefined){
+    if(!u.keywords.includes(k))u.temporary[k]=Math.max(u.temporary[k]??0,until);
+    return;
+  }
+  // A separate normal attribution can be established even if an extra
+  // source already gave the same permanent word. No extra combat layer.
+  const previous=verifiedPermanentKeywords(u);
+  if(!u.keywords.includes(k)){u.keywords.push(k);delete u.temporary[k];}
+  storeEvidence(u,origin==="ordinary"?[...previous,k]:previous);
 }
 export function keyword(g:State,u:Unit,k:Keyword) {return u.keywords.includes(k)||(u.temporary[k]??0)>=g.round;}
-export function remove(u:Unit,k:Keyword){u.keywords=u.keywords.filter(x=>x!==k);delete u.temporary[k];}
+export function remove(u:Unit,k:Keyword){
+  const previous=verifiedPermanentKeywords(u);
+  u.keywords=u.keywords.filter(x=>x!==k);delete u.temporary[k];
+  storeEvidence(u,previous.filter(x=>x!==k));
+}
 export function unit(g:State,p:Play):Unit {
   const d=def(p.card.id), f=d.forms?.[p.choice.form??0],hp=f?.hp??d.hp!, atk=f?.atk??d.atk!;
-  return {uid:p.card.uid,origins:[p.card.uid],ids:[d.id],id:d.id,atk,hp,maxHp:hp,keywords:[...(f?.keywords??d.keywords)],temporary:{},extra:false,frozen:false,newThisRound:!p.arrival,form:d.forms?p.choice.form??0:undefined};
+  const u:Unit={uid:p.card.uid,origins:[p.card.uid],ids:[d.id],id:d.id,atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:!p.arrival,form:d.forms?p.choice.form??0:undefined};
+  resetPermanentKeywords(u,f?.keywords??d.keywords);return u;
 }
 export function merge(a:Unit,b:Unit) {
+  const verified=[...verifiedPermanentKeywords(a),...verifiedPermanentKeywords(b)];
   const parts=[...components(a),...components(b)].map(c=>({...c}));
   // Existing native arrays already encode the simple one-to-one mapping.
   // Explicitly retain every mixed, evolved or alternate-form constituent.
@@ -87,7 +138,8 @@ export function merge(a:Unit,b:Unit) {
   if(parts.every(c=>!realComponent(c)))a.token=true;
   else if(a.token) a.token=false;
   a.origins.push(...b.origins);a.ids.push(...b.ids);a.atk+=b.atk;a.hp+=b.hp;a.maxHp+=b.maxHp;a.frozen||=b.frozen;a.extra||=b.extra;
-  for(const k of b.keywords)grant(a,k);
+  for(const k of b.keywords)if(!a.keywords.includes(k)){a.keywords.push(k);delete a.temporary[k];}
+  storeEvidence(a,verified,parts.some(c=>c.kind==="copy")&&parts.some(c=>c.kind!=="copy"));
   for(const [k,t] of Object.entries(b.temporary))grant(a,k as Keyword,t);
 }
 export function reserved(g:State,s:Side,i:number){return g.players[s].futures.some(p=>p.choice.slot===i&&def(p.card.id).type==="minion");}
@@ -105,7 +157,8 @@ export function move(g:State,s:Side,origin:number,dest:number,swap=false){
 export function flip(u:Unit){
   if(u.form===undefined||u.token)return false;const d=def(u.id as DesignId),old=d.forms![u.form], next=d.forms![u.form===0?1:0];
   const hurt=u.maxHp-u.hp;u.atk+=next.atk-old.atk;u.maxHp+=next.hp-old.hp;u.hp=Math.max(1,u.maxHp-hurt);
-  u.keywords=u.keywords.filter(k=>!old.keywords.includes(k));for(const k of next.keywords)grant(u,k);u.form=u.form===0?1:0;if(u.components){const primary=u.components.find(realComponent);if(primary&&primary.id===u.id)primary.form=u.form;}return true;
+  const retained=verifiedPermanentKeywords(u).filter(k=>!old.keywords.includes(k));
+  u.keywords=u.keywords.filter(k=>!old.keywords.includes(k));storeEvidence(u,retained);for(const k of next.keywords)grant(u,k);u.form=u.form===0?1:0;if(u.components){const primary=u.components.find(realComponent);if(primary&&primary.id===u.id)primary.form=u.form;}return true;
 }
 export function snapshot(g:State):Snapshot {
   const side=(s:Side)=>Object.freeze(g.players[s].board.map(u=>u?Object.freeze({uid:u.uid,fresh:u.newThisRound,ids:Object.freeze([...u.ids])}):null));

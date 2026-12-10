@@ -1,5 +1,5 @@
 import {FIRST_BATCH_CARDS,type DesignId,type CardClass} from "../content/first-batch";
-import {card,def,log,handHasSpace,affixHandHasSpace,components,realComponent,type State,type Side,type Card,type Unit} from "./state";
+import {card,def,log,handHasSpace,affixHandHasSpace,components,realComponent,resetPermanentKeywords,type State,type Side,type Card,type Unit} from "./state";
 export type Profession=Exclude<CardClass,"neutral">;
 /** The blueprint class is the profession boundary. Mixed legacy fixtures are
  * supported without inferring a profession from an enemy's cards. */
@@ -33,6 +33,6 @@ export function evolveFromDeck(g:State,s:Side,u:Unit,deckUid:number,legal:(c:Car
   const origin=components(u).find(realComponent)?.playUid;
   u.components=[{uid:u.uid,id:c.id,kind:"evolved",...(origin!==undefined?{playUid:origin}:{}),...(d.forms?{form:0 as const}:{})}];
   u.id=c.id;u.ids=[c.id];u.atk=f?.atk??d.atk!;u.maxHp=f?.hp??d.hp!;u.hp=Math.max(1,u.maxHp-hurt);
-  u.keywords=[...(f?.keywords??d.keywords)];u.temporary={};u.extra=false;u.form=d.forms?0:undefined;
+  resetPermanentKeywords(u,f?.keywords??d.keywords);u.temporary={};u.extra=false;u.form=d.forms?0:undefined;
   log(g,"evolved",{s,uid:u.uid,deckUid,id:c.id});return true;
 }

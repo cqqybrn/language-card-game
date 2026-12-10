@@ -1,7 +1,6 @@
-import {log,at,other,empty,uid,keyword,grant,card,def,components,realComponent,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,type State,type Side,type Unit,type Play} from "./state";
+import {log,at,other,empty,uid,keyword,grant,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,type State,type Side,type Unit,type Play} from "./state";
 import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
-import {KEYWORDS} from "../content/first-batch";
 import {legalDefinition} from "./generation";
 
 export type ExtraKind="copy"|"replay"|"borrow"|"re"|"once";
@@ -57,15 +56,20 @@ function copyHost(g:State,s:Side,p:Play){
 }
 /** Resolve the chargeable original before selection (never invent a paid
  * origin for an ordinary summoned token). A pure copy cannot be a source.
- * Mixed constituents containing copied keywords are not safely attributable. */
+ * Mixed constituents remain eligible by verified real provenance; keywords
+ * are independently verified at the actual copy step. */
 export function copyOrigin(g:State,s:Side,source:Unit|null,host:Play,size:1|2,checkBudget=true){
   if(!source||!g.players[s].board.includes(source))return undefined;
   const parts=components(source);
-  if(parts.every(c=>c.kind==="copy")||parts.some(c=>c.kind==="copy")&&source.keywords.length)return undefined;
-  const part=parts.find(c=>realComponent(c)&&c.playUid!==undefined);
-  if(part){
-    const r=nativeRecord(g,part.playUid!);
-    return r?.side===s&&(!checkBudget||budgetAvailable(g,s,r.origin))?r.origin:undefined;
+  if(!parts.some(c=>realComponent(c)||c.kind==="generated"))return undefined;
+  // The first verified native record follows the stable real-primary order
+  // of constituents. Select before inspecting the budget; never retry a
+  // second origin merely because the chosen one is exhausted.
+  for(const part of parts){
+    if(!realComponent(part)||part.playUid===undefined)continue;
+    const r=nativeRecord(g,part.playUid);
+    if(r?.side!==s||part.kind==="native"&&r.play.card.id!==part.id)continue;
+    return !checkBudget||budgetAvailable(g,s,r.origin)?r.origin:undefined;
   }
   if(size!==2||host.card.id!=="zh24"||!parts.some(c=>c.kind==="generated"))return undefined;
   const r=nativeRecord(g,host.card.uid);
@@ -114,10 +118,10 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
     log(g,"extra",{s,origin,kind,component});
     switch(component.type){
       case "damage":damage(g,other(s),component.slot,component.amount);break;
-      case "shield":grant(at(g,s,component.slot),"shield",component.temporary?g.round:undefined);break;
+      case "shield":grant(at(g,s,component.slot),"shield",component.temporary?g.round:undefined,"extra");break;
       case "priority":g.priority.push({side:s,slot:component.slot,correct:false});break;
       case "handCopy":{const c=card(g,id);g.players[s].hand.push(c);log(g,"hand-copy",{s,origin,uid:c.uid,id});break;}
-      case "copy":{const original=component.source,id=uid(g);g.players[s].board[component.slot-1]={uid:id,origins:[id],ids:[],id:original.id,atk:component.size,hp:component.size,maxHp:component.size,keywords:original.keywords.filter(k=>KEYWORDS.includes(k)),temporary:{},extra:false,frozen:false,newThisRound:false,form:original.form,token:true,...(original.id.startsWith("first-batch/token/")?{copied:true as const}:{})};break;}
+      case "copy":{const original=component.source,id=uid(g);g.players[s].board[component.slot-1]={uid:id,origins:[id],ids:[],id:original.id,atk:component.size,hp:component.size,maxHp:component.size,keywords:verifiedPermanentKeywords(original),temporary:{},extra:false,frozen:false,newThisRound:false,form:original.form,token:true,...(original.id.startsWith("first-batch/token/")?{copied:true as const}:{})};break;}
     }
   }finally{executing.delete(g);}return true;
 }
