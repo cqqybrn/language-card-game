@@ -1,0 +1,8616 @@
+{
+  "archiveSHA256": "bec9a2909d94e890e527807eea5c0a0242bf0039ee352e3ce9206b0739c51412",
+  "diagnosisSHA256": "32ce62849e3506eb5328c14486b95621e3deb29b42927b233bb84955e09da53c",
+  "rows": [
+    {
+      "index": 5,
+      "oldSeed": "3340009798213665419",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 12,
+      "oldSeed": "17538251959490281682",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      }
+    },
+    {
+      "index": 29,
+      "oldSeed": "8066949499711011876",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh19",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh19",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh19"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 32,
+      "oldSeed": "8737281219981500524",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 36,
+      "oldSeed": "13377035989917915818",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 62
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 62
+      }
+    },
+    {
+      "index": 42,
+      "oldSeed": "2730140470136771581",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu15"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 50,
+      "oldSeed": "525604680294247523",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh28",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh28",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh28"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 52,
+      "oldSeed": "9622125107011503149",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh27",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh27",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh27"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 62
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 62
+      }
+    },
+    {
+      "index": 53,
+      "oldSeed": "13711776148278311623",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      }
+    },
+    {
+      "index": 55,
+      "oldSeed": "8562283978644529453",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      }
+    },
+    {
+      "index": 58,
+      "oldSeed": "7371381570233674124",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh18",
+          "nu14"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh18",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh18"
+            ],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 68,
+      "oldSeed": "6149704466807857380",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu15"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 73,
+      "oldSeed": "3766098417487446834",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh28",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh28",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh28"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu15",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu15"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 74,
+      "oldSeed": "12351146973067391479",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh30",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh30",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh30"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 76,
+      "oldSeed": "5537689972511610326",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh30",
+          "nu14"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh30",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh30"
+            ],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu14",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu14"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 81,
+      "oldSeed": "14392258471364214207",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh27",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh27",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh27"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu14",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu14"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      }
+    },
+    {
+      "index": 84,
+      "oldSeed": "3817060888508085786",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu15"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 86,
+      "oldSeed": "7156202549085417005",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 62
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 62
+      }
+    },
+    {
+      "index": 92,
+      "oldSeed": "1219056038122736863",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      }
+    },
+    {
+      "index": 95,
+      "oldSeed": "3822083592903734073",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu14"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 99,
+      "oldSeed": "13283709866516043786",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh28",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh28",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh28"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu15",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu15"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      }
+    },
+    {
+      "index": 100,
+      "oldSeed": "15493634203096452585",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      }
+    },
+    {
+      "index": 101,
+      "oldSeed": "9179813438923135655",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 108,
+      "oldSeed": "15622312940064306066",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 111,
+      "oldSeed": "3919213344776526428",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh18",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh18",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh18"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 119,
+      "oldSeed": "14603583934655436170",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 135,
+      "oldSeed": "1737825120522639211",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh27",
+          "nu14"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh27",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh27"
+            ],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu14",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu14"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 144,
+      "oldSeed": "14726896029932817405",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh19",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh19",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh19"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 145,
+      "oldSeed": "10444171137864025854",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 149,
+      "oldSeed": "5371826025528856825",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu15"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 64
+      }
+    },
+    {
+      "index": 151,
+      "oldSeed": "17103903411630905584",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh28",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh28",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh28"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu15",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu15"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 152,
+      "oldSeed": "1041676003028576486",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh18",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh18",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh18"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 155,
+      "oldSeed": "17542468942248950489",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh13",
+          "nu15"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh13",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh13"
+            ],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 165,
+      "oldSeed": "13934314445110068257",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh19",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh19",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh19"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 166,
+      "oldSeed": "6399829846092116385",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 168,
+      "oldSeed": "16669086641510176470",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu15",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu14"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 66
+      }
+    },
+    {
+      "index": 172,
+      "oldSeed": "11496127080104615005",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh25",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh25",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh25"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu10",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu10"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 176,
+      "oldSeed": "10957728307139164991",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu12",
+        "nu13",
+        "nu14",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh27",
+          "nu10"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh27",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh27"
+            ],
+            "actual": "nu10",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu15",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu10",
+                2
+              ],
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu15",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu15"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 70
+      }
+    },
+    {
+      "index": 186,
+      "oldSeed": "17491011980332919258",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu09",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu09"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 192,
+      "oldSeed": "8996648551454710562",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu10",
+        "nu11",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh30",
+          "nu09"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh30",
+            "tier": 3,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh30"
+            ],
+            "actual": "nu09",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu14",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu09",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu14",
+            "tier": 3,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu14"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    },
+    {
+      "index": 194,
+      "oldSeed": "4613248631743115595",
+      "beforeIds": [
+        "nu01",
+        "nu02",
+        "nu03",
+        "nu04",
+        "nu05",
+        "nu06",
+        "nu07",
+        "nu08",
+        "nu09",
+        "nu10",
+        "nu12",
+        "nu13",
+        "nu16",
+        "zh01",
+        "zh02",
+        "zh03",
+        "zh04",
+        "zh05",
+        "zh06",
+        "zh07",
+        "zh08",
+        "zh09",
+        "zh10",
+        "zh11",
+        "zh12",
+        "zh15",
+        "zh17",
+        "zh20",
+        "zh22",
+        "zh23",
+        "zh24",
+        "zh26",
+        "zh29"
+      ],
+      "original": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "zh14",
+          "nu11"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "zh14",
+            "tier": 2,
+            "positions_after": 3
+          },
+          {
+            "minimum": false,
+            "original_side": "neutral",
+            "new_side": "neutral",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 0,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 3,
+            "used_class_position": true,
+            "flow": "拼字",
+            "chosen_before": [
+              "zh14"
+            ],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      },
+      "new": {
+        "pack": 3,
+        "day": 4,
+        "game": 10,
+        "ids": [
+          "nu11",
+          "zh21"
+        ],
+        "owner": "zh",
+        "reserves": [
+          {
+            "minimum": true,
+            "original_side": "zh",
+            "new_side": "neutral",
+            "reason": "unique_missing_class_pack_flat",
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [
+              [
+                "nu11",
+                2
+              ],
+              [
+                "nu14",
+                3
+              ],
+              [
+                "nu15",
+                3
+              ]
+            ],
+            "capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [],
+            "actual": "nu11",
+            "tier": 2,
+            "positions_after": 2
+          },
+          {
+            "minimum": false,
+            "original_side": "zh",
+            "new_side": "zh",
+            "reason": null,
+            "missing": [
+              "zh21"
+            ],
+            "neutral_legal": [],
+            "capacities": {
+              "zh": 1,
+              "neutral": 0
+            },
+            "original_capacities": {
+              "zh": 1,
+              "neutral": 1
+            },
+            "positions_before": 2,
+            "used_class_position": false,
+            "flow": "拼字",
+            "chosen_before": [
+              "nu11"
+            ],
+            "actual": "zh21",
+            "tier": 1,
+            "positions_after": 3
+          }
+        ],
+        "pity": [],
+        "ink_before": 68
+      }
+    }
+  ]
+}

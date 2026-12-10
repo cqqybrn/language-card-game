@@ -750,7 +750,8 @@ async function startGame() {
   render();
 }
 
-if(new URLSearchParams(location.search).get('profile')==='first-batch')mountFirstBatch(app);
+if(new URLSearchParams(location.search).get('profile')==='first-batch-91/s3-v1')void import('./collection/ui').then(({mountCollection})=>mountCollection(app,new URLSearchParams(location.search).get('save'))).catch(e=>{app.textContent=String(e);});
+else if(new URLSearchParams(location.search).get('profile')==='first-batch')mountFirstBatch(app);
 else {
   render();
   // 方便在浏览器里调试

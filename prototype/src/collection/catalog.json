@@ -1,0 +1,1357 @@
+{
+    "schema":  "first-batch-91/s3-v1",
+    "sources":  {
+                    "设计/收集模拟-第一批牌清单.csv":  "6c619083d7bc816a1125141800d25e8af68d3c709521895aedc2b22c7fb3f5c4",
+                    "工具/收集进度模拟/定向书匣S3试验/scenario-91-directed-s3.json":  "d32706ee9399cbbf00a5df977730a6eb3f73ab900909392cfce7383474712827",
+                    "设计/第一批/第一批-教学局设计.md":  "adf7a8777d51d4b25ebfdc44a5d2b72895c48bb5425eeedc3f993ccd6816b54f",
+                    "设计/第一批/第一批-预设与模拟卡组.md":  "1a98bf51115b3ea9ee8c7bd21474998c85f29f3937071bf5ee92b119a4412176",
+                    "设计/稀有度和收集.md":  "39c547efed29c9a9c863290f62ea57f2babd1938c13dddf9204f3ac54a0ec6e6",
+                    "设计/收集修订-S3唯一缺平保底换侧试验.md":  "2a9b6e93b58f2fbe1fb7635e652013e93d7a71de7b31b7a08a156609994bddd2",
+                    "设计/收集修订-S2拼字41路径诊断.md":  "32ce62849e3506eb5328c14486b95621e3deb29b42927b233bb84955e09da53c",
+                    "接力卡/主程-S3收集及版本化存档.md":  "2a06ad03de7a3d2af872f504fd39f91302027ab93f593c9bf964bef1e73dcf5e",
+                    "工具/收集进度模拟/定向书匣S3试验/simulate_s3.py":  "fe69fd236349eedc348a683892fc0945592239a5308cac4a821e1884fd07154e",
+                    "工具/收集进度模拟/定向书匣S3试验/test_s3.py":  "14448e69d382f735efcc42952f47c9fe5f50a337dffc80b71002a06634664c30",
+                    "工具/收集进度模拟/定向书匣S3试验/frozen-sha256.json":  "ab320c0bbd2bca7046c40ba892ae3c223baf6c19a8c4170c00b6947d90e3d730",
+                    "工具/收集进度模拟/定向书匣S3试验/legacy-log-audit.json":  "f3d52d557df4565a69f9e47abdc58d3c03945c7c8c6f932984d75d98db222376",
+                    "设计/第一批/第一批-S3实际收集验收.md":  "c45cca3e2c9bb3cdb4e88dbe9a7259447294f7f3e60aff0c80de0b7682bef2e9"
+                },
+    "cards":  [
+                  {
+                      "id":  "zh01",
+                      "name":  "书童",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh02",
+                      "name":  "合二为一",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh03",
+                      "name":  "守关士卒",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh04",
+                      "name":  "花木兰",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh05",
+                      "name":  "火字旁",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh06",
+                      "name":  "金字旁",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "pack",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh07",
+                      "name":  "许慎",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh08",
+                      "name":  "王羲之",
+                      "owner":  "zh",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "拼字",
+                      "flows":  [
+                                    "拼字"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "zh09",
+                      "name":  "说书人",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh10",
+                      "name":  "弓手",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh11",
+                      "name":  "三人成虎",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh12",
+                      "name":  "一气呵成",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh13",
+                      "name":  "李清照",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh14",
+                      "name":  "班昭",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh15",
+                      "name":  "诸葛亮",
+                      "owner":  "zh",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "成语",
+                      "flows":  [
+                                    "成语"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "zh16",
+                      "name":  "上下联",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "pack",
+                      "source_flow":  "对仗",
+                      "flows":  [
+                                    "对仗"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh17",
+                      "name":  "对联先生",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "对仗",
+                      "flows":  [
+                                    "对仗"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh18",
+                      "name":  "王维",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "对仗",
+                      "flows":  [
+                                    "对仗"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh19",
+                      "name":  "杜甫",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "对仗",
+                      "flows":  [
+                                    "对仗"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh20",
+                      "name":  "苏轼",
+                      "owner":  "zh",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "对仗",
+                      "flows":  [
+                                    "对仗"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "zh21",
+                      "name":  "画龙点睛",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh22",
+                      "name":  "剑客",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh23",
+                      "name":  "百步穿杨",
+                      "owner":  "zh",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh24",
+                      "name":  "毕昇",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh25",
+                      "name":  "排山倒海",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh26",
+                      "name":  "鲁班",
+                      "owner":  "zh",
+                      "tier":  3,
+                      "source":  "quest",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh27",
+                      "name":  "孙武",
+                      "owner":  "zh",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh28",
+                      "name":  "李白",
+                      "owner":  "zh",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh29",
+                      "name":  "仓颉",
+                      "owner":  "zh",
+                      "tier":  2,
+                      "source":  "quest",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "zh30",
+                      "name":  "愚公",
+                      "owner":  "zh",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en01",
+                      "name":  "Pre-",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en02",
+                      "name":  "Un-",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en03",
+                      "name":  "-er",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "pack",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en04",
+                      "name":  "Over-",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "pack",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en05",
+                      "name":  "Re-",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en06",
+                      "name":  "-s",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en07",
+                      "name":  "简·奥斯汀",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en08",
+                      "name":  "乔叟",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en09",
+                      "name":  "莎士比亚",
+                      "owner":  "en",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "词缀",
+                      "flows":  [
+                                    "词缀"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "en10",
+                      "name":  "回忆录",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en11",
+                      "name":  "钟表匠",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en12",
+                      "name":  "预言",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en13",
+                      "name":  "探险家",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en14",
+                      "name":  "编年史家",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en15",
+                      "name":  "刘易斯·卡罗尔",
+                      "owner":  "en",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en16",
+                      "name":  "狄更斯",
+                      "owner":  "en",
+                      "tier":  3,
+                      "source":  "quest",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en17",
+                      "name":  "牛顿",
+                      "owner":  "en",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "时态",
+                      "flows":  [
+                                    "时态"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "en18",
+                      "name":  "报童",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "快攻",
+                      "flows":  [
+                                    "快攻"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en19",
+                      "name":  "打油诗",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "快攻",
+                      "flows":  [
+                                    "快攻"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en20",
+                      "name":  "水手",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "pack",
+                      "source_flow":  "快攻",
+                      "flows":  [
+                                    "快攻"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en21",
+                      "name":  "拜伦",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "快攻",
+                      "flows":  [
+                                    "快攻"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en22",
+                      "name":  "吟游诗人",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en23",
+                      "name":  "抄写员",
+                      "owner":  "en",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en24",
+                      "name":  "达尔文",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en25",
+                      "name":  "法拉第",
+                      "owner":  "en",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en26",
+                      "name":  "爱伦·坡",
+                      "owner":  "en",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en27",
+                      "name":  "塞缪尔·约翰逊",
+                      "owner":  "en",
+                      "tier":  3,
+                      "source":  "quest",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en28",
+                      "name":  "玛丽·雪莱",
+                      "owner":  "en",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en29",
+                      "name":  "梅尔维尔",
+                      "owner":  "en",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "en30",
+                      "name":  "弥尔顿",
+                      "owner":  "en",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "ja01",
+                      "name":  "棋士",
+                      "owner":  "ja",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja02",
+                      "name":  "居合",
+                      "owner":  "ja",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja03",
+                      "name":  "浪人",
+                      "owner":  "ja",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja04",
+                      "name":  "飛脚",
+                      "owner":  "ja",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja05",
+                      "name":  "千利休",
+                      "owner":  "ja",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja06",
+                      "name":  "宮本武蔵",
+                      "owner":  "ja",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja07",
+                      "name":  "世阿弥",
+                      "owner":  "ja",
+                      "tier":  3,
+                      "source":  "quest",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja08",
+                      "name":  "紫式部",
+                      "owner":  "ja",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  1
+                  },
+                  {
+                      "id":  "ja09",
+                      "name":  "俳人",
+                      "owner":  "ja",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja10",
+                      "name":  "行商",
+                      "owner":  "ja",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja11",
+                      "name":  "表記切替",
+                      "owner":  "ja",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja12",
+                      "name":  "葛飾北斎",
+                      "owner":  "ja",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja13",
+                      "name":  "清少納言",
+                      "owner":  "ja",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja14",
+                      "name":  "松尾芭蕉",
+                      "owner":  "ja",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "通用",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "ja15",
+                      "name":  "巴御前",
+                      "owner":  "ja",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "押落点",
+                      "flows":  [
+                                    "押落点"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu01",
+                      "name":  "译者学徒",
+                      "owner":  "neutral",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu02",
+                      "name":  "驿卒",
+                      "owner":  "neutral",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu03",
+                      "name":  "镖师",
+                      "owner":  "neutral",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu04",
+                      "name":  "商队护卫",
+                      "owner":  "neutral",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu05",
+                      "name":  "佣兵",
+                      "owner":  "neutral",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu06",
+                      "name":  "驼队",
+                      "owner":  "neutral",
+                      "tier":  1,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu07",
+                      "name":  "张骞",
+                      "owner":  "neutral",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu08",
+                      "name":  "马可·波罗",
+                      "owner":  "neutral",
+                      "tier":  2,
+                      "source":  "gift",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu09",
+                      "name":  "伊本·白图泰",
+                      "owner":  "neutral",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu10",
+                      "name":  "阿倍仲麻吕",
+                      "owner":  "neutral",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu11",
+                      "name":  "商博良",
+                      "owner":  "neutral",
+                      "tier":  2,
+                      "source":  "pack",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu12",
+                      "name":  "郑和",
+                      "owner":  "neutral",
+                      "tier":  2,
+                      "source":  "quest",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu13",
+                      "name":  "玄奘",
+                      "owner":  "neutral",
+                      "tier":  3,
+                      "source":  "quest",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu14",
+                      "name":  "亚历山大·冯·洪堡",
+                      "owner":  "neutral",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu15",
+                      "name":  "徐霞客",
+                      "owner":  "neutral",
+                      "tier":  3,
+                      "source":  "pack",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  2
+                  },
+                  {
+                      "id":  "nu16",
+                      "name":  "无名译者",
+                      "owner":  "neutral",
+                      "tier":  4,
+                      "source":  "quest",
+                      "source_flow":  "中立",
+                      "flows":  [
+                                    "*"
+                                ],
+                      "copies":  1
+                  }
+              ],
+    "goals":  {
+                  "zh":  {
+                             "starter":  {
+                                             "zh01":  2,
+                                             "zh02":  2,
+                                             "zh03":  2,
+                                             "zh04":  2,
+                                             "zh10":  2,
+                                             "zh12":  1,
+                                             "zh22":  2,
+                                             "zh23":  2,
+                                             "zh24":  2,
+                                             "nu04":  1,
+                                             "nu05":  1,
+                                             "nu06":  1
+                                         },
+                             "starter_id":  "zh-gift-starter",
+                             "chosen":  "拼字",
+                             "flows":  {
+                                           "拼字":  {
+                                                      "zh01":  2,
+                                                      "zh02":  2,
+                                                      "zh03":  2,
+                                                      "zh04":  2,
+                                                      "zh05":  2,
+                                                      "zh06":  2,
+                                                      "zh07":  1,
+                                                      "zh08":  1,
+                                                      "zh21":  2,
+                                                      "zh22":  2,
+                                                      "zh23":  1,
+                                                      "nu03":  1
+                                                  },
+                                           "成语":  {
+                                                      "zh09":  2,
+                                                      "zh10":  2,
+                                                      "zh11":  2,
+                                                      "zh12":  2,
+                                                      "zh13":  2,
+                                                      "zh14":  2,
+                                                      "zh15":  1,
+                                                      "zh22":  2,
+                                                      "zh23":  2,
+                                                      "nu05":  2,
+                                                      "nu03":  1
+                                                  }
+                                       },
+                             "flow_ids":  {
+                                              "拼字":  "zh-merge",
+                                              "成语":  "zh-idiom"
+                                          },
+                             "any_targets":  [
+                                                 "拼字",
+                                                 "成语"
+                                             ]
+                         },
+                  "en":  {
+                             "starter":  {
+                                             "en01":  2,
+                                             "en02":  1,
+                                             "en05":  2,
+                                             "en08":  1,
+                                             "en11":  2,
+                                             "en12":  1,
+                                             "en13":  2,
+                                             "en18":  1,
+                                             "en19":  1,
+                                             "en22":  2,
+                                             "en23":  2,
+                                             "en25":  1,
+                                             "nu05":  1,
+                                             "nu06":  1
+                                         },
+                             "starter_id":  "en-gift-starter",
+                             "chosen":  "词缀",
+                             "flows":  {
+                                           "词缀":  {
+                                                      "en01":  2,
+                                                      "en03":  1,
+                                                      "en04":  1,
+                                                      "en05":  1,
+                                                      "en06":  1,
+                                                      "en07":  1,
+                                                      "en08":  2,
+                                                      "en09":  1,
+                                                      "en18":  2,
+                                                      "en19":  2,
+                                                      "en22":  2,
+                                                      "en23":  2,
+                                                      "en25":  2
+                                                  },
+                                           "时态":  {
+                                                      "en10":  2,
+                                                      "en11":  2,
+                                                      "en12":  2,
+                                                      "en13":  2,
+                                                      "en14":  2,
+                                                      "en15":  1,
+                                                      "en16":  2,
+                                                      "en17":  1,
+                                                      "en22":  2,
+                                                      "en23":  2,
+                                                      "en26":  1,
+                                                      "en29":  1
+                                                  }
+                                       },
+                             "flow_ids":  {
+                                              "词缀":  "en-affix",
+                                              "时态":  "en-tense"
+                                          },
+                             "any_targets":  [
+                                                 "词缀",
+                                                 "时态"
+                                             ],
+                             "cross_flow_deck_ids":  [
+                                                         "en18",
+                                                         "en19"
+                                                     ]
+                         },
+                  "ja":  {
+                             "starter":  {
+                                             "ja01":  2,
+                                             "ja02":  2,
+                                             "ja03":  2,
+                                             "ja04":  2,
+                                             "ja05":  2,
+                                             "ja09":  2,
+                                             "ja10":  2,
+                                             "ja11":  1,
+                                             "nu03":  1,
+                                             "nu04":  1,
+                                             "nu05":  1,
+                                             "nu06":  1,
+                                             "nu07":  1
+                                         },
+                             "starter_id":  "ja-gift-starter",
+                             "chosen":  "押落点",
+                             "flows":  {
+                                           "押落点":  {
+                                                       "ja01":  2,
+                                                       "ja02":  2,
+                                                       "ja03":  2,
+                                                       "ja04":  2,
+                                                       "ja05":  2,
+                                                       "ja06":  2,
+                                                       "ja07":  1,
+                                                       "ja08":  1,
+                                                       "ja09":  2,
+                                                       "ja10":  2,
+                                                       "ja14":  1,
+                                                       "ja15":  1
+                                                   }
+                                       },
+                             "flow_ids":  {
+                                              "押落点":  "ja-yomi"
+                                          },
+                             "any_targets":  [
+                                                 "押落点"
+                                             ]
+                         }
+              },
+    "tutorial":  {
+                     "zh-t1":  {
+                                   "profession":  [
+                                                      "zh08"
+                                                  ],
+                                   "shared":  "nu12"
+                               },
+                     "zh-t2":  {
+                                   "profession":  [
+                                                      "zh26",
+                                                      "zh29"
+                                                  ],
+                                   "shared":  "nu13"
+                               },
+                     "zh-t3":  {
+                                   "profession":  [
+                                                      "zh15",
+                                                      "zh20"
+                                                  ],
+                                   "shared":  "nu16"
+                               },
+                     "en-t1":  {
+                                   "profession":  [
+                                                      "en09"
+                                                  ],
+                                   "shared":  "nu12"
+                               },
+                     "en-t2":  {
+                                   "profession":  [
+                                                      "en27"
+                                                  ],
+                                   "shared":  "nu13"
+                               },
+                     "en-t3":  {
+                                   "profession":  [
+                                                      "en16",
+                                                      "en17",
+                                                      "en30"
+                                                  ],
+                                   "shared":  "nu16"
+                               },
+                     "ja-t1":  {
+                                   "profession":  [
+
+                                                  ],
+                                   "shared":  "nu12"
+                               },
+                     "ja-t2":  {
+                                   "profession":  [
+                                                      "ja07"
+                                                  ],
+                                   "shared":  "nu13"
+                               },
+                     "ja-t3":  {
+                                   "profession":  [
+                                                      "ja08"
+                                                  ],
+                                   "shared":  "nu16"
+                               }
+                 },
+    "pack":  {
+                 "slots":  2,
+                 "class_slots":  1,
+                 "weights":  [
+                                 50,
+                                 35,
+                                 15,
+                                 0
+                             ],
+                 "zero_weight":  "uniform",
+                 "min_tier":  2,
+                 "exhaustion":  "materials",
+                 "empty_slot_materials":  0,
+                 "pity":  [
+
+                          ],
+                 "empty_pack_materials":  40
+             },
+    "tierCosts":  [
+                      30,
+                      60,
+                      120,
+                      null
+                  ]
+}
