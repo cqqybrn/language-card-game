@@ -11,6 +11,7 @@ import { checkAnswer, correctAnswer, settleShort } from './question-session';
 import { loadRanked } from './content/registry';
 import type { CardInst, Lang, Minion, Option, QuizResult, RoundPlan, Side, WordClass } from './types';
 import { mountFirstBatch } from './first-batch/match-ui';
+import { isTrialNoQuizSearch } from './first-batch/trial-noquiz';
 
 const app = document.getElementById('app')!;
 const modal = document.getElementById('modal')!;
@@ -750,8 +751,9 @@ async function startGame() {
   render();
 }
 
-if(new URLSearchParams(location.search).get('profile')==='first-batch-91/s3-v1')void import('./collection/ui').then(({mountCollection})=>mountCollection(app,new URLSearchParams(location.search).get('save'))).catch(e=>{app.textContent=String(e);});
-else if(new URLSearchParams(location.search).get('profile')==='first-batch')mountFirstBatch(app);
+const urlParams=new URLSearchParams(location.search);
+if(urlParams.get('profile')==='first-batch-91/s3-v1')void import('./collection/ui').then(({mountCollection})=>mountCollection(app,urlParams.get('save'))).catch(e=>{app.textContent=String(e);});
+else if(urlParams.get('profile')==='first-batch')mountFirstBatch(app,undefined,{trialNoQuiz:isTrialNoQuizSearch(location.search)});
 else {
   render();
   // 方便在浏览器里调试
