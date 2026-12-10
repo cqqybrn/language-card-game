@@ -363,3 +363,125 @@ audit deepEqual；回放含真实题正确项，仅可信QA使用，不可交付
 - Wordcraft 尚缺 101 共享手牌容量/结构性私选契约，显式拒绝；最新已审中文片的 zh02/zh08 原有局部处理不在本单改动，完整真实合体源身份与王羲之9→13集成夹具仍待101，不假造开放/通过。
 
 **更新回滚合同：** 本单实际合前主线记录为 `939d7e0c81b51bc275e10a2143d95a8d774a545b`（正式合并前主程再采）。预计 `git merge --no-ff <最终冻结SHA>` 的实际主线合并 SHA：**待主程填写**。仅对该合并 `git revert -m 1 <实际合并SHA>`，代码/README/测试/JSONL 随同一提交还原，继承的四片不撤。异家此前已在 939d7e0 对旧 bb94273 做过真实临时树回滚，tree 7194ef42…完全恢复；本次候选仍需异家按前章 TEMP detached 临时树步骤实际复演，预计合并后262（260+2 TODO）、回滚后248（246+2 TODO），核对回滚树 SHA 与合前一致、旧 digest 与 JSONL/入口存在状态，并以本次32条新封存及42+32原探针验证合并结果，正式 main 不动。实际合并 SHA 不可用临时演练 SHA 或分支合并 SHA 冒充。
+
+
+## 101 shared stage 1 ? identity, copy, physical death and capacity
+
+Base: `9793d963bceeee7ca94b48c1965f2a955deb6640`. Authority:
+b8bbc76 ?6, ceac7d9 ?7, bb2a46b ?8, 24cd4b9 ?9, 52cc08c ?10
+and dac5452 Wordcraft ?4. This is an independent shared-stage candidate,
+not a declaration that all 91 cards or seven ultimates are playable.
+
+- `components(unit)` exposes each stable constituent's UID, current
+  definition, kind (`native/generated/copy/evolved`) and applicable paid
+  play UID. Simple all-native merges retain the existing one-to-one
+  `origins/ids` arrays; mixed/evolved/alternate-form constituents are
+  explicit. `exactUnit(g,s,uid)` tests physical entity identity, unlike
+  `findUnit/locate` which also resolve constituent/play UIDs. Retain the
+  existing numerical allocation for native landing (card UID and actual
+  landing UID currently have equal numeric values; semantic binding remains
+  explicit in `Play.unitUid`). New native placement retains its actual
+  incoming anchor; existing-unit absorb retains its actual anchor. The
+  absorbed physical UID is no longer findable by `exactUnit`, and the
+  absorb does not count as a death/new payment.
+- `deathDefinition(unit)` picks the first stable real constituent (anchor
+  if real), with its original definition cost and face stats; a pure
+  derived unit yields no death-record definition. `destroy(g,s,slot,uid)`
+  shares the single lethal path with damage, bypasses shield, consumes
+  reborn once, and does not follow a replacement UID. The destroy test is
+  deliberately component-level on a detached state from real dispatched
+  play; en26 and zh30 remain **unbound**. Their due-round UID+slot global
+  queue and real handler bindings are downstream, not supplied here.
+- `effectiveOrigins(unit,id)` distinguishes active native constituents
+  from retained historic IDs. zh13 locks the exact step-2 entity UID and
+  original effective Li Qingzhao sources at four units; step 7 round end
+  grants one adjective per surviving entity with at least one original
+  effective source. Two independent entities grant two, later absorbed
+  physical UID grants zero, one entity with two constituents grants one.
+  Existing zh09 directional preferences retain their previous exact-UID
+  behavior. Evolution retains physical UID and records new definition
+  as evolved; the previous definition no longer supplies active origins.
+- `copyOrigin(g,s,source,host,2)` filters the real board and shared
+  budget before choosing. Original native sources charge their original
+  paid play UID; ordinary generated sources charge this actual Bi Sheng
+  play UID. No fabricated generated-token native history. `extra` rechecks
+  host, adjacency, nearest available destination and budget; copies are
+  pure derivatives, with no paid source/entry hooks. For ambiguous mixed
+  sources containing copied components and unattributable permanent
+  keywords, decline rather than transmit copied words. The two original
+  zh24 TODO bodies now run unchanged as actual public command tests. An
+  additional actual ink-derived copy cannot be used as another source.
+- `HAND_CAP=7`, `AFFIX_HAND_CAP=3`, `handHasSpace(player)`,
+  `affixHandHasSpace(player)` enforce current instance counts (paid
+  cards already removed from hand; words not counted). Common generation,
+  hand-copy, deck-to-hand and backwater draw check these caps. Initial
+  explicit fixture hands are not truncated (tests may preload future
+  plays); no new default draw schedule or future-return discard rule was
+  invented. The actual generation fixture fills seven remaining slots
+  after payment, and separately three affixes, and checks shield fallback
+  without generating an additional card.
+- Wordcraft / 63 API: `structuralAttach(affix,host)` is independent of
+  current attach quota and cost; `canAttach(g,s,affix,host)` adds the
+  current quota. `structuralAffixHosts(g,s,ids?)` returns only definition
+  IDs with actual still-in-hand host UIDs; use no filter for initial
+  candidate discovery, pass frozen IDs for settlement revalidation.
+  `freezeStructuralAffixes(g,s)` privately samples at most three IDs
+  using the deterministic private candidate sampler (no combat RNG);
+  call exactly at own final planning confirmation, retain the returned
+  frozen IDs in the private plan and revalidate them at release, without
+  expanding the pool. Check `affixHandHasSpace` at release, then use
+  `generated(g,s,id,"en",cost)` for one actual card at the prescribed
+  0/1 cost. This API does not bind Wordcraft, expose a new ultimate,
+  choose after reveal, issue a quiz or consume attach quota. 63 must
+  connect actual final-confirm sampling/selection, two-window release
+  and fallback with real signed D1 fixtures. The public dispatch test
+  of Wang Xizhi truly absorbs 3+2 attack into native 4 attack, retains
+  three original payment records and zero merge deaths; 63 must add
+  the actual 9?13 D1 Yizi fixture (not a fabricated 9/9 state).
+- Remaining 101 work is not passed: permanent payment-order history
+  incl. pre-removal snapshot (en14), dynamic instance future en17,
+  free legal native affix en21, en26/zh30 marking and binding, live
+  symmetrically shared keywords/shield zh18, private opening move zh27,
+  en27 word capacity shrink/retain actual consumed UID, en30 frozen
+  history, nu16 expanded component whitelist, nu12 summon, en05 budget
+  prefilter, en29 shield timing, ja11 target-only UID lock and separate
+  snapshot guess/execution results. No handler paths for these were
+  changed; no claim that they pass. Native numbering separation if
+  required beyond semantic mapping would need a separately authorized
+  historical fixture migration.
+
+### Stage 1 gates and rollback
+
+Actual path set: shared `state.ts/round.ts/combat.ts/budget.ts/generation.ts/affix.ts`
+and this README; explicitly permitted `handlers/zh.ts` zh24 minimal
+binding plus `tests/first-batch-zh.test.ts` two TODOs and identity
+fixtures; `tests/first-batch-shared.test.ts` shared capacity/structure
+and destroy component fixtures. No legacy/data/question/engine/replay
+fixture/ORCA/dependency edits. New shared and zh fixtures cover real
+ink-anchor death (Li Qingzhao 3 fee, 2/4 definition, one dead ledger row),
+pure-generated merge, snapshot-four separate/absorbed/composite Li
+Qingzhao, true Wang Xizhi 9 attack, generated-copy recursion denial and
+capacity/structural tests.
+
+All `tests/*.test.ts src/*.test.ts`: 270 tests, 270 pass, zero fail/TODO;
+check/build pass. Old frozen b389c89 2x100/CLI24 gates unchanged and
+pass (see hashes in first freeze). All 32 generated true ultimate D1
+objects and every SHA identical to the existing pinned JSONL; replay
+32/32. Real fixed D1 outputs unchanged:
+`7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9`,
+`42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2`,
+`98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf`.
+Mid fixed stdout SHA
+`be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`.
+No audit hash reseal or JSONL modification.
+
+Rollback contract: actual pre-merge main
+`9793d963bceeee7ca94b48c1965f2a955deb6640`; final actual main merge SHA
+**pending coordinator fill**. After independent reviewer executes a
+real temporary merge and `git revert -m 1 <temporary merge SHA>`,
+verify restored tree equals first-parent tree and rerun all gates.
+On eventual actual merge only, `git revert -m 1 <actual merge SHA>`
+restores this stage's shared implementation, tests and README together;
+do not reset or revert unrelated four-slice/six-ultimate work. This
+candidate does not modify main, install dependencies, or write
+authoritative D: documents.

@@ -2,7 +2,9 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {FirstBatchGame,type Config,type Questions} from "../src/first-batch/game";
 import {nativeRecords,baseComponent} from "../src/first-batch/budget";
-import type {Side,Choice} from "../src/first-batch/state";
+import {handHasSpace,affixHandHasSpace,grant,type Side,type Choice} from "../src/first-batch/state";
+import {freezeStructuralAffixes,structuralAffixHosts} from "../src/first-batch/affix";
+import {destroy} from "../src/first-batch/combat";
 import type {DesignId} from "../src/content/first-batch";
 
 function quiz():Questions{let n=0;const pending=new Map<Side,string>();return {
@@ -174,4 +176,42 @@ test("locked selection defaults to displayed order on commit, exactly once after
   assert.deepEqual(x.view(0).own.hand.map(c=>c.id),q.options.slice(0,2).map(o=>o.value.kind==="definition"?o.value.id:null));
   assert.equal(x.state().trace.filter(t=>t.event==="selection").length,1);
   x.reject(()=>x.send({op:"commit",side:0}),/not-planning/);x.replay();
+});
+
+
+test("101 shared capacity counts actual hand including affixes; generation cannot overflow 7 or 3",()=>{
+  const cards:DesignId[]=["en08","en25","en25","en25","en25","en25","en25","en25"];
+  const x=fixture([cards,[]]);x.begin();x.play(0,"en08",{slot:1});x.end();
+  assert.equal(x.view(0).own.hand.length,7);assert.equal(handHasSpace(x.view(0).own),false);
+  assert.ok(x.view(0).own.board[0]?.keywords.includes("shield"));x.replay();
+  const y=fixture([["en08","en01","en02","en03","en25"],[]]);y.begin();y.play(0,"en08",{slot:1});y.end();
+  assert.equal(y.view(0).own.hand.length,4);assert.equal(affixHandHasSpace(y.view(0).own),false);
+  assert.ok(y.view(0).own.board[0]?.keywords.includes("shield"));y.replay();
+});
+test("101 structural Wordcraft candidates use actual remaining hosts and ignore current attach quota",()=>{
+  const x=fixture([["en25","en01","en06","en09","en10"],[]]);x.begin();
+  const uid=x.find(0,"en25");x.attach(0,"en01",uid);x.attach(0,"en06",uid);
+  const g=x.state();assert.equal(g.players[0].attaches,2);
+  const pool=structuralAffixHosts(g,0),selected=freezeStructuralAffixes(g,0);
+  assert.ok(pool.some(c=>c.id==="en03"&&c.hostUids.includes(x.find(0,"en10"))));
+  assert.ok(pool.every(c=>!c.hostUids.includes(uid)));assert.ok(selected.length<=3);
+  assert.deepEqual(freezeStructuralAffixes(g,0),selected);assert.equal(g.rng,x.state().rng);
+  // This is the structural API, not a Wordcraft release: the ultimate
+  // itself remains explicitly unbound until 63 connects real D1.
+  assert.ok(selected.every(id=>pool.some(c=>c.id===id)));
+  x.end();x.replay();
+});
+
+
+test("101 destroy component (not en26/zh30 binding): exact UID, shield bypass, one reborn then one death",()=>{
+  const x=fixture([["nu06"],[]]);x.begin();x.play(0,"nu06",{slot:2});x.end();
+  // Use the actual unit from the dispatched game; this detached component
+  // test intentionally does not assert that an unbound card called destroy.
+  const g=x.state(),u=g.players[0].board[1]!;grant(u,"shield");grant(u,"reborn");
+  const before=structuredClone(g);
+  assert.equal(destroy(g,0,2,u.uid+1),false);assert.deepEqual(g,before);
+  assert.equal(destroy(g,0,2,u.uid),true);assert.equal(u.hp,1);assert.ok(u.keywords.includes("shield"));assert.ok(!u.keywords.includes("reborn"));assert.equal(g.players[0].dead.length,0);
+  assert.equal(destroy(g,0,2,u.uid),true);assert.equal(g.players[0].board[1],null);
+  assert.deepEqual(g.players[0].dead,[{uid:u.uid,id:"nu06",cost:3,atk:2,hp:5}]);
+  assert.equal(destroy(g,0,2,u.uid),false);assert.equal(g.players[0].dead.length,1);
 });

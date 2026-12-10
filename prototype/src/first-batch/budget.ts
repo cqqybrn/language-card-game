@@ -1,4 +1,4 @@
-import {log,at,other,empty,uid,keyword,grant,card,def,type State,type Side,type Unit,type Play} from "./state";
+import {log,at,other,empty,uid,keyword,grant,card,def,components,realComponent,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,type State,type Side,type Unit,type Play} from "./state";
 import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
 import {KEYWORDS} from "../content/first-batch";
@@ -51,6 +51,26 @@ export function baseComponent(g:State,s:Side,r:NativeRecord,kind:"replay"|"borro
   if(kind==="replay"&&play.card.id==="en19"&&priorityUseful(g,s,i))return {type:"priority",slot:i};
   if(play.card.id==="nu04"&&at(g,s,i)&&!keyword(g,at(g,s,i)!,"shield"))return {type:"shield",slot:i,temporary:kind==="once"};
 }
+function copyHost(g:State,s:Side,p:Play){
+  const u=findUnit(g,s,p.card.uid);
+  return u&&effectiveOrigins(u,p.card.id).includes(p.card.uid)?u:null;
+}
+/** Resolve the chargeable original before selection (never invent a paid
+ * origin for an ordinary summoned token). A pure copy cannot be a source.
+ * Mixed constituents containing copied keywords are not safely attributable. */
+export function copyOrigin(g:State,s:Side,source:Unit|null,host:Play,size:1|2,checkBudget=true){
+  if(!source||!g.players[s].board.includes(source))return undefined;
+  const parts=components(source);
+  if(parts.every(c=>c.kind==="copy")||parts.some(c=>c.kind==="copy")&&source.keywords.length)return undefined;
+  const part=parts.find(c=>realComponent(c)&&c.playUid!==undefined);
+  if(part){
+    const r=nativeRecord(g,part.playUid!);
+    return r?.side===s&&(!checkBudget||budgetAvailable(g,s,r.origin))?r.origin:undefined;
+  }
+  if(size!==2||host.card.id!=="zh24"||!parts.some(c=>c.kind==="generated"))return undefined;
+  const r=nativeRecord(g,host.card.uid);
+  return r?.side===s&&r.play.round===g.round&&copyHost(g,s,host)&&(!checkBudget||budgetAvailable(g,s,r.origin))?r.origin:undefined;
+}
 export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Component){
   const r=nativeRecord(g,origin,kind==="once");
   if(!r){log(g,"extra-invalid-origin",{s,origin,kind});return false;}
@@ -66,11 +86,21 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
     }else return false;
   }else if(kind==="copy"){
     if(component.type==="handCopy"){
-      if(r.side!==s||r.play.round!==g.round-1||r.status==="pending"||!legalDefinition(r.play.card.id,g.players[s].profession??(def(id).cls==="neutral"?undefined:def(id).cls as "zh"|"en"|"ja")))return false;
+      if(!handHasSpace(g.players[s])||def(id).type==="affix"&&!affixHandHasSpace(g.players[s])||r.side!==s||r.play.round!==g.round-1||r.status==="pending"||!legalDefinition(r.play.card.id,g.players[s].profession??(def(id).cls==="neutral"?undefined:def(id).cls as "zh"|"en"|"ja")))return false;
     }else if(component.type==="copy"){
-      if(component.source.token||!g.players[s].board.includes(component.source)||r.side!==s||!component.source.origins.includes(origin)||!empty(g,s,component.slot)||![1,2].includes(component.size))return false;
-      // The only explicit printed 2/2 exception is Bi Sheng (zh24).
-      if(component.size===2&&!g.players[s].plans.some(p=>p.card.id==="zh24"&&p.unitUid!==undefined&&g.players[s].board.some(u=>u?.origins.includes(p.card.uid))))return false;
+      if(r.side!==s||!empty(g,s,component.slot)||![1,2].includes(component.size))return false;
+      if(component.size===1){
+        if(copyOrigin(g,s,component.source,r.play,1,false)!==origin||!r.play.card.affixes.some(a=>a.id==="en06")||
+          component.source!==copyHost(g,s,r.play)||nearest(g,s,g.players[s].board.indexOf(component.source)+1)!==component.slot)return false;
+      }else{
+        // Bi Sheng selects only an adjacent actual source. Recheck it here
+        // and verify the same host-origin or native-origin budget key.
+        const host=g.players[s].plans.find(p=>p.card.id==="zh24"&&p.unitUid!==undefined&&
+          copyHost(g,s,p)&&nearest(g,s,g.players[s].board.indexOf(copyHost(g,s,p))+1)===component.slot&&
+          adjacent(g.players[s].board.indexOf(copyHost(g,s,p))+1).some(i=>at(g,s,i)===component.source)&&
+          copyOrigin(g,s,component.source,p,2,false)===origin);
+        if(!host)return false;
+      }
     }else return false;
   }else{
     const expected=baseComponent(g,s,r,kind,kind==="once"&&component.type==="damage"?component.amount:Infinity);
@@ -87,7 +117,7 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
       case "shield":grant(at(g,s,component.slot),"shield",component.temporary?g.round:undefined);break;
       case "priority":g.priority.push({side:s,slot:component.slot,correct:false});break;
       case "handCopy":{const c=card(g,id);g.players[s].hand.push(c);log(g,"hand-copy",{s,origin,uid:c.uid,id});break;}
-      case "copy":{const original=component.source,id=uid(g);g.players[s].board[component.slot-1]={uid:id,origins:[id],ids:[],id:original.id,atk:component.size,hp:component.size,maxHp:component.size,keywords:original.keywords.filter(k=>KEYWORDS.includes(k)),temporary:{},extra:false,frozen:false,newThisRound:false,form:original.form,token:true};break;}
+      case "copy":{const original=component.source,id=uid(g);g.players[s].board[component.slot-1]={uid:id,origins:[id],ids:[],id:original.id,atk:component.size,hp:component.size,maxHp:component.size,keywords:original.keywords.filter(k=>KEYWORDS.includes(k)),temporary:{},extra:false,frozen:false,newThisRound:false,form:original.form,token:true,...(original.id.startsWith("first-batch/token/")?{copied:true as const}:{})};break;}
     }
   }finally{executing.delete(g);}return true;
 }

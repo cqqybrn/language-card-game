@@ -1,5 +1,5 @@
 import {FIRST_BATCH_CARDS,type DesignId,type CardClass} from "../content/first-batch";
-import {card,def,log,type State,type Side,type Card,type Unit} from "./state";
+import {card,def,log,handHasSpace,affixHandHasSpace,components,realComponent,type State,type Side,type Card,type Unit} from "./state";
 export type Profession=Exclude<CardClass,"neutral">;
 /** The blueprint class is the profession boundary. Mixed legacy fixtures are
  * supported without inferring a profession from an enemy's cards. */
@@ -10,14 +10,15 @@ export function generationPool(profession:Profession|undefined,filter:(d:typeof 
   return FIRST_BATCH_CARDS.filter(d=>legalDefinition(d.id,profession)&&filter(d)).map(d=>d.id);
 }
 export function generated(g:State,s:Side,id:DesignId,profession:Profession|undefined,cost=def(id).cost):Card|undefined{
-  if(!legalDefinition(id,g.players[s].profession??profession))return;
+  if(!legalDefinition(id,g.players[s].profession??profession)||!handHasSpace(g.players[s])||def(id).type==="affix"&&!affixHandHasSpace(g.players[s]))return;
   const c=card(g,id,cost);g.players[s].hand.push(c);log(g,"generated",{s,uid:c.uid,id,cost});return c;
 }
 export function deckPool(g:State,s:Side,filter:(c:Card)=>boolean,profession=g.players[s].profession){
   return g.players[s].deck.filter(c=>legalDefinition(c.id,g.players[s].profession??profession)&&filter(c));
 }
 export function takeDeck(g:State,s:Side,uid:number,profession=g.players[s].profession):Card|undefined{
-  const p=g.players[s],i=p.deck.findIndex(x=>x.uid===uid&&legalDefinition(x.id,p.profession??profession));if(i<0)return;
+  const p=g.players[s];if(!handHasSpace(p))return;const i=p.deck.findIndex(x=>x.uid===uid&&legalDefinition(x.id,p.profession??profession));if(i<0)return;
+  if(def(p.deck[i].id).type==="affix"&&!affixHandHasSpace(p))return;
   const c=p.deck.splice(i,1)[0];p.hand.push(c);log(g,"deck-to-hand",{s,uid,id:c.id});return c;
 }
 
@@ -29,6 +30,8 @@ export function evolveFromDeck(g:State,s:Side,u:Unit,deckUid:number,legal:(c:Car
   const p=g.players[s],i=p.deck.findIndex(c=>c.uid===deckUid&&legalDefinition(c.id,p.profession??profession)&&def(c.id).type==="minion"&&legal(c));
   if(i<0)return false;
   const [c]=p.deck.splice(i,1),d=def(c.id),f=d.forms?.[0],hurt=u.maxHp-u.hp;
+  const origin=components(u).find(realComponent)?.playUid;
+  u.components=[{uid:u.uid,id:c.id,kind:"evolved",...(origin!==undefined?{playUid:origin}:{}),...(d.forms?{form:0 as const}:{})}];
   u.id=c.id;u.ids=[c.id];u.atk=f?.atk??d.atk!;u.maxHp=f?.hp??d.hp!;u.hp=Math.max(1,u.maxHp-hurt);
   u.keywords=[...(f?.keywords??d.keywords)];u.temporary={};u.extra=false;u.form=d.forms?0:undefined;
   log(g,"evolved",{s,uid:u.uid,deckUid,id:c.id});return true;

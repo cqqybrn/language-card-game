@@ -1,14 +1,23 @@
-import { at, other, keyword, remove, log, exists, def, type State, type Side, type Unit } from "./state";
-import type {DesignId} from "../content/first-batch";
+import { at, other, keyword, remove, log, exists, deathDefinition, type State, type Side, type Unit } from "./state";
 export function hero(g:State,s:Side,n:number){if(n<=0)return;const p=g.players[s];if(p.heroShield){p.heroShield=false;log(g,"hero-shield",{s,n});return;}p.hp-=n;log(g,"hero-damage",{s,n,hp:p.hp});}
 export function damage(g:State,s:Side,i:number,n:number):number {
   const u=at(g,s,i);if(!u||n<=0)return 0;
   if(keyword(g,u,"shield")){remove(u,"shield");log(g,"shield",{s,i,uid:u.uid,n});return 0;}
   const over=Math.max(0,n-u.hp);u.hp-=n;log(g,"unit-damage",{s,i,uid:u.uid,n,hp:u.hp});
-  if(u.hp<=0){if(keyword(g,u,"reborn")){remove(u,"reborn");u.hp=1;log(g,"reborn",{s,i,uid:u.uid});return 0;}
-    if(!u.token){const d=def(u.id as DesignId),f=d.forms?.[u.form??0];g.players[s].dead.push({uid:u.uid,id:d.id,cost:d.cost,atk:f?.atk??d.atk!,hp:f?.hp??d.hp!});}
-    g.players[s].board[i-1]=null;log(g,"death",{s,i,uid:u.uid});return over;}
+  if(u.hp<=0)return lethal(g,s,i,u)?over:0;
   return 0;
+}
+function lethal(g:State,s:Side,i:number,u:Unit){
+  if(keyword(g,u,"reborn")){remove(u,"reborn");u.hp=1;log(g,"reborn",{s,i,uid:u.uid});return false;}
+  const d=deathDefinition(u);if(d)g.players[s].dead.push({uid:u.uid,...d});
+  g.players[s].board[i-1]=null;log(g,"death",{s,i,uid:u.uid});return true;
+}
+/** Destruction is not damage: no shield check, no overflow, one death/reborn
+ * resolution. Optional expected UID prevents chasing later occupants. */
+export function destroy(g:State,s:Side,i:number,expectedUid:number){
+  const u=at(g,s,i);if(!u||u.uid!==expectedUid)return false;
+  log(g,"destroy",{s,i,uid:u.uid});
+  lethal(g,s,i,u);return true;
 }
 type HeroAttack=(s:Side,i:number,u:Unit)=>void;
 function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack) {

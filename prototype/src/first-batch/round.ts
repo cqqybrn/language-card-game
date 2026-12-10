@@ -1,4 +1,4 @@
-import { at, other, findUnit, grant, has, unit, merge, nearest, snapshot, open, exists, log, def, draw, random, word, type State, type Side, type Play } from "./state";
+import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, nearest, snapshot, open, exists, log, def, draw, random, word, type State, type Side, type Play } from "./state";
 import { HANDLERS, type Context } from "./handlers";
 import { combat } from "./combat";
 import {affixPlacement,affixBefore,affixAfter} from "./affix";
@@ -51,7 +51,11 @@ export function resolve(g:State) {
       log(g,"placed",{s,slot:i,uid:u.uid,origins:u.origins,arrival:x.arrival});
     }
   }
-  phase(g,"2-snapshot");g.snapshot=snapshot(g);g.snapshotSix=[exists(g,0,6),exists(g,1,6)];log(g,"snapshot",{board:g.snapshot,six:g.snapshotSix});
+  phase(g,"2-snapshot");g.snapshot=snapshot(g);
+  const zh13Sources=([0,1] as const).map(s=>g.snapshot![s].filter(Boolean).length===4?
+    g.players[s].board.flatMap(u=>u?effectiveOrigins(u,"zh13").length?[{uid:u.uid,origins:effectiveOrigins(u,"zh13")}]:[]:[]):[]);
+  if(zh13Sources.some(a=>a.length))g.zh13Sources=zh13Sources as State["zh13Sources"];else delete g.zh13Sources;
+  g.snapshotSix=[exists(g,0,6),exists(g,1,6)];log(g,"snapshot",{board:g.snapshot,six:g.snapshotSix});
   const forced=new Set<number>();
   const ctx=(s:Side,p:Play):Context=>({g,side:s,play:p,four:g.snapshot![s].filter(Boolean).length===4,ownCount:g.snapshot![s].filter(Boolean).length,
     roundPlays:plays[s],forceHit:uid=>{if(plays[s].some(q=>q.card.uid===uid)){forced.add(uid);log(g,"force-guess",{s,uid});}}});
@@ -88,7 +92,11 @@ export function finishRound(g:State){
   phase(g,"7-combat");if(g.players.every(p=>p.hp>0))combat(g,(side,slot,unit)=>{for(const id of unit.ids)HANDLERS[id]?.afterHeroAttack?.({g,side,slot,unit});});
   phase(g,"7-afterCombat");if(g.players.every(p=>p.hp>0))unitPhase(g,"afterCombat");
   phase(g,"7-roundEnd");if(g.players.every(p=>p.hp>0))unitPhase(g,"roundEnd");
-  for(const s of order(g))if(g.snapshot![s].filter(Boolean).length===4)for(const u of g.snapshot![s])if(u?.ids.includes("zh13")&&findUnit(g,s,u.uid))word(g,s,"a");
+  for(const s of order(g))for(const entry of g.zh13Sources?.[s]??[]){
+    const u=exactUnit(g,s,entry.uid);
+    if(u&&effectiveOrigins(u,"zh13").some(origin=>entry.origins.includes(origin)))word(g,s,"a");
+  }
+  delete g.zh13Sources;
   g.priority=[];
   for(const p of g.players){p.heroShield=false;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)delete u.temporary[k as keyof typeof u.temporary];}}
   clearUltimateRound(g);

@@ -476,10 +476,8 @@ test("zh24 a unit created by copy never becomes a new legal copy origin",()=>{
   assert.equal(x.state().budget[0].length,0);assert.ok(board(x.state())[4]?.keywords.includes("shield"));
   assert.equal(board(x.state())[3]?.uid,copy.uid);assert.equal(logs(x.state(),"extra").length,1);x.replay();
 });
-// 101: ordinary generated source provenance and host-origin copy budget are
-// not represented by the frozen shared extra(copy) API. Keep this actual
-// acceptance fixture as TODO rather than assert the current wrong fallback.
-test.todo("zh24 ordinary generated ink copies to 2/2 charging Bi Sheng's native UID (101 shared API pending)",()=>{
+// 101: actual ordinary generated source, charged to the native Bi Sheng.
+test("zh24 ordinary generated ink copies to 2/2 charging Bi Sheng's native UID",()=>{
   const x=fixture([["zh11","zh24"],[]]);x.begin();x.play(0,"zh11",{target:2});x.end();
   const ink=board(x.state())[1]!;assert.equal(ink.token,true);assert.equal(ink.atk,1);assert.deepEqual(ink.ids,[]);
   x.begin();const bi=x.play(0,"zh24",{slot:3,direction:"left"},true);x.end();
@@ -489,7 +487,7 @@ test.todo("zh24 ordinary generated ink copies to 2/2 charging Bi Sheng's native 
   const extra=logs(x.state(),"extra").at(-1)?.data as {origin:number;component:{source:Unit}};
   assert.equal(extra.origin,bi);assert.equal(extra.component.source.uid,ink.uid);x.replay();
 });
-test.todo("zh24 two distinct ordinary generated inks yield just one selected copy and one host budget (101 shared API pending)",()=>{
+test("zh24 two distinct ordinary generated inks yield just one selected copy and one host budget",()=>{
   const x=fixture([["zh11","zh11","zh24"],[]]);x.begin();
   x.play(0,"zh11",{target:2});x.play(0,"zh11",{target:4});x.end();
   const ink=board(x.state())[3]!;
@@ -543,4 +541,55 @@ test("all independently completed Chinese cards use actual independent n/v/a que
     x.play(0,id,choice,true);x.end();
     assert.equal(x.state().players[0].asked,d.question.native?1:0);x.replay();
   }
+});
+
+
+test("101 ink anchor keeps physical UID, real Li Qingzhao constituent and one original definition death",()=>{
+  const x=fixture([["zh11","zh13","zh02"],["zh08","zh22","zh22"]]);x.begin();
+  const li=x.play(0,"zh13",{slot:3});x.play(0,"zh11",{target:2});x.end();
+  const ink=board(x.state())[1]!.uid;assert.notEqual(ink,li);
+  x.begin();const merged=x.play(0,"zh02",{target:2,direction:"right"});
+  x.play(1,"zh22",{slot:1});x.play(1,"zh22",{slot:3});x.play(1,"zh08",{slot:2});x.end();
+  const u=x.result(merged).boards[0][1]!;
+  assert.equal(u.uid,ink);assert.equal(u.id,"first-batch/token/ink");assert.equal(u.token,false);
+  assert.deepEqual(u.components,[{uid:ink,id:"first-batch/token/ink",kind:"generated"},{uid:li,id:"zh13",kind:"native",playUid:li}]);
+  assert.equal(x.result(merged).boards[0][2],null);
+  assert.deepEqual(x.state().players[0].dead,[{uid:ink,id:"zh13",cost:3,atk:2,hp:4}]);
+  assert.equal(x.state().players[0].allHistory.filter(p=>p.card.uid===li).length,1);
+  assert.equal(x.state().players[0].allHistory.some(p=>p.card.uid===ink),false);x.replay();
+});
+test("101 two pure ordinary inks merge without becoming native or recording a false origin",()=>{
+  const x=fixture([["zh11","zh11","zh02"],[]]);x.begin();x.play(0,"zh11",{target:2});x.play(0,"zh11",{target:3});x.end();
+  const a=board(x.state())[1]!.uid,b=board(x.state())[2]!.uid;
+  x.begin();x.play(0,"zh02",{target:2,direction:"right"});x.end();
+  const u=board(x.state())[1]!;
+  assert.equal(u.uid,a);assert.equal(u.token,true);assert.deepEqual(u.origins,[a,b]);
+  assert.ok(u.components?.every(c=>c.kind==="generated"&&c.playUid===undefined));
+  assert.equal(x.state().players[0].allHistory.some(p=>[a,b].includes(p.card.uid)),false);x.replay();
+});
+test("101 Li Qingzhao snapshot tracks entities not absorbed origins or repeated constituents",()=>{
+  const x=fixture([["zh13","zh13","nu06","nu06","zh02","nu06"],[]]);x.begin();
+  const a=x.play(0,"zh13",{slot:1}),b=x.play(0,"zh13",{slot:2});x.play(0,"nu06",{slot:3});x.play(0,"nu06",{slot:4});x.end();
+  assert.equal(x.state().players[0].words.filter(w=>w.resourceClass==="a").length,2);
+  x.begin();x.play(0,"zh02",{target:1,direction:"right"});x.end();
+  assert.equal(board(x.state())[0]?.uid,a);assert.ok(board(x.state())[0]?.origins.includes(b));assert.equal(board(x.state())[1],null);
+  assert.equal(x.state().players[0].words.filter(w=>w.resourceClass==="a").length,3);
+  x.begin();x.play(0,"nu06",{slot:5});x.end();
+  assert.equal(x.state().players[0].words.filter(w=>w.resourceClass==="a").length,4);x.replay();
+});
+test("101 Wang Xizhi genuinely absorbs 3 and 2 attack originals into one 9 attack anchor",()=>{
+  const x=fixture([["zh08","zh05","zh06"],[]]);x.begin();
+  const a=x.play(0,"zh05",{slot:2}),b=x.play(0,"zh06",{slot:4}),anchor=x.play(0,"zh08",{slot:3});x.end();
+  const u=board(x.state())[2]!;assert.equal(u.uid,anchor);assert.equal(u.atk,9);assert.equal(u.maxHp,9);
+  assert.deepEqual(u.origins,[anchor,a,b]);assert.equal(board(x.state())[1],null);assert.equal(board(x.state())[3],null);
+  assert.equal(x.state().players[0].dead.length,0);assert.equal(x.state().players[0].allHistory.length,3);x.replay();
+});
+
+test("101 ink-derived copy is also pure copy rather than another ordinary generated ink",()=>{
+  const x=fixture([["zh11","zh24","zh24"],[]]);x.begin();x.play(0,"zh11",{target:2});x.end();
+  x.begin();x.play(0,"zh24",{slot:3,direction:"left"},true);x.end();
+  const copy=board(x.state())[3]!;assert.ok(copy.token&&copy.copied);assert.equal(copy.id,"first-batch/token/ink");
+  x.begin();x.play(0,"zh24",{slot:5,direction:"left"},true);x.end();
+  assert.equal(board(x.state())[3]?.uid,copy.uid);assert.equal(x.state().budget[0].length,0);
+  assert.ok(board(x.state())[4]?.keywords.includes("shield"));x.replay();
 });
