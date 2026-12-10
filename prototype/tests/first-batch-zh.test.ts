@@ -116,6 +116,82 @@ test("zh09 confirmed persistent direction follows the same native surviving UID 
   assert.ok(board(x.state())[4]?.token);assert.equal(board(x.state())[2],null);
   assert.equal(logs(x.state(),"random","7-afterCombat").length,0);x.replay();
 });
+type StoryChoice={s:Side;sourceUid:number;sourceUnitUid?:number;unitUid:number;preference:"left"|"right"|null;candidates:number[];actualSlot:number|null};
+function storyChoices(s:State,round:number):StoryChoice[]{
+  return logs(s,"zh09-choice","7-afterCombat").filter(t=>t.round===round).map(t=>t.data as StoryChoice);
+}
+test("zh09 absorbed right preference never migrates to a non-storyteller anchor; two live slots use seeded random",()=>{
+  const x=fixture([["zh09","nu06","zh02"],[]]);x.begin();
+  const a=x.play(0,"zh09",{slot:2,direction:"right"},true),b=x.play(0,"nu06",{slot:3});x.end();
+  assert.equal(storyChoices(x.state(),1)[0].preference,"right");
+  assert.ok(board(x.state())[0]?.token);assert.equal(x.state().rng,77);
+  x.begin();x.play(0,"zh02",{target:3,direction:"left"});x.end();
+  const s=x.state(),u=board(s)[2]!;
+  assert.equal(u.uid,b);assert.ok(u.origins.includes(a));assert.equal(s.players[0].board.some(v=>v?.uid===a),false);
+  assert.deepEqual(storyChoices(s,2),[{s:0,sourceUid:a,sourceUnitUid:a,unitUid:b,preference:null,candidates:[2,4],actualSlot:2}]);
+  assert.ok(board(s)[1]?.token);assert.equal(board(s)[3],null);
+  assert.equal(logs(s,"random","7-afterCombat").filter(t=>t.round===2).length,1);
+  assert.ok(logs(s,"merge","3-ordinary").some(t=>(t.data as {uid:number;absorbed:number}).uid===b&&(t.data as {absorbed:number}).absorbed===a));
+  x.replay();
+});
+test("zh09 native placement merge replacing the actual host UID also drops the old preference",()=>{
+  const x=fixture([["zh09","zh01","zh02"],[]]);x.begin();
+  const a=x.play(0,"zh09",{slot:3,direction:"right"},true);x.end();
+  assert.ok(board(x.state())[3]?.token);
+  x.begin();const b=x.play(0,"zh01",{slot:3});x.play(0,"zh02",{target:3,direction:"right"});x.end();
+  const s=x.state();assert.equal(board(s)[2]?.uid,b);assert.ok(board(s)[2]?.origins.includes(a));
+  assert.deepEqual(storyChoices(s,2),[{s:0,sourceUid:a,sourceUnitUid:a,unitUid:b,preference:null,candidates:[2,4],actualSlot:2}]);
+  assert.equal(logs(s,"random","7-afterCombat").filter(t=>t.round===2).length,1);x.replay();
+});
+test("zh09 absorbed effect with one legal side uses it directly; with zero sides only a current-round shield is granted",()=>{
+  const x=fixture([["zh09","nu06","zh02","nu06"],[]]);x.begin();
+  const a=x.play(0,"zh09",{slot:2,direction:"right"},true),b=x.play(0,"nu06",{slot:3});x.end();
+  x.begin();x.play(0,"nu06",{slot:4});x.play(0,"zh02",{target:3,direction:"left"});x.end();
+  assert.deepEqual(storyChoices(x.state(),2),[{s:0,sourceUid:a,sourceUnitUid:a,unitUid:b,preference:null,candidates:[2],actualSlot:2}]);
+  x.begin();x.end();const s=x.state();
+  assert.deepEqual(storyChoices(s,3),[{s:0,sourceUid:a,sourceUnitUid:a,unitUid:b,preference:null,candidates:[],actualSlot:null}]);
+  assert.deepEqual(logs(s,"zh09-shield","7-afterCombat").filter(t=>t.round===3).map(t=>t.data),[{s:0,uid:b,until:3}]);
+  assert.equal(board(s)[2]?.temporary.shield,undefined);assert.equal(board(s)[2]?.keywords.includes("shield"),false);
+  assert.equal(logs(s,"random","7-afterCombat").length,0);x.replay();
+});
+test("zh09 merged B retains its own left preference, absorbed A's right clears while both valid effects still run once",()=>{
+  const x=fixture([["zh09","zh09","zh02","zh02"],[]]);x.begin();
+  const b=x.play(0,"zh09",{slot:3,direction:"left"},true),a=x.play(0,"zh09",{slot:2,direction:"right"},true);x.end();
+  assert.ok(board(x.state())[0]?.token&&board(x.state())[3]?.token);
+  x.begin();x.play(0,"zh02",{target:3,direction:"right"});x.play(0,"zh02",{target:3,direction:"left"});x.end();
+  const s=x.state(),u=board(s)[2]!;assert.equal(u.uid,b);assert.ok(u.origins.includes(a));
+  assert.deepEqual(storyChoices(s,2),[
+    {s:0,sourceUid:b,sourceUnitUid:b,unitUid:b,preference:"left",candidates:[2,4],actualSlot:2},
+    {s:0,sourceUid:a,sourceUnitUid:a,unitUid:b,preference:null,candidates:[4],actualSlot:4},
+  ]);
+  assert.ok(board(s)[1]?.token&&board(s)[3]?.token);
+  assert.equal(logs(s,"random","7-afterCombat").length,0);x.replay();
+});
+test("zh09 reverse merge retains the storyteller's actual UID and right preference with both sides legal",()=>{
+  const x=fixture([["zh09","nu06","zh02","zh02"],[]]);x.begin();
+  const a=x.play(0,"zh09",{slot:3,direction:"right"},true),b=x.play(0,"nu06",{slot:4});x.end();
+  assert.ok(board(x.state())[1]?.token);
+  x.begin();x.play(0,"zh02",{target:3,direction:"left"});x.play(0,"zh02",{target:3,direction:"right"});x.end();
+  const s=x.state(),u=board(s)[2]!;assert.equal(u.uid,a);assert.ok(u.origins.includes(b));
+  assert.deepEqual(storyChoices(s,2),[{s:0,sourceUid:a,sourceUnitUid:a,unitUid:a,preference:"right",candidates:[2,4],actualSlot:4}]);
+  assert.ok(board(s)[3]?.token);assert.equal(board(s)[1],null);
+  assert.equal(logs(s,"random","7-afterCombat").length,0);x.replay();
+});
+test("zh09 replacement gets no previous preference, even with same card definition; copy has no effect or preference",()=>{
+  const x=fixture([["zh09","nu06","zh09","zh02"],[]]);x.begin();
+  const old=x.play(0,"zh09",{slot:3,direction:"right"},true);x.play(0,"nu06",{slot:5});x.end();
+  assert.ok(board(x.state())[3]?.token);
+  x.begin();const fresh=x.play(0,"zh09",{slot:3,direction:"right"},false);x.play(0,"zh02",{target:5,direction:"left"});x.end();
+  const s=x.state();assert.notEqual(fresh,old);assert.equal(board(s)[2]?.uid,fresh);
+  assert.deepEqual(storyChoices(s,2),[{s:0,sourceUid:fresh,sourceUnitUid:fresh,unitUid:fresh,preference:null,candidates:[2,4],actualSlot:2}]);
+  assert.equal(logs(s,"random","7-afterCombat").filter(t=>t.round===2).length,1);x.replay();
+  const y=fixture([["zh09","zh24","nu06"],[]]);y.begin();
+  const a=y.play(0,"zh09",{slot:2,direction:"right"},true);y.play(0,"zh24",{slot:3,direction:"left"},true);y.end();
+  const copy=board(y.state())[3]!;assert.ok(copy.token);assert.equal(copy.id,"zh09");assert.deepEqual(copy.ids,[]);
+  assert.deepEqual(storyChoices(y.state(),1).map(c=>c.sourceUid),[a]);
+  y.begin();y.play(0,"nu06",{slot:2});y.end();
+  assert.equal(board(y.state())[3]?.uid,copy.uid);assert.deepEqual(storyChoices(y.state(),2),[]);y.replay();
+});
 test("zh10 four from snapshot: wrong hero, correct visible enemy, empty or early-stealthed fallback",()=>{
   for(const right of [false,true])for(const four of [false,true])for(const target of ["visible","empty","stealth"] as const){
     const enemies:DesignId[]=target==="empty"?[]:target==="stealth"?["nu06","zh15"]:["nu06"];

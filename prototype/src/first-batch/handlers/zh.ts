@@ -120,15 +120,17 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(p.correct&&merged)grant(u,"firstStrike",g.round);
   }},
   zh09:{afterCombat:({g,side:s,unit:u,slot})=>{
-    // Each native storyteller survives as part of its merged unit. The
-    // selection travels with that original play, not a physical board slot.
+    // Native components retain their effects on merge, but the direction
+    // belongs only to the exact actual UID originally placed by that play.
     if(g.trace.some(t=>t.round===g.round&&t.event==="zh09-afterCombat"&&(t.data as {uid:number}).uid===u.uid))return;
     log(g,"zh09-afterCombat",{s,uid:u.uid});
     const origins=u.origins.map(origin=>nativeRecord(g,origin)).filter(r=>r?.side===s&&r.play.card.id==="zh09");
     for(const r of origins){
       const i=locate(g,s,u.uid)||slot,p=r!.play;
       const pool=adjacent(i).filter(j=>empty(g,s,j));
-      const j=select(g,pool,p.correct?directionalSlot(i,p.choice.direction):undefined);
+      const preference=p.correct&&p.unitUid===u.uid?p.choice.direction:undefined;
+      const j=select(g,pool,directionalSlot(i,preference));
+      log(g,"zh09-choice",{s,sourceUid:p.card.uid,sourceUnitUid:p.unitUid,unitUid:u.uid,preference:preference??null,candidates:pool,actualSlot:j??null});
       if(j!==undefined)summon(g,s,j,"ink",1,1);
       else {grant(u,"shield",g.round);log(g,"zh09-shield",{s,uid:u.uid,until:g.round});}
     }
