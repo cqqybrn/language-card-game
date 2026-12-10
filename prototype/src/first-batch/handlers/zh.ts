@@ -1,7 +1,7 @@
 import {KEYWORDS,type Keyword} from "../../content/first-batch";
 import {deckMerges,resolveSelection,type CandidateContext,type CandidateValue} from "../candidates";
 import {takeDeck} from "../generation";
-import {budgetAvailable,extra,nativeRecord} from "../budget";
+import {copyOrigin,extra,nativeRecord} from "../budget";
 import {at,other,findUnit,grant,keyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,type State,type Side,type Unit} from "../state";
 import {damage,hero} from "../combat";
 import {adjacent,legalEnemy,select,directionalSlot} from "../targeting";
@@ -61,14 +61,6 @@ function plannedKeywords(c:CandidateContext):Keyword[]{
     }else{keys=printed;ids=[p.card.id];origins=[p.card.uid];}
   }
   return keys;
-}
-// 101 shared copy provenance/budget API still required: ordinary generated
-// units may be copied by zh24 using its own native origin; copied units may not.
-// Frozen extra(copy) rejects all tokens and cannot safely distinguish them.
-function eligibleCopy(g:State,s:Side,u:Unit|null){
-  if(!u||u.token)return undefined;
-  const r=nativeRecord(g,u.uid);
-  return r?.side===s&&u.origins.includes(r.origin)&&budgetAvailable(g,s,r.origin)?r.origin:undefined;
 }
 /** A packed formation uses only open, unreserved slots. A closed but occupied
  * sixth slot is retained until its occupant leaves, not a new destination. */
@@ -200,7 +192,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     const {g,side:s,play:p}=c,u=self(c);if(!u)return;
     const i=locate(g,s,u.uid),dest=nearest(g,s,i);
     const pool=dest===undefined?[]:adjacent(i).flatMap(j=>{
-      const source=at(g,s,j),origin=eligibleCopy(g,s,source);return source&&origin!==undefined?[{j,source,origin}]:[];
+      const source=at(g,s,j),origin=copyOrigin(g,s,source,p,2);return source&&origin!==undefined?[{j,source,origin}]:[];
     });
     const preferred=directionalSlot(i,p.choice.direction);
     const pick=select(g,pool,p.correct?pool.find(x=>x.j===preferred):undefined);

@@ -1,12 +1,14 @@
 import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,keyword,log,random,type State,type Side,type Card,type Play} from "./state";
 import {adjacent,legalEnemy,select,priorityUseful} from "./targeting";
 import {extra,reHost,reShieldTargets} from "./budget";
+import {makeSelection} from "./candidates";
 import {KEYWORDS,type DesignId} from "../content/first-batch";
 const prefixes=["en01","en02","en04","en05"];
 export const AFFIX_IDS=["en01","en02","en03","en04","en05","en06"] as const;
 export function attachCost(g:State,s:Side,a:Card) {return a.cost>0&&has(g,s,"en07")&&!g.players[s].freeAffix?0:a.cost;}
-export function canAttach(g:State,s:Side,a:Card,h:Card){
-  if(!AFFIX_IDS.includes(a.id as typeof AFFIX_IDS[number])||def(h.id).type==="affix"||g.players[s].attaches>=2)return false;
+/** Structural eligibility independent of this round's quota/cost. */
+export function structuralAttach(a:Pick<Card,"id">,h:Card){
+  if(!AFFIX_IDS.includes(a.id as typeof AFFIX_IDS[number])||def(h.id).type==="affix")return false;
   if(h.affixes.some(x=>prefixes.includes(x.id)===prefixes.includes(a.id)))return false;
   const d=def(h.id);
   if(["en01","en04","en06"].includes(a.id))return d.type==="minion";
@@ -14,6 +16,25 @@ export function canAttach(g:State,s:Side,a:Card,h:Card){
   if(a.id==="en02")return d.type==="minion"||["en19","en12","zh12","ja11"].includes(h.id);
   if(a.id==="en05")return ["平","巧"].includes(d.rarity)&&!d.mechanics.includes("past")&&reHost(h.id);
   return false;
+}
+export function canAttach(g:State,s:Side,a:Card,h:Card){
+  return g.players[s].attaches<2&&structuralAttach(a,h);
+}
+/** Legal affix definitions and actual host UIDs at the private confirmation
+ * boundary. Does not spend quota or inspect the opponent. A caller supplies
+ * the sampled frozen definition IDs; live recheck never expands that set. */
+export function structuralAffixHosts(g:State,s:Side,ids:readonly DesignId[]=AFFIX_IDS){
+  return ids.filter(id=>AFFIX_IDS.includes(id as typeof AFFIX_IDS[number])).flatMap(id=>{
+    const hostUids=g.players[s].hand.filter(h=>structuralAttach({id},h)).map(h=>h.uid);
+    return hostUids.length?[{id,hostUids}]:[];
+  });
+}
+/** Sample the structural pool only at the caller's own planning cutoff.
+ * No global combat RNG; re-opening the same private snapshot cannot reroll. */
+export function freezeStructuralAffixes(g:State,s:Side):readonly DesignId[]{
+  const pool=structuralAffixHosts(g,s).map(({id})=>({kind:"definition" as const,id}));
+  const selection=makeSelection(g,s,0,0,{pool,count:3,sample:3});
+  return Object.freeze(selection.options.flatMap(o=>o.value.kind==="definition"?[o.value.id]:[]));
 }
 export function attach(g:State,s:Side,a:Card,h:Card,correct:boolean){
   const p=g.players[s],cost=attachCost(g,s,a);

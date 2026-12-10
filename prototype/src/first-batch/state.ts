@@ -1,4 +1,4 @@
-import { FIRST_BATCH_BY_ID, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
+import { FIRST_BATCH_BY_ID, KEYWORDS, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
 import type {CandidateValue} from "./candidates";
 import type {UltimateId,UltimatePlan,AttackModifier} from "./ultimate";
 import type {Profession} from "./generation";
@@ -13,10 +13,14 @@ export const def = (id: DesignId): CardBlueprint => {
 export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number; targets?: number[]; targetUids?: number[]; direction?: "left"|"right"; wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[] };
 export type Affix = { id: DesignId; correct: boolean };
 export type Card = { uid: number; id: DesignId; cost: number; affixes: Affix[] };
+/** Stable constituent provenance. A plain unmerged unit has one implicit
+ * constituent; a merge/evolution materializes the list. Token UID is never
+ * an original paid play UID. */
+export type UnitComponent = {uid:number; id:Unit["id"]; kind:"native"|"generated"|"copy"|"evolved"; playUid?:number; form?:0|1};
 export type Unit = {
   uid: number; origins: number[]; ids: DesignId[]; id: DesignId | `first-batch/token/${string}`; atk: number; hp: number; maxHp: number;
   keywords: Keyword[]; temporary: Partial<Record<Keyword, number>>; extra: boolean; frozen: boolean;
-  newThisRound: boolean; form?: 0 | 1; token?: boolean;
+  newThisRound: boolean; form?: 0 | 1; token?: boolean; copied?:true; components?:UnitComponent[]; verifiedPermanent?:Keyword[];
 };
 export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; futureStatus?: "pending"|"arrived"|"failed" };
 export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; questionId?: string };
@@ -31,7 +35,7 @@ export type Player = {
 };
 export type Snapshot = readonly [readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[], readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[]];
 export type Trace = {round:number; phase:string; event:string; data:unknown};
-export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier> };
+export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]] };
 export const uid = (g:State) => g.nextUid++;
 export const card = (g:State,id:DesignId, cost=def(id).cost):Card => ({uid:uid(g),id,cost,affixes:[]});
 export function log(g:State,event:string,data:unknown={}) { g.trace.push({round:g.round,phase:g.phase,event,data:structuredClone(data)}); }
@@ -46,20 +50,96 @@ export function open(g:State,s:Side,i:number) {return Number.isInteger(i)&&i>=1&
 export function exists(g:State,s:Side,i:number) {return open(g,s,i)||(i===6&&!!g.players[s].board[5]);}
 export function at(g:State,s:Side,i:number) {return g.players[s].board[i-1]??null;}
 export function locate(g:State,s:Side,id:number) {return g.players[s].board.findIndex(u=>u?.uid===id||u?.origins.includes(id))+1;}
+/** Exact physical identity; locate/findUnit also resolve plan/component UIDs. */
+export function exactUnit(g:State,s:Side,id:number|undefined){return g.players[s].board.find(u=>id!==undefined&&u?.uid===id)??null;}
+export function components(u:Unit):readonly UnitComponent[]{
+  if(u.components)return u.components;
+  if(!u.token&&u.ids.length===u.origins.length)return u.origins.map((origin,i)=>({uid:origin,id:u.ids[i],kind:"native",playUid:origin,...(i===0&&u.form!==undefined?{form:u.form}:{})}));
+  return [{uid:u.uid,id:u.id,kind:u.token?(u.copied||!u.id.startsWith("first-batch/token/")?"copy":"generated"):"native",...(!u.token?{playUid:u.uid}:{}),...(u.form!==undefined?{form:u.form}:{})}];
+}
+export function realComponent(c:UnitComponent){return c.kind==="native"||c.kind==="evolved";}
+export function deathDefinition(u:Unit){
+  const primary=components(u).find(realComponent);
+  if(!primary)return undefined;
+  const d=def(primary.id as DesignId),f=d.forms?.[primary.form??0];
+  return {id:d.id,cost:d.cost,atk:f?.atk??d.atk!,hp:f?.hp??d.hp!};
+}
+export function effectiveOrigins(u:Unit,id:DesignId){
+  return components(u).flatMap(c=>c.kind==="native"&&c.id===id&&c.playUid!==undefined?[c.playUid]:[]);
+}
 export function findUnit(g:State,s:Side,id:number|undefined) {return id===undefined?null:at(g,s,locate(g,s,id));}
-export function grant(u:Unit|null,k:Keyword,until?:number) {
-  if(!u||u.keywords.includes(k))return;
-  if(until===undefined){u.keywords.push(k);delete u.temporary[k];}
-  else u.temporary[k]=Math.max(u.temporary[k]??0,until);
+/** Provenance on the actual live entity, independent from its active
+ * combat/temporary word arrays. The simple all-verified case retains the
+ * historic audit schema. Mixed copies or unverified grants carry an explicit
+ * verified set in snapshots, including an empty set. Command replay always
+ * recreates the live evidence; a detached audit is not a saved game.
+ */
+const permanentEvidence=new WeakMap<Unit,Set<Keyword>>();
+function evidence(u:Unit):Set<Keyword>{
+  let set=permanentEvidence.get(u);
+  if(!set){
+    // For a detached ordinary original, only current printed words can be
+    // established from its definition; do not infer unrecorded extra grants.
+    const parts=components(u);
+    const printed=parts.some(c=>c.kind==="copy")?[]:parts.filter(realComponent).flatMap(c=>{
+      const d=def(c.id as DesignId);return d.forms?.[c.form??0]?.keywords??d.keywords;
+    });
+    set=new Set(u.verifiedPermanent??u.keywords.filter(k=>printed.includes(k)));
+    permanentEvidence.set(u,set);
+  }
+  return set;
+}
+export function verifiedPermanentKeywords(u:Unit):Keyword[]{
+  const set=evidence(u);
+  return u.keywords.filter((k,i)=>KEYWORDS.includes(k)&&set.has(k)&&u.keywords.indexOf(k)===i);
+}
+function storeEvidence(u:Unit,keys:Iterable<Keyword>,explicit=false){
+  const active=new Set(u.keywords),set=new Set([...keys].filter(k=>active.has(k)&&KEYWORDS.includes(k)));
+  permanentEvidence.set(u,set);
+  const verified=u.keywords.filter((k,i)=>set.has(k)&&u.keywords.indexOf(k)===i);
+  // Persist the distinction when it exists, even if the verified set is
+  // empty. A normal grant on a pure copy is independent of copied words.
+  if(explicit||u.verifiedPermanent!==undefined||u.keywords.some(k=>!set.has(k))||
+    components(u).some(c=>c.kind==="copy")&&set.size>0)u.verifiedPermanent=verified;
+}
+export function resetPermanentKeywords(u:Unit,keys:readonly Keyword[]){
+  u.keywords=[...keys];delete u.verifiedPermanent;
+  permanentEvidence.set(u,new Set(keys));
+}
+export function grant(u:Unit|null,k:Keyword,until?:number,origin:"ordinary"|"extra"="ordinary") {
+  if(!u)return;
+  if(until!==undefined){
+    if(!u.keywords.includes(k))u.temporary[k]=Math.max(u.temporary[k]??0,until);
+    return;
+  }
+  // A separate normal attribution can be established even if an extra
+  // source already gave the same permanent word. No extra combat layer.
+  const previous=verifiedPermanentKeywords(u);
+  if(!u.keywords.includes(k)){u.keywords.push(k);delete u.temporary[k];}
+  storeEvidence(u,origin==="ordinary"?[...previous,k]:previous);
 }
 export function keyword(g:State,u:Unit,k:Keyword) {return u.keywords.includes(k)||(u.temporary[k]??0)>=g.round;}
-export function remove(u:Unit,k:Keyword){u.keywords=u.keywords.filter(x=>x!==k);delete u.temporary[k];}
+export function remove(u:Unit,k:Keyword){
+  const previous=verifiedPermanentKeywords(u);
+  u.keywords=u.keywords.filter(x=>x!==k);delete u.temporary[k];
+  storeEvidence(u,previous.filter(x=>x!==k));
+}
 export function unit(g:State,p:Play):Unit {
   const d=def(p.card.id), f=d.forms?.[p.choice.form??0],hp=f?.hp??d.hp!, atk=f?.atk??d.atk!;
-  return {uid:p.card.uid,origins:[p.card.uid],ids:[d.id],id:d.id,atk,hp,maxHp:hp,keywords:[...(f?.keywords??d.keywords)],temporary:{},extra:false,frozen:false,newThisRound:!p.arrival,form:d.forms?p.choice.form??0:undefined};
+  const u:Unit={uid:p.card.uid,origins:[p.card.uid],ids:[d.id],id:d.id,atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:!p.arrival,form:d.forms?p.choice.form??0:undefined};
+  resetPermanentKeywords(u,f?.keywords??d.keywords);return u;
 }
-export function merge(a:Unit,b:Unit) {a.origins.push(...b.origins);a.ids.push(...b.ids);a.atk+=b.atk;a.hp+=b.hp;a.maxHp+=b.maxHp;a.frozen||=b.frozen;a.extra||=b.extra;
-  for(const k of b.keywords)grant(a,k);
+export function merge(a:Unit,b:Unit) {
+  const verified=[...verifiedPermanentKeywords(a),...verifiedPermanentKeywords(b)];
+  const parts=[...components(a),...components(b)].map(c=>({...c}));
+  // Existing native arrays already encode the simple one-to-one mapping.
+  // Explicitly retain every mixed, evolved or alternate-form constituent.
+  if(parts.some(c=>c.kind!=="native"||c.form!==undefined))a.components=parts;
+  if(parts.every(c=>!realComponent(c)))a.token=true;
+  else if(a.token) a.token=false;
+  a.origins.push(...b.origins);a.ids.push(...b.ids);a.atk+=b.atk;a.hp+=b.hp;a.maxHp+=b.maxHp;a.frozen||=b.frozen;a.extra||=b.extra;
+  for(const k of b.keywords)if(!a.keywords.includes(k)){a.keywords.push(k);delete a.temporary[k];}
+  storeEvidence(a,verified,parts.some(c=>c.kind==="copy")&&parts.some(c=>c.kind!=="copy"));
   for(const [k,t] of Object.entries(b.temporary))grant(a,k as Keyword,t);
 }
 export function reserved(g:State,s:Side,i:number){return g.players[s].futures.some(p=>p.choice.slot===i&&def(p.card.id).type==="minion");}
@@ -77,7 +157,8 @@ export function move(g:State,s:Side,origin:number,dest:number,swap=false){
 export function flip(u:Unit){
   if(u.form===undefined||u.token)return false;const d=def(u.id as DesignId),old=d.forms![u.form], next=d.forms![u.form===0?1:0];
   const hurt=u.maxHp-u.hp;u.atk+=next.atk-old.atk;u.maxHp+=next.hp-old.hp;u.hp=Math.max(1,u.maxHp-hurt);
-  u.keywords=u.keywords.filter(k=>!old.keywords.includes(k));for(const k of next.keywords)grant(u,k);u.form=u.form===0?1:0;return true;
+  const retained=verifiedPermanentKeywords(u).filter(k=>!old.keywords.includes(k));
+  u.keywords=u.keywords.filter(k=>!old.keywords.includes(k));storeEvidence(u,retained);for(const k of next.keywords)grant(u,k);u.form=u.form===0?1:0;if(u.components){const primary=u.components.find(realComponent);if(primary&&primary.id===u.id)primary.form=u.form;}return true;
 }
 export function snapshot(g:State):Snapshot {
   const side=(s:Side)=>Object.freeze(g.players[s].board.map(u=>u?Object.freeze({uid:u.uid,fresh:u.newThisRound,ids:Object.freeze([...u.ids])}):null));
@@ -86,4 +167,12 @@ export function snapshot(g:State):Snapshot {
 export function word(g:State,s:Side,c:WC,questionId?:string){const p=g.players[s],cap=6+(has(g,s,"en27")?2:0);
   while(p.words.length>=cap)p.words.shift();p.words.push({uid:uid(g),resourceClass:c,...(questionId?{sourceClass:c,questionId}:{})});
 }
-export function draw(p:Player){const c=p.deck.shift();if(c)p.hand.push(c);}
+/** First-batch total hand cap confirmed by 52cc08c; paid plans, word
+ * resources, future reservations and units do not count. */
+export const HAND_CAP=7;
+export const AFFIX_HAND_CAP=3;
+export function handHasSpace(p:Pick<Player,"hand">){return p.hand.length<HAND_CAP;}
+export function affixHandHasSpace(p:Pick<Player,"hand">){
+  return handHasSpace(p)&&p.hand.filter(c=>def(c.id).type==="affix").length<AFFIX_HAND_CAP;
+}
+export function draw(p:Player){if(!handHasSpace(p)||p.deck[0]&&def(p.deck[0].id).type==="affix"&&!affixHandHasSpace(p))return;const c=p.deck.shift();if(c)p.hand.push(c);}
