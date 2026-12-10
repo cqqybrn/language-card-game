@@ -1,13 +1,16 @@
-import {at,other,exists,def,keyword,grant,random,log,type State,type Side,type Unit} from "./state";
+import {at,other,exists,def,keyword,grant,random,log,handHasSpace,affixHandHasSpace,type State,type Side,type Unit} from "./state";
 import {legalEnemy} from "./targeting";
 import {damage} from "./combat";
+import {freezeStructuralAffixes,structuralAffixHosts} from "./affix";
+import {generated} from "./generation";
+import type {DesignId} from "../content/first-batch";
 import {baseComponent,budgetAvailable,extra,nativeRecords} from "./budget";
 import type {Release,MidResult,WindowInfo} from "./mid-window";
 
 export type UltimateId="yizi"|"simian"|"duilian"|"once"|"tobe"|"wordcraft"|"yohaku";
 export type UltimateOutcome="full"|"weak"|"blocked"|"chaos";
 export type UltimateWindow=Readonly<{attacker:Side;id:UltimateId;attackQuestionId:string;defendQuestionId:string}>;
-export type UltimatePlan={slot?:number;slots?:number[];backup?:number;first?:number;origins?:number[];prediction?:"come"|"empty"};
+export type UltimatePlan={slot?:number;slots?:number[];backup?:number;first?:number;origins?:number[];prediction?:"come"|"empty";affix?:DesignId};
 // Kept outside Unit so merge/copy/keyword sharing cannot transmit this reward.
 export type AttackModifier={side:Side;bonus:number;firstStrike?:boolean;pierce?:boolean;lock?:boolean;used?:boolean};
 const defs={
@@ -46,9 +49,8 @@ function validSlot(i:unknown):i is number{return typeof i==="number"&&Number.isI
 export function planUltimate(g:State,s:Side,plan:UltimatePlan|null,init=false){
   const u=g.players[s].ultimate;
   if(!u||!Object.hasOwn(defs,u.id)||defs[u.id][0]!==g.players[s].profession)throw Error("illegal-ultimate");
-  // No hand-cap/structural affix eligibility contract yet.
-  if(u.id==="wordcraft")throw Error("ultimate-unbound:wordcraft");
   if(init)return;
+  if(u.id==="wordcraft"&&(!u.affixCandidates||u.plan||plan===null))throw Error("wordcraft-plan-locked-or-not-frozen");
   if(plan===null){delete u.plan;return;}
   if(u.readyRound===undefined||u.readyRound>g.round)throw Error("ultimate-not-ready");
   const own=(i:unknown):i is number=>validSlot(i)&&ownPossible(g,s,i),enemy=(i:unknown):i is number=>validSlot(i)&&exists(g,other(s),i);
@@ -61,11 +63,21 @@ export function planUltimate(g:State,s:Side,plan:UltimatePlan|null,init=false){
     case "simian":valid=allow("slots","backup")&&distinct(plan.slots,2)&&plan.slots.every(enemy)&&backup;break;
     case "duilian":valid=allow("slots","first")&&distinct(plan.slots,2)&&plan.slots.length===2&&plan.slots.every(i=>validSlot(i)&&i!==3&&i!==6)&&plan.slots[0]+plan.slots[1]===6&&plan.slots.some(own)&&plan.slots.includes(plan.first!);break;
     case "once":valid=allow("origins","backup")&&backup&&Array.isArray(plan.origins)&&plan.origins.length<=2&&new Set(plan.origins).size===plan.origins.length&&plan.origins.every(i=>Number.isSafeInteger(i)&&previous(g,s).some(r=>r.origin===i));break;
+    case "wordcraft":valid=allow("affix","backup")&&plan.backup!==undefined&&backup&&(u.affixCandidates!.length?u.affixCandidates!.includes(plan.affix!):plan.affix===undefined);break;
     case "tobe":valid=allow("slot")&&enemy(plan.slot);break;
     case "yohaku":valid=allow("slot","prediction")&&own(plan.slot)&&enemy(plan.slot)&&["come","empty"].includes(plan.prediction!);break;
   }
   if(!valid)throw Error("illegal-ultimate-plan");
   u.plan=structuredClone(plan);log(g,"ultimate-plan",{s,id:u.id,plan});
+}
+/** Own final paid-plan boundary. The optional field is also the native-plan
+ * lock; even an empty candidate list cannot be reopened or rerolled. */
+export function freezeWordcraft(g:State,s:Side){
+  const p=g.players[s],u=p.ultimate;
+  if(g.phase!=="planning"||p.committed||u?.id!=="wordcraft"||u.readyRound===undefined||u.readyRound>g.round)throw Error("wordcraft-not-ready");
+  if(u.affixCandidates!==undefined)throw Error("wordcraft-plan-locked");
+  u.affixCandidates=freezeStructuralAffixes(g,s);
+  log(g,"wordcraft-freeze",{s,candidates:u.affixCandidates,hosts:structuralAffixHosts(g,s),hand:p.hand.map(c=>c.uid)});
 }
 export function composeUltimate(g:State,s:Side,ids:number[]){
   const p=g.players[s],u=p.ultimate;
@@ -84,7 +96,7 @@ export function releaseQueue(g:State):Release[]{
     const u=g.players[s].ultimate;
     if(!u?.plan||u.readyRound===undefined||u.readyRound>g.round)return [];
     const [,name,full,weak,blocked,chaos]=defs[u.id];
-    return [{attacker:s,id:u.id,name,target:JSON.stringify(u.plan),expected:{full,weak,blocked,chaos}}];
+    return [{attacker:s,id:u.id,name,target:u.id==="wordcraft"?"private-affix":JSON.stringify(u.plan),expected:{full,weak,blocked,chaos}}];
   });
 }
 export function resolveUltimatePhase(g:State){
@@ -110,6 +122,7 @@ export function openUltimate(g:State,w:WindowInfo){
 export function settleUltimate(g:State,result:MidResult){
   const {window:w,outcome:o}=result,s=w.attacker,e=other(s),p=g.players[s],u=p.ultimate,plan=u?.plan;
   if(g.phase!=="6.5-ultimate"||!u||!plan||u.id!==w.id||u.releasedWindow!==w.windowId||w.round!==g.round)throw Error("invalid-ultimate-settlement");
+  const frozen=u.affixCandidates;delete u.affixCandidates;
   delete u.releasedWindow;delete u.plan;
   log(g,"ultimate-result",{s,id:w.id,outcome:o,windowId:w.windowId,plan});
   const no=(reason:string,detail:object={})=>log(g,"ultimate-noTarget",{s,id:w.id,reason,...detail});
@@ -152,6 +165,31 @@ export function settleUltimate(g:State,result:MidResult){
       if(g.budget[s].length>=3||legal.length&&!pool.length)component("budgetDenied",{reason:g.budget[s].length>=3?"budget_exhausted":"origin_already_used",used:[...g.budget[s]],origins:legal.map(x=>x.r.origin)});
       const picked=(choose?plan.origins!.map(id=>pool.find(x=>x.r.origin===id)).find(Boolean):undefined)??random(g,pool);
       if(!picked||!extra(g,s,picked.r.origin,"once",picked.component))backup(g.budget[s].length>=3?"budget_exhausted":legal.length&&!pool.length?"origin_already_used":"no_legal_record");break;}
+    case "wordcraft":{
+      const pool=structuralAffixHosts(g,s,frozen??[]).map(x=>x.id);
+      const reason=!handHasSpace(p)?"hand_full":!affixHandHasSpace(p)?"affix_full":!pool.length?"no_legal_affix":undefined;
+      if(reason){
+        component("generationDenied",{reason,legal:pool});
+        const target=plan.backup===undefined?null:at(g,s,plan.backup);
+        if(target&&keyword(g,target,"shield"))redundant("already_shielded");
+        else backup(reason);
+        break;
+      }
+      // Independent deterministic draw: candidate sampling and wrong-answer
+      // resolution cannot shift the battle RNG or the signed question shoe.
+      let picked=choose&&pool.includes(plan.affix!)?plan.affix:undefined;
+      if(picked===undefined){
+        if(pool.length===1)picked=pool[0];
+        else {
+          const rng=(Math.imul((g.seed^Math.imul(g.round,0x9e3779b1)^s^0x6a09e667)>>>0,1664525)+1013904223)>>>0;
+          const index=Math.floor(rng/4294967296*pool.length);
+          picked=pool[index];log(g,"wordcraft-random",{s,rng,index,count:pool.length});
+        }
+      }
+      const c=generated(g,s,picked!,"en",o==="full"||o==="chaos"?0:def(picked!).cost);
+      if(!c)throw Error("wordcraft-live-validation");
+      component("generated",{uid:c.uid,affix:c.id,cost:c.cost,legal:pool});
+      break;}
     case "tobe":
       if(legalEnemy(g,s,i))damage(g,e,i,o==="full"?5:o==="weak"?4:o==="blocked"?3:random(g,[3,4])!);
       else if(!shield(g,s,i))no(at(g,e,i)?"ineligible":"absent",{slot:i,backupReason:shieldReason(a)});break;
@@ -209,5 +247,5 @@ export function clearUltimateRound(g:State){
     log(g,"ultimate-attack-settlement",{s:m.side,id:"yizi",uid,applied:true,actualAttack:m.used?1:0,blockedByLaterEffect:!m.used,reason});
   }
   delete g.attackModifiers;
-  for(const s of sides){const u=g.players[s].ultimate;if(u){delete u.plan;delete u.releasedWindow;if(g.players.some(p=>p.hp<=0))delete u.readyRound;}}
+  for(const s of sides){const u=g.players[s].ultimate;if(u){delete u.plan;delete u.affixCandidates;delete u.releasedWindow;if(g.players.some(p=>p.hp<=0))delete u.readyRound;}}
 }

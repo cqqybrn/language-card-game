@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {D1Host,replayD1} from "../src/first-batch/d1-adapter";
-import {yiziFixture,boundFixture,yiziCounterFixture,reviewFixture} from "../src/first-batch/ultimate-entry";
+import {D1Host,replayD1,type D1Audit} from "../src/first-batch/d1-adapter";
+import {yiziFixture,boundFixture,yiziCounterFixture,reviewFixture,wordcraftFixture,wordcraftTerminalFixture,wangFixture} from "../src/first-batch/ultimate-entry";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {planUltimate,settleUltimate} from "../src/first-batch/ultimate";
-import {at,grant,snapshot,type Side} from "../src/first-batch/state";
+import {at,grant,snapshot,def,move,type Side} from "../src/first-batch/state";
+import {finishRound} from "../src/first-batch/round";
 import type {Choice} from "../src/first-batch/state";
 
 const outcomes=["full","weak","blocked","chaos"] as const;
@@ -77,9 +78,12 @@ test("signed actual four outcomes for simian, duilian, once, tobe and yohaku; no
   assert.ok(miss.game.state.trace.some(t=>t.event==="ultimate-shield"));
   assert.ok(!miss.game.state.trace.some(t=>t.event==="ultimate-freeze"));
 });
-test("no fake ready or unsupported wordcraft",async()=>{
+test("no fake ready or wrong-profession Wordcraft",async()=>{
   const cfg={seed:77,rank:"D1" as const,languages:["en","en"] as ["en","en"],hands:[["nu02"],[]] as [["nu02"],[]],energy:5};
-  await assert.rejects(D1Host.create({...cfg,ultimates:["wordcraft",null]}),/ultimate-unbound/);
+  await assert.rejects(D1Host.create({...cfg,languages:["zh","en"],ultimates:["wordcraft",null]}),/illegal-ultimate/);
+  const wc=await D1Host.create({...cfg,ultimates:["wordcraft",null]},()=>1000);
+  wc.begin();assert.throws(()=>wc.forSide(0).send({op:"freeze-wordcraft"}),/wordcraft-not-ready/);
+  assert.throws(()=>wc.forSide(0).send({op:"plan-ultimate",plan:{affix:"en01",backup:1}}),/not-frozen/);
   const h=await D1Host.create({...cfg,ultimates:["once",null]},()=>1000);
   h.begin();
   const a=h.forSide(0);
@@ -371,5 +375,176 @@ test("yohaku WB component summary and real n6 both release orders",async()=>{
     assert.deepEqual(components,first===0?["shieldApplied","firstStrikeNoTarget","attackModifierNoTarget"]:["shieldApplied","firstStrikeApplied","attackModifierApplied"]);
     assert.ok(!trace.some(t=>t.event==="ultimate-noTarget"||t.event==="ultimate-redundant"));
     assert.deepEqual(await replayD1(audit),audit);
+  }
+});
+
+
+const round2=(a:D1Audit)=>a.game.state.trace.filter(t=>t.round===2);
+const mid2=(a:D1Audit)=>round2(a).filter(t=>t.phase==="6.5-ultimate");
+const results=(a:D1Audit)=>a.mid!.events.filter(e=>e.kind==="close").map(e=>e.result);
+const gen2=(a:D1Audit)=>mid2(a).filter(t=>t.event==="generated");
+const frozen=(a:D1Audit)=>round2(a).find(t=>t.event==="wordcraft-freeze")!.data as {candidates:string[];hosts:{id:string;hostUids:number[]}[];hand:number[]};
+const countAffix=(a:D1Audit)=>a.game.state.players[0].hand.filter(c=>def(c.id).type==="affix").length;
+
+test("Wordcraft true D1 four grades: immutable private selection, 0/1 cost, one native hand instance, no attach/question/learning effect",async()=>{
+  for(const o of outcomes){
+    let opening:D1Audit|undefined;
+    const a=await wordcraftFixture("many",o,0,x=>{opening=x;});
+    assert.ok(opening);
+    const p0=opening.game.state.players[0],p=a.game.state.players[0];
+    const f=frozen(a),plan=p0.ultimate!.plan!;
+    assert.deepEqual(f.candidates,["en02","en03","en01"]);
+    assert.equal(f.hosts.length,6);assert.equal(f.hand.length,2);
+    assert.equal(gen2(a).length,1);
+    const generated=gen2(a)[0].data as {uid:number;id:string;cost:number};
+    assert.equal(generated.cost,o==="full"||o==="chaos"?0:1);
+    assert.equal(generated.id,o==="full"||o==="weak"?plan.affix:"en01");
+    assert.equal(mid2(a).filter(t=>t.event==="wordcraft-random").length,o==="blocked"||o==="chaos"?1:0);
+    assert.deepEqual(p.hand.slice(0,-1),p0.hand);
+    assert.deepEqual(p.hand.at(-1),{uid:generated.uid,id:generated.id,cost:generated.cost,affixes:[]});
+    for(const k of ["energy","asked","right","attaches","streak","words","plans","allHistory"] as const)assert.deepEqual(p[k],p0[k],k);
+    assert.equal(a.game.state.rng,opening.game.state.rng);
+    assert.equal(p.ultimate?.readyRound,undefined);
+    assert.equal(a.mid!.events.filter(e=>e.kind==="open").length,1);
+    assert.equal(results(a)[0].outcome,o);
+    assert.equal(results(a)[0].window.target,"private-affix");
+  }
+});
+
+test("Wordcraft actual zero/one/many, already-paid host excluded, quota two not structural, both capacity limits and live capacity loss",async()=>{
+  for(const k of ["zero","empty","shielded","one","quota","cap2","cap3","cap7","hand7","vacated","cap-after"] as const){
+    let opening:D1Audit|undefined;
+    const a=await wordcraftFixture(k,k==="one"?"blocked":"full",0,x=>{opening=x;});
+    assert.ok(opening);const f=frozen(a),p=a.game.state.players[0],pre=opening.game.state.players[0];
+    const generation=["one","quota","cap2","vacated"].includes(k);
+    assert.equal(gen2(a).length,generation?1:0);
+    assert.ok(f.hosts.every(h=>h.hostUids.every(uid=>f.hand.includes(uid))));
+    assert.ok(f.hand.every(uid=>!pre.plans.some(x=>x.card.uid===uid)));
+    assert.equal(mid2(a).filter(t=>t.event==="wordcraft-random").length,0);
+    assert.equal(p.attaches,pre.attaches);
+    if(k==="zero"||k==="empty"||k==="shielded"){
+      assert.equal(f.hand.length,k==="zero"?1:0);assert.deepEqual(f.candidates,[]);
+      if(k==="zero")assert.equal(p.hand[0].id,"en01");
+      assert.ok(pre.plans.some(x=>x.card.id==="nu02")); // last host has actually been paid
+      assert.equal(mid2(a).filter(t=>t.event==="ultimate-shield").length,k==="zero"?1:0);
+      assert.equal(mid2(a).filter(t=>t.event==="ultimate-noTarget").length,k==="empty"?1:0);
+      assert.equal(mid2(a).filter(t=>t.event==="ultimate-redundant").length,k==="shielded"?1:0);
+    }
+    if(k==="one"){assert.deepEqual(f.candidates,["en06"]);assert.equal(p.hand.at(-1)!.cost,1);}
+    if(k==="quota"){assert.equal(p.attaches,2);assert.ok(gen2(a).length===1);}
+    if(k==="cap2"||k==="vacated"){assert.equal(f.hand.length,6);assert.equal(p.hand.length,7);assert.equal(countAffix(a),3);}
+    if(k==="cap3"||k==="cap7"||k==="hand7"||k==="cap-after"){
+      const denial=mid2(a).find(t=>t.event==="ultimate-component")!.data as {reason:string};
+      assert.equal(denial.reason,k==="cap7"||k==="hand7"?"hand_full":"affix_full");
+      assert.equal(p.hand.length,k==="cap7"||k==="hand7"?7:6);assert.equal(countAffix(a),k==="hand7"?2:3);
+      assert.equal(mid2(a).filter(t=>t.event==="ultimate-shield").length,1);
+      assert.equal(f.hand.length,k==="cap-after"?5:p.hand.length);
+      if(k==="cap-after")assert.equal(round2(a).filter(t=>t.phase==="3-ordinary"&&t.event==="generated").length,1);
+    }
+  }
+});
+
+test("Wordcraft real shared five-second timeout, consecutive windows both orders, and terminal before opening",async()=>{
+  const timeout=await wordcraftFixture("timeout");
+  assert.equal(timeout.mid!.events.filter(e=>e.kind==="expiry").length,2);
+  assert.equal(results(timeout)[0].outcome,"chaos");
+  assert.equal((gen2(timeout)[0].data as {cost:number}).cost,0);
+  for(const first of [0,1] as const){
+    const a=await wordcraftFixture("dual","weak",first),opens=a.mid!.events.filter(e=>e.kind==="open");
+    assert.deepEqual(opens.map(e=>e.window.attacker),[1-first,first]);
+    assert.deepEqual(opens.map(e=>e.window.id),first===0?["tobe","wordcraft"]:["wordcraft","tobe"]);
+    assert.equal(opens[1].window.start,results(a)[0].closedAt);
+    assert.equal(opens[0].window.deadline-opens[0].window.start,5000);
+    assert.equal(opens[1].window.deadline-opens[1].window.start,5000);
+  }
+  const a=await wordcraftTerminalFixture();assert.equal(gen2(a).length,0);
+  assert.ok(round2(a).some(t=>t.event==="ultimate-terminal"));
+  assert.ok(!round2(a).some(t=>t.event==="battle-line"));
+});
+
+test("Wordcraft detached component-only live host loss: fallback stays inside frozen pool, including zero/one no extra draw",async()=>{
+  // There is no bound effect that removes a hand host between this private
+  // final cutoff and 6.5. Get the actual signed D1 state/result, then change
+  // only that detached audit copy to exercise the future-facing recheck.
+  let opening:D1Audit|undefined;
+  const a=await wordcraftFixture("many","full",0,x=>{opening=x;});assert.ok(opening);
+  const result=results(a)[0],initial=opening.game.state;
+  assert.deepEqual(initial.players[0].ultimate?.affixCandidates,["en02","en03","en01"]);
+  assert.equal(initial.players[0].ultimate?.plan?.affix,"en03");
+  for(const remaining of ["minion","spell-with-suffix","none"] as const){
+    const g=structuredClone(initial),p=g.players[0];
+    if(remaining==="minion")p.hand=p.hand.filter(c=>def(c.id).type==="minion");
+    if(remaining==="spell-with-suffix"){
+      p.hand=p.hand.filter(c=>c.id==="en12");p.hand[0].affixes.push({id:"en03",correct:false});
+    }
+    if(remaining==="none")p.hand=[];
+    const start=g.trace.length,rng=g.rng;
+    settleUltimate(g,result);
+    const t=g.trace.slice(start);const generated=t.filter(x=>x.event==="generated");
+    assert.equal(g.rng,rng);
+    assert.equal(t.filter(x=>x.event==="wordcraft-random").length,remaining==="minion"?1:0);
+    assert.equal(generated.length,remaining==="none"?0:1);
+    if(remaining==="minion")assert.ok(["en02","en01"].includes((generated[0].data as {id:string}).id));
+    if(remaining==="spell-with-suffix")assert.equal((generated[0].data as {id:string}).id,"en02");
+    if(remaining==="none")assert.ok(t.some(x=>x.event==="ultimate-shield"));
+  }
+});
+
+test("Real Wang Xizhi + zh02, three native paid constituents, Yizi 13/12/11, shield and overflow, and original extra attack control",async()=>{
+  for(const outcome of outcomes){
+    const a=await wangFixture(outcome),t=round2(a),hit=t.find(x=>x.event==="ultimate-first-attack")!.data as {uid:number;base:number;bonus:number;n:number};
+    assert.equal(hit.base,9);assert.equal(hit.uid,1);
+    assert.ok(outcome==="chaos"?[11,12].includes(hit.n):hit.n==={full:13,weak:12,blocked:11}[outcome]);
+    assert.deepEqual(t.filter(x=>x.event==="ultimate-first-attack").length,1);
+    const p=a.game.state.players[0],u=p.board[2]!;
+    assert.equal(u.uid,1);assert.deepEqual(u.origins,[1,2,4]);assert.equal(u.atk,9);assert.equal(u.maxHp,8);
+    assert.equal(p.dead.length,0);
+    assert.deepEqual(p.allHistory.filter(r=>u.origins.includes(r.card.uid)).map(r=>r.card.id),["zh08","zh05","zh04"]);
+    assert.ok(p.allHistory.some(r=>r.card.id==="zh02"&&r.choice.target===3&&r.choice.direction==="right"));
+    assert.ok(t.some(x=>x.event==="merge"&&(x.data as {uid:number;absorbed:number;into:number}).uid===1&&(x.data as {absorbed:number;into:number}).absorbed===4&&(x.data as {into:number}).into===3));
+    const i=t.findIndex(x=>x.event==="ultimate-first-attack");
+    const lane=t.slice(i,t.findIndex((x,j)=>j>i&&x.event==="battle-line"));
+    assert.deepEqual(lane.filter(x=>x.event==="hero-damage"&&(x.data as {s:number}).s===1).map(x=>(x.data as {n:number}).n),[4]);
+    assert.equal((lane.find(x=>x.event==="unit-damage"&&(x.data as {i:number}).i===3)!.data as {n:number}).n,hit.n);
+  }
+  for(const [target,expected] of [["shield",[]],["empty",[13]]] as const){
+    const a=await wangFixture("full",target),t=round2(a),i=t.findIndex(x=>x.event==="ultimate-first-attack");
+    const lane=t.slice(i,t.findIndex((x,j)=>j>i&&x.event==="battle-line"));
+    assert.deepEqual(lane.filter(x=>x.event==="hero-damage"&&(x.data as {s:number}).s===1).map(x=>(x.data as {n:number}).n),expected);
+    if(target==="shield")assert.ok(lane.some(x=>x.event==="shield"&&(x.data as {s:number;i:number;n:number}).s===1&&(x.data as {i:number}).i===3&&(x.data as {n:number}).n===13));
+  }
+  const native=await wangFixture("full","three",true,true);
+  const u=native.game.state.players[0].board[2]!;
+  assert.deepEqual(u.origins,[1,2,3]);assert.equal(native.game.state.players[0].dead.length,0);assert.equal(u.atk,9);
+  assert.equal(native.game.state.trace.filter(t=>t.round===1&&t.event==="merge").length,2);
+  const control=await wangFixture("full","empty",false),t=round2(control);
+  const i=t.findIndex(x=>x.event==="battle-line"&&(x.data as {slot:number}).slot===3);
+  const lane=t.slice(i,t.findIndex((x,j)=>j>i&&x.event==="battle-line"));
+  assert.deepEqual(lane.filter(x=>x.event==="hero-damage"&&(x.data as {s:number}).s===1).map(x=>(x.data as {n:number}).n),[9,9]);
+});
+
+test("Wang component-only double keyword and UID move after release: one attack follows UID",async()=>{
+  let opening:D1Audit|undefined;
+  const a=await wangFixture("full","empty",true,false,x=>{opening=x;});assert.ok(opening);
+  // No bound first-batch card supplies a printed double keyword, and no
+  // ultimate moves a friendly unit after Yizi. Detached component test only.
+  const g=structuredClone(opening.game.state),u=at(g,0,3)!;
+  grant(u,"double");settleUltimate(g,results(a)[0]);
+  assert.ok(move(g,0,u.uid,4));const start=g.trace.length;
+  finishRound(g);
+  const t=g.trace.slice(start),hit=t.filter(x=>x.event==="ultimate-first-attack");
+  assert.deepEqual(hit.map(x=>x.data),[{s:0,i:4,uid:1,base:9,bonus:4,n:13}]);
+  const i=t.findIndex(x=>x.event==="ultimate-first-attack");
+  const lane=t.slice(i,t.findIndex((x,j)=>j>i&&x.event==="battle-line"));
+  assert.deepEqual(lane.filter(x=>x.event==="hero-damage"&&(x.data as {s:number}).s===1).map(x=>(x.data as {n:number}).n),[13]);
+});
+
+test("New real Wordcraft + Wang D1 JSONL independently sealed and exactly replayed, not replacing the old 32",async()=>{
+  const lines=readFileSync(new URL("./first-batch-ultimate-final-replay.jsonl",import.meta.url),"utf8").trim().split(/\r?\n/);
+  assert.equal(lines.length,27);
+  for(const l of lines){
+    const {audit,sha256}=JSON.parse(l);
+    assert.equal(createHash("sha256").update(JSON.stringify(audit)).digest("hex"),sha256);
+    assert.deepEqual(JSON.parse(JSON.stringify(await replayD1(audit))),audit);
   }
 });

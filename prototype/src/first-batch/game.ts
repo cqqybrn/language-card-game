@@ -4,7 +4,7 @@ import type {Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
 import { card, def, open, at, log, word, exists, empty, reserved, keyword, type State, type Side, type Player, type Choice, type WC } from "./state";
 import { bound, HANDLERS } from "./handlers";
-import { planUltimate, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
+import { planUltimate, freezeWordcraft, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
 import type {MidResult,GiftEvent,WindowInfo} from "./mid-window";
 import { startRound, resolve, finishRound } from "./round";
 import {attach,attachCost,canAttach} from "./affix";
@@ -13,7 +13,7 @@ export type Question = {id:string; prompt:string; options:readonly string[]; cls
 /** Trusted server adapter. Client receives only Question, never correct choice. */
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
 export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null]};
-export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]};
+export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]};
 type Pending={uid:number;choice:Choice;question:Question;host?:number;selection?:CandidateSelection};
 export class FirstBatchGame {
   #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0];
@@ -34,7 +34,7 @@ export class FirstBatchGame {
   audit(){return structuredClone({state:this.#g,commands:this.#commands});}
   view(s:Side){const g=this.#g,p=g.players[s],e=g.players[s===0?1:0],{deck,...own}=p;
     return structuredClone({round:g.round,phase:g.phase,own:{...own,deckCount:deck.length},selection:this.#pending[s]?.selection??null,enemy:{hp:e.hp,board:e.board,committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
-  #check(s:Side){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");}
+  #check(s:Side,allowFrozen=false){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");if(!allowFrozen&&this.#g.players[s].ultimate?.affixCandidates!==undefined)throw Error("wordcraft-plan-locked");}
   #cost(s:Side,x:ReturnType<typeof card>){
     const d=this.#g.players[s].discount;return d&&d.round===this.#g.round&&def(x.id).type===d.type&&x.cost>0?Math.max(1,x.cost-2):x.cost;
   }
@@ -117,7 +117,8 @@ export class FirstBatchGame {
         this.#finish(s,q,true,values);log(this.#g,"selection",{side:s,token:cmd.token,values});break;}
       case "cancel":{const s=cmd.side,q=this.#pending[s];if(!q?.selection||q.selection.token!==cmd.token)throw Error("invalid-selection-token");
         throw Error("selection-locked");}
-      case "plan-ultimate":this.#check(cmd.side);planUltimate(this.#g,cmd.side,cmd.plan);break;
+      case "freeze-wordcraft":this.#check(cmd.side);freezeWordcraft(this.#g,cmd.side);break;
+      case "plan-ultimate":this.#check(cmd.side,true);planUltimate(this.#g,cmd.side,cmd.plan);break;
       case "compose":composeUltimate(this.#g,cmd.side,cmd.uids);break;
       case "commit":{const s=cmd.side,q=this.#pending[s];
         if(q?.selection){
@@ -125,7 +126,7 @@ export class FirstBatchGame {
           const values=q.selection.options.slice(0,q.selection.count).map(o=>o.value);
           this.#finish(s,q,true,values);log(this.#g,"selection",{side:s,token:q.selection.token,values});
         }
-        this.#check(s);this.#g.players[s].committed=true;log(this.#g,"commit",{side:cmd.side});if(this.#g.players.every(p=>p.committed))resolve(this.#g);break;}
+        this.#check(s,true);const ultimate=this.#g.players[s].ultimate;if(ultimate?.affixCandidates!==undefined&&!ultimate.plan)throw Error("wordcraft-choice-required");this.#g.players[s].committed=true;log(this.#g,"commit",{side:cmd.side});if(this.#g.players.every(p=>p.committed))resolve(this.#g);break;}
       default:throw Error("operation-unbound");
     }
     this.#commands.push(structuredClone(cmd));return result;
