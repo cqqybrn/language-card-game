@@ -3,6 +3,7 @@ import { damage } from "../../combat";
 import { legalEnemy } from "../../targeting";
 import { self, type Handler } from "../../handler-api";
 import { healHero, healUnit, suppressKeywords } from "../../batch2-rules";
+import { isHealableUnit } from "../../batch3-rules";
 import { buffFirstAttack, debuffFirstAttack, grantTempShield, lineAndAdjacent, noTarget } from "./shared";
 
 /** Batch 2 Group 6: Neutral General handlers (nu17–nu28) */
@@ -52,12 +53,12 @@ export const BATCH2_NU_GENERAL_HANDLERS: Readonly<Partial<Record<string, Handler
       const t = c.choice.target;
       if (t === undefined || !exists(c.g, c.side, t)) return "illegal-ally";
       const u = at(c.g, c.side, t);
-      if (!u || u.hp >= u.maxHp) return "no-injured-ally";
+      if (!isHealableUnit(c.g, u)) return "no-injured-ally";
     },
     ordinary: c => {
       const { g, side: s, play: p } = c;
       const u = at(g, s, p.choice.target!);
-      if (u && u.hp < u.maxHp) healUnit(g, s, u, p.correct ? 4 : 3);
+      if (isHealableUnit(g, u)) healUnit(g, s, u, p.correct ? 4 : 3);
       else noTarget(c);
     },
   },

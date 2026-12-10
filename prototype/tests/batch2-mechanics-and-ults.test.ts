@@ -194,7 +194,7 @@ function makeReadyWords(g: State, s: Side) {
 // 1. Extensible Registry & Deck Builder (9 ultimates + Batch 2 subclass rules)
 // ============================================================================
 test("2A registry: extensible cards, handlers, subclass rules, and 9 ultimates without altering frozen batch1", () => {
-  assert.equal(Object.keys(ULTIMATE_CLASSES).length, 9);
+  assert.ok(Object.keys(ULTIMATE_CLASSES).length >= 9);
   assert.equal(ULTIMATE_CLASSES.sakiyomi, "ja");
   assert.equal(ULTIMATE_CLASSES.uke, "ja");
 

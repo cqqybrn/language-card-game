@@ -6,6 +6,7 @@ import type { MidQ, ShortQ } from '../quiz';
 import { gameSeed, seedRandom } from '../sim-rng';
 import type { Side } from './state';
 import { MidWindowHost, type DefenseGift, type MidDependencies, type MidLanguage, type MidSeal, type SealedMid } from './mid-window';
+import { assertSignedD1Language, isUnsignedD1Language } from './batch3-rules';
 
 const sides=[0,1] as const;
 type Random=()=>number;
@@ -51,7 +52,8 @@ export class D1MidShoe {
     if(!(bank instanceof RankedQuiz)||canonical(bank.questionIds().sort())!==canonical([...this.#rows.keys()].sort())||rows.filter(r=>r.tier==='mid').length!==100)throw Error('invalid-d1-shoe');
   }
   static async create(lang:MidLanguage,rank:'D1',rng:Random,shortRng:Random,giftRng:Random,bank?:RankedQuiz){
-    if(!languages.includes(lang)||rank!=='D1')throw Error('unsupported-d1-profile');
+    if(rank!=='D1')throw Error('unsupported-d1-profile');
+    assertSignedD1Language(lang);
     return new D1MidShoe(lang,bank??await loadRanked(lang,rank),(await rows()).filter(r=>r.lang===lang),rng,shortRng,giftRng);
   }
   #validate(q:MidQ|ShortQ){
@@ -106,8 +108,12 @@ export type D1MidOptions=Pick<MidDependencies,'resolve'|'grant'|'terminal'|'cloc
 export async function createD1Mid(config:D1MidConfig,options:D1MidOptions){
   const c=structuredClone(config);
   const injected=[...(options.midRng??[]),...(options.shortRng??[]),...(options.giftRng??[])];
-  if(c.rank!=='D1'||c.languages.length!==2||c.languages.some(l=>!languages.includes(l))||!Number.isInteger(c.seed)||c.seed<0||c.seed>0xffffffff||
+  if(c.rank!=='D1'||c.languages.length!==2||!Number.isInteger(c.seed)||c.seed<0||c.seed>0xffffffff||
     new Set(injected).size!==injected.length||(options.banks&&options.banks[0]===options.banks[1]))throw Error('invalid-d1-mid-profile');
+  for(const l of c.languages){
+    if(isUnsignedD1Language(l))throw Error(`invalid-d1-mid-profile:unsigned-d1-language:${l}:signed-d1-question-bank-is-0`);
+    if(!languages.includes(l))throw Error('invalid-d1-mid-profile');
+  }
   const shoes=await Promise.all(sides.map(s=>D1MidShoe.create(c.languages[s],c.rank,
     options.midRng?.[s]??seedRandom(gameSeed(c.seed,10+s)),options.shortRng?.[s]??seedRandom(gameSeed(c.seed,1+s)),
     options.giftRng?.[s]??seedRandom(gameSeed(c.seed,20+s)),options.banks?.[s]))) as [D1MidShoe,D1MidShoe];

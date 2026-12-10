@@ -78,7 +78,7 @@ export function validateAccount(raw:unknown):Account{
   if(Object.hasOwn(s,'draft')&&s.draft!==true)fail('invalid-draft-marker');
   const planB=Object.hasOwn(obj(s.deck),'subClass');
   exact(s.deck,'version profile name profession ultimate cards'+(planB?' subClass':''));const deck=draftDeck(s.deck);
-  if(!account.languages[deck.profession].activated)fail('slot-language');
+  if(!account.languages[deck.profession as Account['language']]?.activated)fail('slot-language');
   if((deck.subClass||inspectMatchDeck(deck).sub>0)&&!subclassUnlocked(account))fail('subclass-slot-locked');
   // Preserve structurally legal legacy custom/preset drafts even if their
   // inventory is incomplete. New saves, selection and live entry each check

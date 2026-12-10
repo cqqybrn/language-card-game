@@ -3,6 +3,7 @@ import { damage } from "../../combat";
 import { adjacent, legalEnemy, select } from "../../targeting";
 import { self, type Handler } from "../../handler-api";
 import { didPlayMerge, healUnit, registerAfterCombatCallback, registerTempSwap } from "../../batch2-rules";
+import { isHealableUnit } from "../../batch3-rules";
 import { buffFirstAttack, grantTempShield, lineAndAdjacent, noTarget, oppositeSlot } from "./shared";
 
 const SYM_PAIRS: readonly [number, number][] = [
@@ -93,10 +94,7 @@ export const BATCH2_ZH_PARALLEL_MERGE_HANDLERS: Readonly<Partial<Record<string, 
         const cur = findUnit(g, s, mergedUid);
         if (!cur) return;
         const curLane = g.players[s].board.indexOf(cur) + 1;
-        const pool = [curLane, ...adjacent(curLane)].filter(j => {
-          const v = at(g, s, j);
-          return !!v && v.hp < v.maxHp;
-        });
+        const pool = [curLane, ...adjacent(curLane)].filter(j => isHealableUnit(g, at(g, s, j)));
         const pref = correct ? prefTarget : undefined;
         const chosen = select(g, pool, pref);
         if (chosen !== undefined) healUnit(g, s, at(g, s, chosen), 2);
@@ -140,10 +138,7 @@ export const BATCH2_ZH_PARALLEL_MERGE_HANDLERS: Readonly<Partial<Record<string, 
       if (!ally) return;
       healUnit(g, s, unit, 2);
       healUnit(g, s, ally, 2);
-      const hurt = [slot, sym].filter(i => {
-        const v = at(g, s, i);
-        return !!v && v.hp < v.maxHp;
-      });
+      const hurt = [slot, sym].filter(i => isHealableUnit(g, at(g, s, i)));
       if (!hurt.length) return;
       const rec = [...g.players[s].allHistory]
         .reverse()

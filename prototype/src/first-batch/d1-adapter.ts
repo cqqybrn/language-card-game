@@ -9,6 +9,7 @@ import { FirstBatchGame, type Command, type Config, type Question, type Question
 import { def, type Choice, type Side, type Player, type BlessingId,type UpgradeId,type WC } from "./state";
 import {MATCH_BLESSINGS,MATCH_UPGRADES} from './game';
 import { KEYWORDS } from "../content/first-batch";
+import { assertSignedD1Language } from "./batch3-rules";
 
 export type D1Language = "zh" | "en" | "ja";
 export type D1Config = Config & { languages: [D1Language, D1Language]; rank: "D1" };
@@ -80,13 +81,16 @@ function choice(raw:unknown):Choice {
   for(const k of Reflect.ownKeys(c)){
     if(typeof k!=="string")throw Error("invalid-choice-field");
     const value=c[k];
-    if(["slot","target","bonusTarget","targetUid","affixTarget","repeatTarget","wordUid","historyUid"].includes(k))positive(value);
-    else if(k==="form"){if(value!==0&&value!==1)throw Error("invalid-form");}
+    if(["slot","target","bonusTarget","targetUid","affixTarget","repeatTarget","wordUid","historyUid","donorUid"].includes(k))positive(value);
+    else if(k==="form"||k==="mode"){if(value!==0&&value!==1)throw Error(k==="form"?"invalid-form":"invalid-mode");}
     else if(k==="historyType"){if(value!=="spell"&&value!=="minion")throw Error("invalid-history-type");}
-    else if(k==="direction"){if(value!=="left"&&value!=="right")throw Error("invalid-direction");}
+    else if(k==="direction"||k==="bonusDirection"){if(value!=="left"&&value!=="right")throw Error("invalid-direction");}
     else if(k==="wordClass"){if(value!=="n"&&value!=="v"&&value!=="a")throw Error("invalid-word-class");}
     else if(k==="wagerAction"){if(value!=="heavy_minion"&&value!=="heavy_spell")throw Error("invalid-wager-action");}
     else if(k==="stance"){if(value!=="brace_heavy"&&value!=="guard_trick")throw Error("invalid-stance");}
+    else if(k==="tailMode"){if(value!=="base"&&value!=="extend"&&value!=="branchA"&&value!=="branchB")throw Error("illegal-tail-mode");}
+    else if(k==="donorMode"){if(value!=="base"&&value!=="elision"&&value!=="contraction")throw Error("illegal-donor-mode");}
+    else if(k==="bonusOpt"){if(typeof value!=="boolean")throw Error("invalid-choice-field");}
     else if(k==="targets"||k==="targetUids"||k==="keywords"){
       out[k]=list(value,x=>k==="keywords"?KEYWORDS.some(v=>v===x):
         typeof x==="number"&&Number.isSafeInteger(x)&&x>0&&(k==="targetUids"||x<=6),"invalid-choice-list");
@@ -112,13 +116,15 @@ function parse(raw:unknown):PlayerCommand {
     case "plan-ultimate":{exact(c,["op","plan"]);if(c.plan===null)return {op:c.op,plan:null};
       const p=record(c.plan),out:Record<string,unknown>={};for(const k of Reflect.ownKeys(p)){
         if(typeof k!=="string")throw Error("illegal-ultimate-plan");
-        if(["slot","first","backup"].includes(k))out[k]=positive(p[k]);
+        if(["slot","first","backup","targetUid","attackerUid","defenderUid"].includes(k))out[k]=positive(p[k]);
         else if(["slots","origins"].includes(k))out[k]=list(p[k],x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-ultimate-plan");
         else if(k==="affix"&&typeof p[k]==="string"&&/^en0[1-6]$/.test(p[k]))out[k]=p[k];
         else if(k==="prediction"&&(p[k]==="come"||p[k]==="empty"))out[k]=p[k];
         else if(k==="actionWager"&&(p[k]==="heavy_minion"||p[k]==="heavy_spell"))out[k]=p[k];
         else if(k==="stance"&&(p[k]==="brace_heavy"||p[k]==="guard_trick"))out[k]=p[k];
         else if(k==="direction"&&(p[k]==="left"||p[k]==="right"))out[k]=p[k];
+        else if(k==="mode"&&(p[k]==="shield_heal"||p[k]==="pierce_atk"||p[k]==="hold"||p[k]==="release"))out[k]=p[k];
+        else if(k==="role"&&(p[k]==="atk"||p[k]==="def"))out[k]=p[k];
         else throw Error("illegal-ultimate-plan");
       }return {op:c.op,plan:out as UltimatePlan};}
     case "mid-answer":exact(c,["op","windowId","requestId","answer"]);if(typeof c.windowId!=="string"||typeof c.requestId!=="string"||typeof c.answer!=="number"||!Number.isSafeInteger(c.answer)||c.answer<0)throw Error("invalid-answer");
@@ -166,8 +172,8 @@ export class D1Host {
   }
   static async create(config:D1Config,clock?:()=>number):Promise<D1Host>{
     const cfg=structuredClone(config);
-    if(cfg.rank!=="D1"||!Array.isArray(cfg.languages)||cfg.languages.length!==2||
-      cfg.languages.some(l=>!["zh","en","ja"].includes(l)))throw Error("unsupported-d1-profile");
+    if(cfg.rank!=="D1"||!Array.isArray(cfg.languages)||cfg.languages.length!==2)throw Error("unsupported-d1-profile");
+    for(const l of cfg.languages)assertSignedD1Language(l);
     if(cfg.first!==undefined&&cfg.first!==0&&cfg.first!==1)throw Error("invalid-side");
     if(cfg.classes!==undefined&&(!Array.isArray(cfg.classes)||cfg.classes.length!==2||
       SIDES.some(s=>cfg.classes![s]!==cfg.languages[s])))throw Error("wrong-fixture-language");
@@ -224,7 +230,7 @@ export class D1Host {
   }
   #view(s:Side):View {
     const v=this.#game.view(s),mid=this.#config.ultimates?this.#mid.forSide(s).view():undefined;
-    if(this.#config.match)for(const gift of mid?.ownGifts??[])this.#wordDisplay[s].set(gift.word.questionId,{word:gift.word.word,gloss:gift.word.gloss,lang:gift.word.lang});
+    if(this.#config.match)for(const gift of mid?.ownGifts??[])this.#wordDisplay[s].set(gift.word.questionId,{word:gift.word.word,gloss:gift.word.gloss,lang:gift.word.lang as D1Language});
     return structuredClone({...v,question:this.#pending[s]?.view??null,feedback:this.#feedback[s],answerPolicy:"answer-locks-play",...(mid?{mid}: {}),...(this.#config.match?{wordDetails:v.own.words.flatMap(w=>{const label=w.questionId&&this.#wordDisplay[s].get(w.questionId);return label?[{uid:w.uid,...label}]:[];})}:{})});
   }
   matchForSide(s:Side):MatchEndpoint {

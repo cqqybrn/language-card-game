@@ -1,8 +1,8 @@
-import {at,other,exists,def,ownKeyword,grant,random,log,handHasSpace,affixHandHasSpace,isFuture,consumeComposition,type State,type Side,type Unit} from "./state";
+import {at,other,exists,def,ownKeyword,grant,random,log,handHasSpace,affixHandHasSpace,isFuture,consumeComposition,exactUnit,type State,type Side,type Unit} from "./state";
 import {directionalSlot,legalEnemy} from "./targeting";
 import {damage} from "./combat";
 import {freezeStructuralAffixes,structuralAffixHosts} from "./affix";
-import {generated,legalDefinition} from "./generation";
+import {generated,legalDefinition,type Profession} from "./generation";
 import type {DesignId} from "../content/first-batch";
 import {baseComponent,budgetAvailable,extra,nativeRecords} from "./budget";
 import type {Release,MidResult,WindowInfo} from "./mid-window";
@@ -13,16 +13,35 @@ import {
   evaluateActionWager,
   getLockedActionWager,
   getLockedStance,
+  healUnit,
   lockStance,
   registerUkeGuard,
   type ActionWager,
   type StanceKind,
 } from "./batch2-rules";
+import {
+  grantDamageReductionOnce,
+  isRoundStartVeteran,
+  previewCompasHold,
+} from "./batch3-rules";
 
-export type UltimateId="yizi"|"simian"|"duilian"|"once"|"tobe"|"wordcraft"|"yohaku"|"sakiyomi"|"uke";
+export type UltimateId=
+  |"yizi"|"simian"|"duilian"
+  |"once"|"tobe"|"wordcraft"
+  |"yohaku"|"sakiyomi"|"uke"
+  |"ko-gogae"|"ko-buchae"|"ko-deungdae"
+  |"es-paso"|"es-compas"|"es-guardia"
+  |"fr-elan"|"fr-revers"|"fr-digue";
 export type UltimateOutcome="full"|"weak"|"blocked"|"chaos";
 export type UltimateWindow=Readonly<{attacker:Side;id:UltimateId;attackQuestionId:string;defendQuestionId:string}>;
-export type UltimatePlan={slot?:number;slots?:number[];backup?:number;first?:number;origins?:number[];prediction?:"come"|"empty";affix?:DesignId;actionWager?:ActionWager;stance?:StanceKind;direction?:"left"|"right"};
+export type UltimatePlan={
+  slot?:number;slots?:number[];backup?:number;first?:number;origins?:number[];
+  prediction?:"come"|"empty";affix?:DesignId;actionWager?:ActionWager;stance?:StanceKind;
+  direction?:"left"|"right";
+  mode?:"shield_heal"|"pierce_atk"|"hold"|"release";
+  role?:"atk"|"def";
+  targetUid?:number;attackerUid?:number;defenderUid?:number;
+};
 // Kept outside Unit so merge/copy/keyword sharing cannot transmit this reward.
 export type AttackModifier={side:Side;bonus:number;firstStrike?:boolean;pierce?:boolean;pierceCap?:number;lock?:boolean;used?:boolean;fromUltimate?:boolean};
 const defs={
@@ -34,18 +53,47 @@ const defs={
   wordcraft:["en","Wordcraft","chosen free affix","chosen 1-cost affix","random 1-cost affix","random free affix"],
   yohaku:["ja","余白の一手","shield +2 attack and prediction","shield +1 attack and prediction","shield and prediction","shield +0 or +1 and prediction"],
   sakiyomi:["ja","先読み","both +2 and wager priority/pierce","both +1 and wager priority/pierce","first +1 and wager priority/pierce","random +1 and wager priority/pierce"],
-  uke:["ja","受けの一手","shield/reduce1 and counter cap 4","shield/reduce1 and counter cap 3","shield/reduce1 and counter cap 2","shield/reduce1 and counter cap 1 or 2"]
+  uke:["ja","受けの一手","shield/reduce1 and counter cap 4","shield/reduce1 and counter cap 3","shield/reduce1 and counter cap 2","shield/reduce1 and counter cap 1 or 2"],
+  "ko-gogae":["ko","고갯길（山岭小路，快）","+3 and wing first strike","+2 and wing first strike","+1 only, no wing first strike","+1 or +2 and wing first strike"],
+  "ko-buchae":["ko","부채질（扇风，中）","shield+heal 3 or pierce(<=2)+3","shield+heal 2 or pierce(<=2)+2","shield+heal 1 or pierce(<=2)+1","shield+heal 1-2 or pierce(<=2)+1-2"],
+  "ko-deungdae":["ko","등대（灯塔，慢）","4 damage + debuff-2 or backup shield","3 damage + debuff-2 or backup shield","2 damage + debuff-2 or backup shield","2 or 3 damage + debuff-2 or backup shield"],
+  "es-paso":["es","Abrir paso（打开通路，快）","main +2 & first strike, sub +1 if enemy","main +1 & first strike, sub +1 if enemy","main +0 no first strike, sub +1 if enemy","main +0 or +1 & first strike, sub +1 if enemy"],
+  "es-compas":["es","Cambio de compás（变拍，中）","hold -1/shield/heal 3 or release +3","hold -1/shield/heal 2 or release +2","hold -1/shield/heal 1 or release +1","hold -1/shield/heal 1-2 or release +1-2"],
+  "es-guardia":["es","Relevo de guardia（换岗，慢）","enemy -3 and backup/main shield or heal","enemy -2 and backup/main shield or heal","enemy -1 and backup/main shield or heal","enemy -1 or -2 and backup/main shield or heal"],
+  "fr-elan":["fr","Prendre son élan（蓄势起步，快）","+3 and veteran reduce1","+2 and veteran reduce1","+1 only","+1 or +2 and veteran reduce1"],
+  "fr-revers":["fr","Sur l’envers（在反面，中）","attacker +3 and defender shield","attacker +2 and defender shield","attacker +1 only","attacker +1 or +2 and defender shield"],
+  "fr-digue":["fr","Tenir la digue（守堤，慢）","enemy -4 and defender shield","enemy -3 and defender shield","enemy -1 only, no shield","enemy -1 or -2 and defender shield"],
 } as const;
-export const ULTIMATE_CLASSES:Readonly<Record<UltimateId,"zh"|"en"|"ja">>={
+export const ULTIMATE_CLASSES:Readonly<Record<UltimateId,Profession>>={
   yizi:"zh",simian:"zh",duilian:"zh",
   once:"en",tobe:"en",wordcraft:"en",
   yohaku:"ja",sakiyomi:"ja",uke:"ja",
+  "ko-gogae":"ko","ko-buchae":"ko","ko-deungdae":"ko",
+  "es-paso":"es","es-compas":"es","es-guardia":"es",
+  "fr-elan":"fr","fr-revers":"fr","fr-digue":"fr",
 };
 const sides=[0,1] as const;
-function ownPossible(g:State,s:Side,i:number){
+function isContractedUid(g:State,s:Side,uid:number|undefined){
+  return uid!==undefined&&g.players[s].plans.some(x=>x.choice.donorMode==="contraction"&&x.choice.donorUid===uid);
+}
+function plannedOccupantUid(g:State,s:Side,i:number):number|undefined{
+  if(!exists(g,s,i))return undefined;
   const p=g.players[s];
-  return exists(g,s,i)&&(!!at(g,s,i)||p.plans.some(x=>x.choice.slot===i&&def(x.card.id).type==="minion"&&!isFuture(x.card))||
-    p.futures.some(x=>x.round===g.round&&x.choice.slot===i&&def(x.card.id).type==="minion"));
+  let uid=at(g,s,i)?.uid;
+  if(isContractedUid(g,s,uid))uid=undefined;
+  for(const play of [...p.futures.filter(x=>x.round===g.round),...p.plans.filter(x=>!isFuture(x.card))]){
+    if(def(play.card.id).type==="minion"&&play.choice.slot===i)uid=play.card.uid;
+  }
+  return uid;
+}
+function findPlannedAllySlot(g:State,s:Side,uid:number):number|undefined{
+  for(let i=1;i<=6;i++){
+    if(plannedOccupantUid(g,s,i)===uid)return i;
+  }
+  return undefined;
+}
+function ownPossible(g:State,s:Side,i:number){
+  return plannedOccupantUid(g,s,i)!==undefined;
 }
 /** Inspect only own standing and paid placement plans, in actual placement order.
  * No enemy hidden information or speculative ordinary effects. */
@@ -77,6 +125,7 @@ export function planUltimate(g:State,s:Side,plan:UltimatePlan|null,init=false){
   const backup=plan.backup===undefined||validSlot(plan.backup)&&exists(g,s,plan.backup);
   const distinct=(v:unknown,max:number):v is number[]=>Array.isArray(v)&&v.length>=1&&v.length<=max&&new Set(v).size===v.length;
   let valid=false;
+  const resolved:UltimatePlan=structuredClone(plan);
   switch(u.id){
     case "yizi":valid=allow("slot")&&validSlot(plan.slot)&&ownAttackPossible(g,s,plan.slot);break;
     case "simian":valid=allow("slots","backup")&&distinct(plan.slots,2)&&plan.slots.every(enemy)&&backup;break;
@@ -87,9 +136,108 @@ export function planUltimate(g:State,s:Side,plan:UltimatePlan|null,init=false){
     case "yohaku":valid=allow("slot","prediction")&&own(plan.slot)&&enemy(plan.slot)&&["come","empty"].includes(plan.prediction!);break;
     case "sakiyomi":valid=allow("slots","first","actionWager")&&distinct(plan.slots,2)&&plan.slots.length===2&&plan.slots.every(i=>validSlot(i)&&exists(g,s,i))&&Math.abs(plan.slots[0]-plan.slots[1])===1&&plan.slots.some(own)&&plan.slots.includes(plan.first!)&&(plan.actionWager==="heavy_minion"||plan.actionWager==="heavy_spell");break;
     case "uke":valid=allow("slot","stance","direction")&&own(plan.slot)&&enemy(plan.slot)&&(plan.stance==="brace_heavy"||plan.stance==="guard_trick")&&(plan.direction==="left"||plan.direction==="right")&&exists(g,s,directionalSlot(plan.slot!,plan.direction)!);break;
+    case "ko-gogae":
+      valid=allow("slots","first")&&distinct(plan.slots,2)&&plan.slots.length===2&&plan.slots.every(i=>validSlot(i)&&exists(g,s,i))&&Math.abs(plan.slots[0]-plan.slots[1])===1&&plan.slots.includes(plan.first!)&&own(plan.first);
+      break;
+    case "ko-buchae":{
+      const modeOk=plan.mode==="shield_heal"||plan.mode==="pierce_atk";
+      if(allow("slot","targetUid","mode")&&modeOk){
+        if(plan.targetUid!==undefined&&Number.isSafeInteger(plan.targetUid)){
+          const slot=findPlannedAllySlot(g,s,plan.targetUid);
+          valid=slot!==undefined&&(plan.slot===undefined||plan.slot===slot);
+          if(valid)resolved.slot=slot;
+        }else if(own(plan.slot)){
+          resolved.targetUid=plannedOccupantUid(g,s,plan.slot);
+          valid=resolved.targetUid!==undefined;
+        }
+      }
+      break;
+    }
+    case "ko-deungdae":
+      valid=allow("slot","backup")&&enemy(plan.slot)&&backup;
+      break;
+    case "es-paso":
+      valid=allow("slots","first")&&distinct(plan.slots,2)&&plan.slots.length===2&&plan.slots.every(i=>validSlot(i)&&exists(g,s,i))&&Math.abs(plan.slots[0]-plan.slots[1])===1&&plan.slots.includes(plan.first!)&&plan.slots.some(own);
+      break;
+    case "es-compas":{
+      const modeOk=plan.mode==="hold"||plan.mode==="release";
+      if(allow("slot","targetUid","mode")&&modeOk){
+        if(plan.targetUid!==undefined&&Number.isSafeInteger(plan.targetUid)){
+          const slot=findPlannedAllySlot(g,s,plan.targetUid);
+          valid=slot!==undefined&&(plan.slot===undefined||plan.slot===slot);
+          if(valid)resolved.slot=slot;
+        }else if(own(plan.slot)){
+          resolved.targetUid=plannedOccupantUid(g,s,plan.slot);
+          valid=resolved.targetUid!==undefined;
+        }
+      }
+      break;
+    }
+    case "es-guardia":{
+      const dirOk=plan.direction==="left"||plan.direction==="right";
+      const backupLane=validSlot(plan.slot)&&dirOk?directionalSlot(plan.slot,plan.direction):undefined;
+      valid=allow("slot","direction")&&enemy(plan.slot)&&exists(g,s,plan.slot!)&&dirOk&&backupLane!==undefined&&exists(g,s,backupLane);
+      break;
+    }
+    case "fr-elan":{
+      if(allow("slot","targetUid")){
+        if(plan.targetUid!==undefined&&Number.isSafeInteger(plan.targetUid)){
+          const slot=findPlannedAllySlot(g,s,plan.targetUid);
+          valid=slot!==undefined&&(plan.slot===undefined||plan.slot===slot);
+          if(valid)resolved.slot=slot;
+        }else if(own(plan.slot)){
+          resolved.targetUid=plannedOccupantUid(g,s,plan.slot);
+          valid=resolved.targetUid!==undefined;
+        }
+      }
+      break;
+    }
+    case "fr-revers":{
+      if(allow("slots","first","role","attackerUid","defenderUid")){
+        if(plan.attackerUid!==undefined||plan.defenderUid!==undefined){
+          const aSlot=plan.attackerUid!==undefined?findPlannedAllySlot(g,s,plan.attackerUid):undefined;
+          const dSlot=plan.defenderUid!==undefined?findPlannedAllySlot(g,s,plan.defenderUid):undefined;
+          const aOk=plan.attackerUid===undefined||aSlot!==undefined;
+          const dOk=plan.defenderUid===undefined||dSlot!==undefined;
+          const adjOk=aSlot===undefined||dSlot===undefined||(aSlot!==dSlot&&Math.abs(aSlot-dSlot)===1);
+          valid=aOk&&dOk&&adjOk&&(aSlot!==undefined||dSlot!==undefined);
+        }else if(distinct(plan.slots,2)&&plan.slots.every(own)){
+          if(plan.slots.length===2&&Math.abs(plan.slots[0]-plan.slots[1])===1&&plan.slots.includes(plan.first!)){
+            const atkSlot=plan.first!;
+            const defSlot=plan.slots.find(j=>j!==atkSlot)!;
+            resolved.attackerUid=plannedOccupantUid(g,s,atkSlot);
+            resolved.defenderUid=plannedOccupantUid(g,s,defSlot);
+            valid=resolved.attackerUid!==undefined&&resolved.defenderUid!==undefined;
+          }else if(plan.slots.length===1&&(plan.role==="atk"||plan.role==="def")){
+            const uid=plannedOccupantUid(g,s,plan.slots[0]);
+            if(uid!==undefined){
+              if(plan.role==="atk")resolved.attackerUid=uid;
+              else resolved.defenderUid=uid;
+              valid=true;
+            }
+          }
+        }
+      }
+      break;
+    }
+    case "fr-digue":{
+      if(allow("slot","backup","defenderUid")&&enemy(plan.slot)){
+        if(plan.defenderUid!==undefined&&Number.isSafeInteger(plan.defenderUid)){
+          const slot=findPlannedAllySlot(g,s,plan.defenderUid);
+          valid=slot!==undefined&&(plan.backup===undefined||plan.backup===slot);
+          if(valid)resolved.backup=slot;
+        }else if(own(plan.backup)){
+          resolved.defenderUid=plannedOccupantUid(g,s,plan.backup);
+          valid=resolved.defenderUid!==undefined;
+        }
+      }
+      break;
+    }
   }
   if(!valid)throw Error("illegal-ultimate-plan");
-  u.plan=structuredClone(plan);log(g,"ultimate-plan",{s,id:u.id,plan});
+  u.plan=resolved;
+  const extraPreview=u.id==="es-compas"&&resolved.mode==="hold"?previewCompasHold(g,s,{slot:resolved.slot,targetUid:resolved.targetUid}):null;
+  log(g,"ultimate-plan",{s,id:u.id,plan:resolved,...(extraPreview?{compasPreview:extraPreview}:{})});
 }
 /** Own final paid-plan boundary. The optional field is also the native-plan
  * lock; even an empty candidate list cannot be reopened or rerolled. */
@@ -333,6 +481,251 @@ export function settleUltimate(g:State,result:MidResult){
           ...(st.enemyUid!==undefined?{enemyUid:st.enemyUid}:{}),
           enemySlot:st.enemySlot,enemyCombatAtk:st.enemyCombatAtk,
         });
+      }
+      break;}
+    case "ko-gogae":{
+      const leadSlot=plan.first!, wingSlot=plan.slots!.find(j=>j!==leadSlot)!;
+      const lead=at(g,s,leadSlot), wing=at(g,s,wingSlot);
+      const bonus=o==="full"?3:o==="weak"?2:o==="blocked"?1:random(g,[1,2])!;
+      let applied=false, already=false;
+      if(attackable(g,lead)){
+        mod(g,s,lead,{bonus});
+        component("leadAttackApplied",{slot:leadSlot,uid:lead.uid,bonus});
+        applied=true;
+      }else{
+        component("leadAttackNoTarget",{slot:leadSlot,reason:attackReason(g,lead)});
+      }
+      if(o!=="blocked"){
+        if(attackable(g,wing)){
+          if(ownKeyword(g.round,wing,"firstStrike")){
+            already=true;
+            component("wingFirstStrikeRedundant",{slot:wingSlot,uid:wing.uid});
+          }else{
+            mod(g,s,wing,{bonus:0,firstStrike:true});
+            component("wingFirstStrikeApplied",{slot:wingSlot,uid:wing.uid});
+            applied=true;
+          }
+        }else{
+          component("wingFirstStrikeNoTarget",{slot:wingSlot,reason:attackReason(g,wing)});
+        }
+      }
+      if(!applied){
+        if(already)redundant("all_effects_redundant");
+        else no("absent",{slots:plan.slots});
+      }
+      break;}
+    case "ko-buchae":{
+      const target=exactUnit(g,s,plan.targetUid);
+      const val=o==="full"?3:o==="weak"?2:o==="blocked"?1:random(g,[1,2])!;
+      if(!target){no("absent",{targetUid:plan.targetUid});break;}
+      const targetSlot=g.players[s].board.indexOf(target)+1;
+      if(plan.mode==="shield_heal"){
+        let applied=false;
+        if(!ownKeyword(g.round,target,"shield")){
+          grant(target,"shield",g.round);
+          log(g,"ultimate-shield",{s,i:targetSlot,uid:target.uid});
+          applied=true;
+        }
+        const healed=healUnit(g,s,target,val);
+        applied||=healed>0;
+        component("shieldHealApplied",{uid:target.uid,slot:targetSlot,healed,val});
+        if(!applied)redundant("already_shielded_and_full_hp");
+      }else{
+        mod(g,s,target,{bonus:val,pierce:true,pierceCap:2});
+        component("pierceAttackApplied",{uid:target.uid,slot:targetSlot,bonus:val,pierceCap:2});
+      }
+      break;}
+    case "ko-deungdae":{
+      const val=o==="full"?4:o==="weak"?3:o==="blocked"?2:random(g,[2,3])!;
+      if(legalEnemy(g,s,i)){
+        const foe=at(g,e,i)!, foeUid=foe.uid;
+        let shieldAbsorbed=false;
+        damage(g,e,i,val,{onOutcome:res=>{shieldAbsorbed=res.shieldAbsorbed;}});
+        const surviving=exactUnit(g,e,foeUid);
+        if(surviving){
+          applyFirstAttackModifier(g,{execSide:s,originCardUid:0,target:surviving,targetSide:e,bonus:-2,fromUltimate:true});
+          log(g,"ultimate-enemy-debuff",{s,id:w.id,slot:i,uid:surviving.uid,delta:-2,shieldAbsorbed});
+          component("enemyDebuffApplied",{slot:i,uid:surviving.uid,delta:-2,shieldAbsorbed});
+        }
+      }else{
+        backup(at(g,e,i)?"ineligible":"absent");
+      }
+      break;}
+    case "es-paso":{
+      const mainSlot=plan.first!, subSlot=plan.slots!.find(j=>j!==mainSlot)!;
+      const mainAlly=at(g,s,mainSlot), subAlly=at(g,s,subSlot);
+      const bonus=o==="full"?2:o==="weak"?1:o==="blocked"?0:random(g,[0,1])!;
+      const grantFs=o!=="blocked";
+      let applied=false;
+      if(mainAlly){
+        if(bonus>0||grantFs){
+          const needFs=grantFs&&!ownKeyword(g.round,mainAlly,"firstStrike");
+          mod(g,s,mainAlly,{bonus,...(needFs?{firstStrike:true}:{})});
+          component("mainApplied",{slot:mainSlot,uid:mainAlly.uid,bonus,firstStrike:needFs});
+          applied||=bonus>0||needFs;
+        }else{
+          component("mainBlockedNoGain",{slot:mainSlot,uid:mainAlly.uid});
+        }
+      }else{
+        component("mainNoTarget",{slot:mainSlot,reason:"absent"});
+      }
+      if(subAlly&&at(g,e,subSlot)){
+        mod(g,s,subAlly,{bonus:1});
+        component("subApplied",{slot:subSlot,uid:subAlly.uid,bonus:1});
+        applied=true;
+      }else{
+        component("subNoTarget",{slot:subSlot,reason:!subAlly?"absent":"no_opposing_enemy"});
+      }
+      if(!applied&&!mainAlly&&!subAlly)no("absent",{slots:plan.slots});
+      break;}
+    case "es-compas":{
+      const target=exactUnit(g,s,plan.targetUid);
+      const val=o==="full"?3:o==="weak"?2:o==="blocked"?1:random(g,[1,2])!;
+      if(!target){no("absent",{targetUid:plan.targetUid});break;}
+      const targetSlot=g.players[s].board.indexOf(target)+1;
+      if(plan.mode==="hold"){
+        mod(g,s,target,{bonus:-1});
+        if(!ownKeyword(g.round,target,"shield")){
+          grant(target,"shield",g.round);
+          log(g,"ultimate-shield",{s,i:targetSlot,uid:target.uid});
+        }
+        const healed=healUnit(g,s,target,val);
+        component("compasHoldApplied",{uid:target.uid,slot:targetSlot,atkDelta:-1,healed,val});
+      }else{
+        mod(g,s,target,{bonus:val});
+        component("compasReleaseApplied",{uid:target.uid,slot:targetSlot,bonus:val});
+      }
+      break;}
+    case "es-guardia":{
+      const val=o==="full"?3:o==="weak"?2:o==="blocked"?1:random(g,[1,2])!;
+      if(legalEnemy(g,s,i)){
+        const foe=at(g,e,i)!;
+        applyFirstAttackModifier(g,{execSide:s,originCardUid:0,target:foe,targetSide:e,bonus:-val,fromUltimate:true});
+        log(g,"ultimate-enemy-debuff",{s,id:w.id,slot:i,uid:foe.uid,delta:-val});
+        component("enemyDebuffApplied",{slot:i,uid:foe.uid,delta:-val});
+      }else{
+        component("enemyDebuffNoTarget",{slot:i,reason:at(g,e,i)?"ineligible":"absent"});
+      }
+      const backupSlot=directionalSlot(i,plan.direction)!;
+      const backupAlly=at(g,s,backupSlot);
+      if(backupAlly){
+        if(shield(g,s,backupSlot)){
+          component("backupShieldApplied",{slot:backupSlot,uid:backupAlly.uid});
+        }else{
+          component("backupShieldRedundant",{slot:backupSlot,uid:backupAlly.uid});
+        }
+      }else{
+        const mainAlly=at(g,s,i);
+        if(mainAlly){
+          if(!ownKeyword(g.round,mainAlly,"shield")){
+            shield(g,s,i);
+            component("mainShieldApplied",{slot:i,uid:mainAlly.uid});
+          }else{
+            const healed=healUnit(g,s,mainAlly,1);
+            component("mainHealFallback",{slot:i,uid:mainAlly.uid,healed});
+          }
+        }else{
+          component("protectNoTarget",{slot:i,backupSlot,reason:"absent"});
+        }
+      }
+      break;}
+    case "fr-elan":{
+      const target=exactUnit(g,s,plan.targetUid);
+      const bonus=o==="full"?3:o==="weak"?2:o==="blocked"?1:random(g,[1,2])!;
+      if(!target){no("absent",{targetUid:plan.targetUid});break;}
+      const targetUid=target.uid;
+      let applied=false;
+      if(effectiveFirstAttack(g,target)>0&&!target.frozen){
+        mod(g,s,target,{bonus});
+        component("attackModifierApplied",{uid:targetUid,bonus});
+        applied=true;
+      }else{
+        component("attackModifierNoTarget",{uid:targetUid,reason:attackReason(g,target)});
+      }
+      if(o!=="blocked"&&isRoundStartVeteran(g,s,targetUid)){
+        grantDamageReductionOnce(g,s,targetUid,1);
+        component("veteranDamageReductionApplied",{uid:targetUid,amount:1});
+        applied=true;
+      }
+      if(!applied)no(attackReason(g,target)??"ineligible",{targetUid:plan.targetUid});
+      break;}
+    case "fr-revers":{
+      const bonus=o==="full"?3:o==="weak"?2:o==="blocked"?1:random(g,[1,2])!;
+      let applied=false, already=false;
+      if(plan.attackerUid!==undefined){
+        const atkUnit=exactUnit(g,s,plan.attackerUid);
+        if(attackable(g,atkUnit)){
+          mod(g,s,atkUnit,{bonus});
+          component("attackerApplied",{uid:atkUnit.uid,bonus});
+          applied=true;
+        }else{
+          component("attackerNoTarget",{uid:plan.attackerUid,reason:attackReason(g,atkUnit)});
+        }
+      }
+      if(plan.defenderUid!==undefined&&o!=="blocked"){
+        const defUnit=exactUnit(g,s,plan.defenderUid);
+        if(defUnit){
+          const defSlot=g.players[s].board.indexOf(defUnit)+1;
+          if(!ownKeyword(g.round,defUnit,"shield")){
+            grant(defUnit,"shield",g.round);
+            log(g,"ultimate-shield",{s,i:defSlot,uid:defUnit.uid});
+            component("defenderShieldApplied",{uid:defUnit.uid,slot:defSlot});
+            applied=true;
+          }else{
+            already=true;
+            component("defenderShieldRedundant",{uid:defUnit.uid,slot:defSlot});
+          }
+        }else{
+          component("defenderNoTarget",{uid:plan.defenderUid,reason:"absent"});
+        }
+      }
+      if(!applied){
+        if(already)redundant("all_effects_redundant");
+        else if(o!=="blocked"||plan.attackerUid!==undefined)no("absent",{attackerUid:plan.attackerUid,defenderUid:plan.defenderUid});
+      }
+      break;}
+    case "fr-digue":{
+      // Single pre-check before any modification, shared across all 4 tiers. NEVER re-check after debuff.
+      const slotExists=exists(g,e,i);
+      const foe=slotExists?at(g,e,i):null;
+      let allowDebuff=false, allowShield=false, checkReason="slot_absent";
+      if(!slotExists){
+        checkReason="slot_absent";
+      }else if(!foe){
+        allowShield=true;
+        checkReason="legal_empty_lane";
+      }else if(legalEnemy(g,s,i)&&!foe.frozen&&effectiveFirstAttack(g,foe)>0){
+        allowDebuff=true;
+        allowShield=true;
+        checkReason="active_positive_enemy";
+      }else{
+        checkReason=!legalEnemy(g,s,i)?"enemy_stealth":foe.frozen?"enemy_frozen":"enemy_zero_atk";
+      }
+      log(g,"digue-precheck",{s,slot:i,allowDebuff,allowShield,reason:checkReason,enemyUid:foe?.uid??null});
+      if(!allowDebuff&&!allowShield){
+        no(checkReason,{slot:i});
+        break;
+      }
+      if(allowDebuff&&foe){
+        const debuff=o==="full"?4:o==="weak"?3:o==="blocked"?1:random(g,[1,2])!;
+        applyFirstAttackModifier(g,{execSide:s,originCardUid:0,target:foe,targetSide:e,bonus:-debuff,fromUltimate:true});
+        log(g,"ultimate-enemy-debuff",{s,id:w.id,slot:i,uid:foe.uid,delta:-debuff});
+        component("enemyDebuffApplied",{slot:i,uid:foe.uid,delta:-debuff});
+      }
+      if(allowShield&&o!=="blocked"){
+        const defender=exactUnit(g,s,plan.defenderUid);
+        if(defender){
+          const defSlot=g.players[s].board.indexOf(defender)+1;
+          if(!ownKeyword(g.round,defender,"shield")){
+            grant(defender,"shield",g.round);
+            log(g,"ultimate-shield",{s,i:defSlot,uid:defender.uid});
+            component("defenderShieldApplied",{uid:defender.uid,slot:defSlot});
+          }else{
+            component("defenderShieldRedundant",{uid:defender.uid,slot:defSlot});
+          }
+        }else{
+          component("defenderNoTarget",{uid:plan.defenderUid,reason:"absent"});
+        }
       }
       break;}
     default:throw Error("ultimate-unbound");

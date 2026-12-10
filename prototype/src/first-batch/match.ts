@@ -1,6 +1,7 @@
-﻿import {D1Host,replayD1,type D1Config,type D1Audit} from './d1-adapter';
+﻿import {D1Host,replayD1,type D1Config,type D1Audit,type D1Language} from './d1-adapter';
 import {matchDeck,type MatchDeck} from './deck-builder';
 import {tutorialConfig,type TutorialId} from './tutorial';
+import {assertSignedD1Language} from './batch3-rules';
 import type {Side} from './state';
 export type MatchSpec={schema:'first-batch-match-v1';seed:number;rank:'D1';decks:[MatchDeck,MatchDeck];fixtureFirst?:Side;fixtureNoShuffle?:true;fixtureNoBlessing?:true};
 export type TutorialSpec={schema:'first-batch-tutorial-v1';seed:number;rank:'D1';tutorial:TutorialId};
@@ -12,7 +13,10 @@ export function matchConfig(spec:MatchSource):D1Config{
  if(spec.schema!=='first-batch-match-v1'||!Array.isArray(spec.decks)||spec.decks.length!==2)throw Error('invalid-match-spec');
  if(spec.fixtureFirst!==undefined&&spec.fixtureFirst!==0&&spec.fixtureFirst!==1)throw Error('invalid-first');
  const [a,b]=spec.decks.map(matchDeck);
- return {seed:spec.seed,hp:20,energy:0,...(spec.fixtureFirst===undefined?{}:{first:spec.fixtureFirst}),hands:[[],[]],decks:[a.cards,b.cards],rank:'D1',languages:[a.profession,b.profession],classes:[a.profession,b.profession],...(a.subClass!==undefined||b.subClass!==undefined?{subclasses:[a.subClass??null,b.subClass??null] as const as [MatchDeck['profession']|null,MatchDeck['profession']|null]}:{}),ultimates:[a.ultimate,b.ultimate],match:{kind:'ordinary',fatigue:true,backwater:true,shuffle:!spec.fixtureNoShuffle,firstQuiz:spec.fixtureFirst===undefined,wordDrop:true,allowReplace:true,allowAffixSwap:true,blessing:!spec.fixtureNoBlessing,wordSynth:true}};
+ assertSignedD1Language(a.profession);
+ assertSignedD1Language(b.profession);
+ const langs:[D1Language,D1Language]=[a.profession,b.profession];
+ return {seed:spec.seed,hp:20,energy:0,...(spec.fixtureFirst===undefined?{}:{first:spec.fixtureFirst}),hands:[[],[]],decks:[a.cards,b.cards],rank:'D1',languages:langs,classes:[a.profession,b.profession],...(a.subClass!==undefined||b.subClass!==undefined?{subclasses:[a.subClass??null,b.subClass??null] as const as [MatchDeck['profession']|null,MatchDeck['profession']|null]}:{}),ultimates:[a.ultimate,b.ultimate],match:{kind:'ordinary',fatigue:true,backwater:true,shuffle:!spec.fixtureNoShuffle,firstQuiz:spec.fixtureFirst===undefined,wordDrop:true,allowReplace:true,allowAffixSwap:true,blessing:!spec.fixtureNoBlessing,wordSynth:true}};
 }
 export class FullMatch{
  private constructor(readonly source:MatchSource,readonly host:D1Host){}

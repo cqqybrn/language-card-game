@@ -10,6 +10,7 @@ import {
   isPivotActive,
   registerAfterCombatCallback,
 } from "../../batch2-rules";
+import { isHealableUnit } from "../../batch3-rules";
 import { buffFirstAttack, canAttack, debuffFirstAttack, grantTempShield, lineAndAdjacent, noTarget, SLOTS } from "./shared";
 
 function unitKeywords(g: State, u: Unit | null) {
@@ -236,7 +237,7 @@ export const BATCH2_NU_THEMES_PIVOTS_HANDLERS: Readonly<Partial<Record<string, H
       const t = c.choice.target;
       if (t === undefined || !exists(c.g, c.side, t)) return "illegal-ally";
       const u = at(c.g, c.side, t);
-      if (!u || u.hp >= u.maxHp) return "no-injured-ally";
+      if (!isHealableUnit(c.g, u)) return "no-injured-ally";
     },
     ordinary: c => {
       const { g, side: s, play: p } = c;

@@ -16,9 +16,11 @@ import {ULTIMATE_CLASSES} from '../first-batch/ultimate';
 import {ultimateName} from '../first-batch/match-view';
 import type {MatchDeck} from '../first-batch/deck-builder';
 import {replayMatch,type MatchAudit} from '../first-batch/match';
+import {ALL_SIX_PROFESSIONS} from '../first-batch/batch3-rules';
+import type {Profession} from '../first-batch/generation';
 
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]!));
-const name=(l:Language)=>({zh:'中文',en:'英语',ja:'日语'}[l]);
+const name=(l:Profession)=>({zh:'中文',en:'英语',ja:'日语',ko:'韩语',es:'西班牙语',fr:'法语'}[l]);
 const tier=(n:number)=>['平','巧','奇','绝'][n-1];
 const label=(id:string)=>{const c=playableCard(id);return `${id} ${c.name} · ${tier(c.tier)}`;};
 const option=(k:string,title:string,selected=false)=>`<option value="${esc(k)}" ${selected?'selected':''}>${esc(title)}</option>`;
@@ -96,7 +98,7 @@ export function mountCollection(app:HTMLElement,profile:string|null){
   ${unlocked&&!s.subclassTutorial?'<aside class="s3-pending"><h3>副职教学</h3><p>副职只借平巧白名单；主职题语、大招、生成池不变。借牌不增加能量或大招槽，且需要实际拥有。不可借牌显示原因。</p><button id="s3-sub-read">已读教学</button><button id="s3-sub-skip">跳过教学</button></aside>':''}
   <div class="fb-controls"><label>卡组名称<input id="s3-deck-name" type="text"></label>
   <label>主职大招<select id="s3-ult">${mainUltimates.map(id=>option(id,ultimateName[id as keyof typeof ultimateName]??id)).join('')}</select></label>
-  <label>副职业<select id="s3-sub" ${unlocked?'':'disabled'}><option value="">纯职</option>${LANGUAGES.filter(x=>x!==s.language).map(x=>option(x,name(x))).join('')}</select></label></div>
+  <label>副职业<select id="s3-sub" ${unlocked?'':'disabled'}><option value="">纯职</option>${ALL_SIX_PROFESSIONS.filter(x=>x!==s.language).map(x=>option(x,name(x))).join('')}</select></label></div>
   <textarea id="s3-deck" rows="16" aria-label="自组卡组JSON">${esc(deckText)}</textarea>
   <div id="s3-deck-preview" aria-live="polite"></div>
   <details><summary>副职可借牌与禁区（标灰为不可借）</summary><div id="s3-borrow-list" class="s3-inventory"></div></details>

@@ -9,34 +9,48 @@ import {
   resolveUkeTransferShield,
   triggerDeflectIfNeeded,
 } from "./batch2-rules";
+import {
+  consumeCombatOnlyDamageReduction,
+  recordPrimaryCombatAttack,
+  revokeDonorEligibility,
+} from "./batch3-rules";
 export function hero(g:State,s:Side,n:number){if(n<=0)return;const p=g.players[s];if(p.heroShield){p.heroShield=false;log(g,"hero-shield",{s,n});return;}if(g.match&&p.startingBarrier){delete p.startingBarrier;log(g,"starting-barrier",{s,n});return;}p.hp-=n;log(g,"hero-damage",{s,n,hp:p.hp});}
-export type DamageOutcome={uid:number;shieldAbsorbed:boolean;reductionApplied:boolean;actualDamage:number};
+export type DamageOutcome={uid:number;shieldAbsorbed:boolean;reductionApplied:boolean;actualDamage:number;rebornTriggered:boolean;died:boolean;hpBefore:number;hpAfter:number};
 export type DamageOptions={combat?:boolean;onOutcome?:(outcome:DamageOutcome)=>void};
 export function damage(g:State,s:Side,i:number,n:number,opts?:DamageOptions):number {
   const u=at(g,s,i);if(!u||n<=0)return 0;
-  const uid=u.uid;
+  const uid=u.uid, hpBefore=u.hp;
   const shield=consumeKeyword(g,u,"shield");
   if(shield){
     log(g,"shield",{s,i,uid,n,...(shield!==u?{sourceUid:shield.uid}:{})});
-    opts?.onOutcome?.({uid,shieldAbsorbed:true,reductionApplied:false,actualDamage:0});
+    opts?.onOutcome?.({uid,shieldAbsorbed:true,reductionApplied:false,actualDamage:0,rebornTriggered:false,died:false,hpBefore,hpAfter:u.hp});
     if(opts?.combat)triggerDeflectIfNeeded(g,s,uid,"shield",(g2,ts,slot,amt)=>damage(g2,ts,slot,amt));
     return 0;
   }
-  const reduced=consumeDamageReduction(g,s,uid,n);
+  const combatReduced=consumeCombatOnlyDamageReduction(g,s,uid,n,!!opts?.combat);
+  const afterCombatReduced=Math.max(0,n-combatReduced);
+  const generalReduced=afterCombatReduced>0?consumeDamageReduction(g,s,uid,afterCombatReduced):0;
+  const reduced=combatReduced+generalReduced;
   const actual=Math.max(0,n-reduced);
   if(actual<=0){
-    opts?.onOutcome?.({uid,shieldAbsorbed:false,reductionApplied:reduced>0,actualDamage:0});
+    opts?.onOutcome?.({uid,shieldAbsorbed:false,reductionApplied:reduced>0,actualDamage:0,rebornTriggered:false,died:false,hpBefore,hpAfter:u.hp});
     if(opts?.combat&&reduced>0)triggerDeflectIfNeeded(g,s,uid,"reduced",(g2,ts,slot,amt)=>damage(g2,ts,slot,amt));
     return 0;
   }
   const over=Math.max(0,actual-u.hp);u.hp-=actual;log(g,"unit-damage",{s,i,uid,n:actual,hp:u.hp});
-  const spill=u.hp<=0?(lethal(g,s,i,u)?over:0):0;
-  opts?.onOutcome?.({uid,shieldAbsorbed:false,reductionApplied:reduced>0,actualDamage:actual});
+  let died=false, rebornTriggered=false;
+  if(u.hp<=0){
+    const killed=lethal(g,s,i,u);
+    died=killed;
+    rebornTriggered=!killed;
+  }
+  const spill=died?over:0;
+  opts?.onOutcome?.({uid,shieldAbsorbed:false,reductionApplied:reduced>0,actualDamage:actual,rebornTriggered,died,hpBefore,hpAfter:u.hp});
   if(opts?.combat)triggerDeflectIfNeeded(g,s,uid,"damage",(g2,ts,slot,amt)=>damage(g2,ts,slot,amt));
   return spill;
 }
 function lethal(g:State,s:Side,i:number,u:Unit){
-  const reborn=consumeKeyword(g,u,"reborn");if(reborn){u.hp=1;log(g,"reborn",{s,i,uid:u.uid,...(reborn!==u?{sourceUid:reborn.uid}:{})});return false;}
+  const reborn=consumeKeyword(g,u,"reborn");if(reborn){u.hp=1;revokeDonorEligibility(g,s,u.uid,"reborn");log(g,"reborn",{s,i,uid:u.uid,...(reborn!==u?{sourceUid:reborn.uid}:{})});return false;}
   const d=deathDefinition(u);if(d)g.players[s].dead.push({uid:u.uid,...d});
   g.players[s].board[i-1]=null;trimWords(g,s);log(g,"death",{s,i,uid:u.uid});return true;
 }
@@ -48,7 +62,7 @@ export function destroy(g:State,s:Side,i:number,expectedUid:number){
   lethal(g,s,i,u);return true;
 }
 type HeroAttack=(s:Side,i:number,u:Unit)=>void;
-function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit?:(o:DamageOutcome)=>void) {
+function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit?:(o:DamageOutcome)=>void,isPrimaryPass=true) {
   const e=other(s), target=at(g,e,i),m=g.attackModifiers?.[u.uid];
   const hp=g.players[e].hp;
   const active=m&&!m.used, n=Math.max(0,u.atk+(active?m.bonus:0));
@@ -58,7 +72,24 @@ function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit
     else log(g,"first-attack-modifier",{s,i,uid:u.uid,base:u.atk,bonus:m.bonus,n});
   }
   if(target){
-    const spill=damage(g,e,i,n,{combat:true,onOutcome:onLaneHit});
+    let laneOutcome:DamageOutcome|undefined;
+    const spill=damage(g,e,i,n,{combat:true,onOutcome:o=>{laneOutcome=o;onLaneHit?.(o);}});
+    if(isPrimaryPass&&laneOutcome){
+      recordPrimaryCombatAttack(g,{
+        side:s,
+        lane:i,
+        attackerUid:u.uid,
+        targetUid:laneOutcome.uid,
+        targetLane:i,
+        hitHero:false,
+        shieldAbsorbed:laneOutcome.shieldAbsorbed,
+        actualDamage:laneOutcome.actualDamage,
+        hpBefore:laneOutcome.hpBefore,
+        hpAfter:laneOutcome.hpAfter,
+        rebornTriggered:laneOutcome.rebornTriggered,
+        died:laneOutcome.died,
+      },u);
+    }
     if(keyword(g,u,"cleave"))for(const j of [i-1,i+1])damage(g,e,j,n,{combat:true});
     if(keyword(g,u,"pierce"))hero(g,e,spill);
     else if(active&&m.pierce&&!isKeywordSuppressed(g,u.uid,"pierce")){
@@ -66,7 +97,23 @@ function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit
       hero(g,e,Math.min(cap,spill));
     }
   }
-  else {hero(g,e,n);onHeroAttack(s,i,u);}
+  else {
+    hero(g,e,n);
+    if(isPrimaryPass){
+      recordPrimaryCombatAttack(g,{
+        side:s,
+        lane:i,
+        attackerUid:u.uid,
+        targetLane:i,
+        hitHero:true,
+        shieldAbsorbed:false,
+        actualDamage:0,
+        rebornTriggered:false,
+        died:false,
+      },u);
+    }
+    onHeroAttack(s,i,u);
+  }
   return {killed:!!target&&at(g,e,i)!==target,heroNet:!target&&g.players[e].hp<hp};
 }
 export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
@@ -95,7 +142,7 @@ export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
           else if(o.reductionApplied)ug.intercepted="reduce1";
         }
       };
-      const attack=(s:Side,u:Unit)=>{if(g.match&&pass>0)extraUsed.add(u.uid);const outcome=strike(g,s,i,u,onHeroAttack,onHit(s));if(g.match&&pass===0)followups.push({side:s,unit:u,...outcome});};
+      const attack=(s:Side,u:Unit)=>{if(g.match&&pass>0)extraUsed.add(u.uid);const outcome=strike(g,s,i,u,onHeroAttack,onHit(s),pass===0);if(g.match&&pass===0)followups.push({side:s,unit:u,...outcome});};
       const first=(s:Side,u:Unit|null)=>!!u&&(keyword(g,u,"firstStrike")||(!g.attackModifiers?.[u.uid]?.used&&!!g.attackModifiers?.[u.uid]?.firstStrike)||(pass===0&&!!marked.get(i)?.has(s)));
       const f0=first(0,a),f1=first(1,b);
       if(f0!==f1){
