@@ -49,7 +49,8 @@ function sourceFor(a:Account,spec:LiveSpec):MatchSource{
   if(a.languages[a.language].flow===null)throw Error('choose-target-before-tutorial');
   return {schema:'first-batch-tutorial-v1',rank:'D1',seed:spec.seed,tutorial:t.id};
  }
- return {schema:'first-batch-match-v1',rank:'D1',seed:spec.seed,decks:[playerDeck(a,spec.slotId),presetDeck(spec.opponent??'en-gift-starter')]};
+ const player=playerDeck(a,spec.slotId);
+ return {schema:'first-batch-match-v1',rank:'D1',seed:spec.seed,decks:[{...player,subClass:player.subClass??null},presetDeck(spec.opponent??'en-gift-starter')]};
 }
 export class LiveCollectionMatch{
  private terminalEvidence?:ReturnType<typeof matchEvidence>;

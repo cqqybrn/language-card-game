@@ -46,9 +46,9 @@ export function summarizeAudit(a:MatchAudit){
 export function firstBatchCLI(argv:string[]){const i=argv.indexOf('--profile');return i>=0&&argv[i+1]==='first-batch'&&['--deck0','--deck1','--tutorial','--replay','--full-help'].some(k=>argv.includes(k));}
 export async function runMatchCLI(argv:string[],mode:'play'|'sim',live?:LiveCollectionMatch){
  const {readFileSync,appendFileSync}=await import('node:fs');const {createHash}=await import('node:crypto');
- const {presetDeck,presetIds,matchDeck}=await import('./deck-builder');const {replayMatch}=await import('./match');const {devView}=await import('./match-view');
+ const {presetDeck,presetIds,planBDeck}=await import('./deck-builder');const {replayMatch}=await import('./match');const {devView}=await import('./match-view');
  const emit=(x:unknown)=>console.log(JSON.stringify(x));
- if(argv.includes('--full-help')){emit({schema:'first-batch-match-v1',example:'--profile first-batch --deck0 zh-merge --deck1 en-affix --rank D1 --seed 42 --side 0 --clock real',presets:presetIds(),deck:'preset ID or JSON file (version:1, profile:first-batch, name, profession, ultimate, cards)',flags:['--side 0|1|ai','--acc0 0.7','--acc1 0.7','--games 1','--tutorial zh-t1','--out audit.jsonl','--replay audit.jsonl']});return;}
+ if(argv.includes('--full-help')){emit({schema:'first-batch-match-v1',example:'--profile first-batch --deck0 zh-merge --deck1 en-affix --rank D1 --seed 42 --side 0 --clock real',presets:presetIds(),deck:'preset ID or JSON file (version:1, profile:first-batch, name, profession, optional subClass, ultimate, cards)',flags:['--side 0|1|ai','--acc0 0.7','--acc1 0.7','--games 1','--tutorial zh-t1','--out audit.jsonl','--replay audit.jsonl']});return;}
  const opts=new Map<string,string>();for(let i=0;i<argv.length;i+=2){const k=argv[i],v=argv[i+1];if(!['--profile','--deck0','--deck1','--rank','--seed','--side','--clock','--acc','--acc0','--acc1','--games','--tutorial','--out','--replay'].includes(k)||!v||opts.has(k))throw Error('invalid-match-argument:'+k);opts.set(k,v);}
  if(opts.get('--rank')&&opts.get('--rank')!=='D1')throw Error('unsupported-rank');
  const file=opts.get('--out'),digest=(a:MatchAudit)=>createHash('sha256').update(JSON.stringify(a)).digest('hex');
@@ -56,7 +56,7 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim',live?:LiveColl
  if(opts.has('--replay')){const rows=readFileSync(opts.get('--replay')!,'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/);for(const row of rows){const audit=JSON.parse(row) as MatchAudit,actual=await replayMatch(audit);if(JSON.stringify(actual)!==JSON.stringify(audit))throw Error('replay-mismatch');emit({kind:'replay',digest:digest(actual),...summarizeAudit(actual)});}return;}
  const seed=Number(opts.get('--seed')??42),acc:[number,number]=[Number(opts.get('--acc0')??opts.get('--acc')??.7),Number(opts.get('--acc1')??opts.get('--acc')??.7)];
  if(acc.some(a=>!Number.isFinite(a)||a<0||a>1))throw Error('invalid-accuracy');
- const deck=(k:string)=>{const v=opts.get(k);if(!v)throw Error('missing:'+k);if(v.endsWith('.json'))return matchDeck(JSON.parse(readFileSync(v,'utf8').replace(/^\uFEFF/,'')));return presetDeck(v);};
+ const deck=(k:string)=>{const v=opts.get(k);if(!v)throw Error('missing:'+k);if(v.endsWith('.json'))return planBDeck(JSON.parse(readFileSync(v,'utf8').replace(/^\uFEFF/,'')));return planBDeck(presetDeck(v));};
  const source:MatchSource=live?.match.source??(opts.has('--tutorial')?{schema:'first-batch-tutorial-v1',seed,rank:'D1',tutorial:tutorialStage(opts.get('--tutorial')!).id}:{schema:'first-batch-match-v1',seed,rank:'D1',decks:[deck('--deck0'),deck('--deck1')]});
  const side=opts.get('--side')??(mode==='sim'?'ai':'0');if(!['ai','0','1'].includes(side))throw Error('invalid-side');
  if(live&&(side!=='0'||mode!=='play'||opts.get('--clock')!=='real'))throw Error('collection-requires-live-player');

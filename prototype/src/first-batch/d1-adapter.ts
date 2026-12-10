@@ -169,7 +169,7 @@ export class D1Host {
     if(cfg.ultimates!==undefined&&(!Array.isArray(cfg.ultimates)||cfg.ultimates.length!==2||cfg.ultimates.some(x=>x!==null&&typeof x!=="string")))throw Error("invalid-ultimate-config");
     for(const s of SIDES)for(const id of [...cfg.hands[s],...(cfg.decks?.[s]??[])]){
       const cls=def(id).cls;
-      if(cls!=="neutral"&&cls!==cfg.languages[s])throw Error("wrong-fixture-language:"+id);
+      if(cls!=="neutral"&&cls!==cfg.languages[s]&&cls!==cfg.subclasses?.[s])throw Error("wrong-fixture-language:"+id);
     }
     const host=new D1Host(cfg,clock??(()=>Math.floor(performance.timeOrigin+performance.now())),clock===undefined);
     const mid=await createD1Mid({gameId:"first-batch:"+cfg.seed,seed:cfg.seed>>>0,rank:cfg.rank,languages:cfg.languages},{

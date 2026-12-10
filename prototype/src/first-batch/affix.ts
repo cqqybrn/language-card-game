@@ -3,6 +3,7 @@ import {adjacent,legalEnemy,select,priorityUseful} from "./targeting";
 import {extra,reHost,reShieldTargets,budgetAvailable} from "./budget";
 import {makeSelection} from "./candidates";
 import {KEYWORDS,type DesignId} from "../content/first-batch";
+import {recordNativePayment} from './profession-history';
 const prefixes=["en01","en02","en04","en05"];
 export const AFFIX_IDS=["en01","en02","en03","en04","en05","en06"] as const;
 export function attachCost(g:State,s:Side,a:Card) {return a.cost>0&&has(g,s,"en07")&&!g.players[s].freeAffix?0:a.cost;}
@@ -24,7 +25,7 @@ export function canAttach(g:State,s:Side,a:Card,h:Card){
  * boundary. Does not spend quota or inspect the opponent. A caller supplies
  * the sampled frozen definition IDs; live recheck never expands that set. */
 export function structuralAffixHosts(g:State,s:Side,ids:readonly DesignId[]=AFFIX_IDS){
-  return ids.filter(id=>AFFIX_IDS.includes(id as typeof AFFIX_IDS[number])).flatMap(id=>{
+  return ids.filter(id=>AFFIX_IDS.includes(id as typeof AFFIX_IDS[number])&&(!g.players[s].nativeProfessionHistory||def(id).cls===g.players[s].profession)).flatMap(id=>{
     const hostUids=g.players[s].hand.filter(h=>structuralAttach({id},h)).map(h=>h.uid);
     return hostUids.length?[{id,hostUids}]:[];
   });
@@ -39,7 +40,7 @@ export function freezeStructuralAffixes(g:State,s:Side):readonly DesignId[]{
 export function attach(g:State,s:Side,a:Card,h:Card,correct:boolean){
   const p=g.players[s],cost=attachCost(g,s,a);
   if(cost===0&&a.cost>0)p.freeAffix=true;
-  p.energy-=cost;p.attaches++;p.hand.splice(p.hand.indexOf(a),1);h.affixes.push({id:a.id,correct});log(g,"attached",{s,affix:a.uid,host:h.uid,cost,correct});
+  p.energy-=cost;p.attaches++;p.hand.splice(p.hand.indexOf(a),1);h.affixes.push({id:a.id,correct});recordNativePayment(g,s,a);log(g,"attached",{s,affix:a.uid,host:h.uid,cost,correct});
 }
 /** Byron's native payment has already happened. No extra question, fee or
  * Austen free-right consumption. The source must still be an actual hand UID. */

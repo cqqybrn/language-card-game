@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline/promises';
 import { FileBackend } from './file-store';
 import { AccountStore } from './store';
 import { newAccount,activateLanguage,chooseTarget,setStrategy,revealBook,claimBook } from './ledger';
-import { saveSlot,selectSlot,deleteSlot,uuid } from './deck-slots';
+import { saveSlot,selectSlot,deleteSlot,uuid,previewOwnedDeck,acknowledgeSubclass } from './deck-slots';
 import { revealVisit,claimVisit } from './visits';
 import { readReview } from './rewards';
 import { language,card,cards,goals } from './catalog';
@@ -18,8 +18,8 @@ export async function runCollectionCLI(args:string[]){
  const [path,op,...v]=args;
  if(op==='help'||!path){emit({profile:'first-batch-91/s3-v1',usage:'npm run play -- --collection <explicit-save-path> <command> [args]',
  commands:['init <zh|en|ja> <economic uint32 seed> <IANA timezone>','status','language <lang>','target <flow>','strategy <S0|S2|S3>',
- 'slot-save <deck.json> [slotId]','slot-select <slotId>','slot-delete <slotId>','open <ticketId>','choose <ticketId> <cardId>',
- 'uuid','visit <scope> <requestId>','visit-choose <requestId> <cardId>','match <seed> <opponent preset> [slotId]','tutorial <seed> <stageId>',
+ 'slot-save <deck.json> [slotId]','slot-draft <deck.json> [slotId]','slot-validate <deck.json>','slot-load <slotId> [newDeck.json]','subclass-tutorial <read|skipped>','slot-select <slotId>','slot-delete <slotId>','open <ticketId>','choose <ticketId> <cardId>',
+ 'uuid','visit <scope> <requestId>','visit-choose <requestId> <cardId>','match <seed> <opponent preset> [slotId] [audit.jsonl]','tutorial <seed> <stageId>',
  'review <matchId> <instanceId>','abandon <matchId>','export <newPath>','import <sourcePath>','migrate-fixture <sourcePath>',
  'restore <sourceSavePath> <revision>','recover-lock']});return;}
  const backend=new FileBackend(path),store=new AccountStore(backend),now=()=>Date.now();
@@ -27,6 +27,8 @@ export async function runCollectionCLI(args:string[]){
   case 'init':emit(await store.create(newAccount(language(v[0]),Number(required(v[1])),required(v[2]),now())));return;
   case 'uuid':emit({requestId:uuid()});return;
   case 'status':{const a=await store.read();if(!a)throw Error('missing-save');emit({account:a,catalog:cards,targets:goals[a.language]});return;}
+  case 'slot-validate':{const a=await store.read();if(!a)throw Error('missing-save');const result=previewOwnedDeck(a,JSON.parse((await readFile(required(v[0]),'utf8')).replace(/^\uFEFF/,'')));emit(result);return;}
+  case 'slot-load':{const a=await store.read();if(!a)throw Error('missing-save');const slot=a.slots.find(s=>s.slotId===v[0]);if(!slot)throw Error('unknown-slot');if(v[1])await writeFile(v[1],JSON.stringify(slot.deck,null,2)+'\n',{encoding:'utf8',flag:'wx'});emit({slot,...previewOwnedDeck(a,slot.deck)});return;}
   case 'recover-lock':emit({recovered:await backend.recoverLock()});return;
   case 'export':await writeFile(required(v[0]),await store.exportBytes(),{encoding:'utf8',flag:'wx'});emit({exported:v[0]});return;
   case 'import':case 'migrate-fixture':emit(await store.import(await readFile(required(v[0]),'utf8'),op==='migrate-fixture'));return;
@@ -35,7 +37,7 @@ export async function runCollectionCLI(args:string[]){
    const seed=Number(required(v[0])),spec:LiveSpec=op==='match'?{seed,opponent:required(v[1]),slotId:v[2]}:{seed,tutorial:required(v[1]) as TutorialId};
    const live=await LiveCollectionMatch.start(store,spec);
    emit({kind:'collection-match-start',matchId:live.matchId});
-   await runMatchCLI(['--profile','first-batch','--seed',String(seed),'--side','0','--clock','real'],'play',live);return;
+   await runMatchCLI(['--profile','first-batch','--seed',String(seed),'--side','0','--clock','real',...(op==='match'&&v[3]?['--out',v[3]]:[])],'play',live);return;
   }
   case 'review':{
    const a=await store.read();if(!a)throw Error('missing-save');
@@ -48,13 +50,15 @@ export async function runCollectionCLI(args:string[]){
   }
   case 'abandon':emit(await abandonMatch(store,required(v[0]),now()));return;
  }
- const deck=op==='slot-save'?JSON.parse(await readFile(required(v[0]),'utf8')):undefined;
+ const deck=op==='slot-save'||op==='slot-draft'?JSON.parse((await readFile(required(v[0]),'utf8')).replace(/^\uFEFF/,'')):undefined;
  emit(await store.transact(a=>{
   switch(op){
    case 'language':return activateLanguage(a,language(v[0]),now());
    case 'target':return chooseTarget(a,a.language,required(v[0]));
    case 'strategy':return setStrategy(a,required(v[0]) as Strategy);
    case 'slot-save':return saveSlot(a,deck,v[1]);
+   case 'slot-draft':return saveSlot(a,deck,v[1],true);
+   case 'subclass-tutorial':return acknowledgeSubclass(a,required(v[0]) as 'read'|'skipped');
    case 'slot-select':return selectSlot(a,required(v[0]));
    case 'slot-delete':return deleteSlot(a,required(v[0]));
    case 'open':return revealBook(a,required(v[0]),now());

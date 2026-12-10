@@ -4,7 +4,7 @@ import type { TutorialId } from '../first-batch/tutorial';
 import type { Language } from './catalog';
 import type { PackPlan, PackBranch, Strategy } from './packs';
 
-export type DeckSlot={slotId:string;deck:MatchDeck};
+export type DeckSlot={slotId:string;deck:MatchDeck;draft?:true};
 export type LanguageAccount={activated:boolean;flow:string|null;locked:string|null;positions:number;games:number;units:number;selectedSlot:string|null};
 export type PackTicket={ticketId:string;lang:Language;issuedAt:number;source:'games'|'tutorial'};
 export type Pending={kind:'pack';ticketId:string;plan:PackPlan}|{kind:'visit';requestId:string;language:Language;scope:string;costs:number[];ids:DesignId[];direct:DesignId|null;rngBefore:number;rngAfter:number};
@@ -33,4 +33,5 @@ export type Account={
  economicSeed:number;rng:number;ink:number;owned:Record<string,number>;languages:Record<Language,LanguageAccount>;
  slots:DeckSlot[];tutorials:TutorialId[];tutorialCompleted:TutorialId[];tickets:PackTicket[];pending:Pending|null;
  receipts:MatchReceipt[];reviews:ReviewDebt[];journal:JournalEvent[];
+ subclassTutorial?:'read'|'skipped';
 };

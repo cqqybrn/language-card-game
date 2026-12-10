@@ -11,20 +11,21 @@ const affixes=(profession:"zh"|"en"|"ja"|undefined="en"):CandidateValue[]=>
 const countAffixes=(hand:readonly Play["card"][])=>hand.filter(x=>def(x.id).type==="affix").length;
 const memoirPool=(g:State,s:Side)=>g.players[s].lastHistory.filter(r=>legalDefinition(r.card.id,g.players[s].profession??"en")&&budgetAvailable(g,s,playIdentity(r)));
 const handPick=(c:Card):CandidateValue=>({kind:"hand",uid:c.uid,id:c.id});
-const newtonPool=(own:Readonly<Player>,exclude:number)=>own.hand.filter(c=>c.uid!==exclude&&c.cost>=3&&def(c.id).type!=="affix"&&!isFuture(c)&&!def(c.id).mechanics.includes("past")).map(handPick);
+const mainPool=(own:Readonly<Player>,id:Card['id'])=>!own.nativeProfessionHistory||legalDefinition(id,own.profession);
+const newtonPool=(own:Readonly<Player>,exclude:number)=>own.hand.filter(c=>mainPool(own,c.id)&&c.uid!==exclude&&c.cost>=3&&def(c.id).type!=="affix"&&!isFuture(c)&&!def(c.id).mechanics.includes("past")).map(handPick);
 const byronPool=(own:Readonly<Player>,host:Card)=>own.attaches>=2?[]:own.hand.filter(a=>a.uid!==host.uid&&structuralAttach(a,host)).map(handPick);
-const discountTypes=(own:Readonly<Player>,excludedUid?:number)=>[...new Set(own.lastHistory.map(x=>def(x.card.id).type))]
-  .filter((x):x is "spell"|"minion"=>x!=="affix"&&own.hand.some(h=>h.uid!==excludedUid&&h.cost>=2&&def(h.id).type!=="affix"&&def(h.id).type!==x));
+const discountTypes=(own:Readonly<Player>,excludedUid?:number)=>[...new Set(own.lastHistory.filter(x=>mainPool(own,x.card.id)).map(x=>def(x.card.id).type))]
+  .filter((x):x is "spell"|"minion"=>x!=="affix"&&own.hand.some(h=>mainPool(own,h.id)&&h.uid!==excludedUid&&h.cost>=2&&def(h.id).type!=="affix"&&def(h.id).type!==x));
 export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   en11:{},
   en13:bonus("shield",false),
   en14:{
-    validate:c=>c.choice.historyUid!==undefined&&!c.g.players[c.side].chronicle?.some(r=>r.origin===c.choice.historyUid)?"illegal-history-uid":undefined,
-    candidates:c=>({pool:(c.own.chronicle??[]).filter(r=>c.choice.historyUid===undefined||r.origin===c.choice.historyUid)
+    validate:c=>c.choice.historyUid!==undefined&&!c.g.players[c.side].chronicle?.some(r=>mainPool(c.g.players[c.side],r.id)&&r.origin===c.choice.historyUid)?"illegal-history-uid":undefined,
+    candidates:c=>({pool:(c.own.chronicle??[]).filter(r=>mainPool(c.own,r.id)&&(c.choice.historyUid===undefined||r.origin===c.choice.historyUid))
       .map(r=>({kind:"history",uid:r.origin,id:r.id,keywords:r.keywords,...(r.entityUid!==undefined?{entityUid:r.entityUid}:{}),
         ...(r.pending?{pending:true as const}:{}),...(!r.keywords.length?{fallbackShield:true as const}:{})})),count:1}),
     ordinary:c=>{
-      const {g,side:s,play:p}=c,records=g.players[s].chronicle??[],u=self(c);
+      const {g,side:s,play:p}=c,records=(g.players[s].chronicle??[]).filter(r=>mainPool(g.players[s],r.id)),u=self(c);
       if(!u)return;
       const selected=p.selection?.find(v=>v.kind==="history");
       const record=(p.correct&&selected?.kind==="history"?records.find(r=>r.origin===selected.uid):undefined)??records.at(-1);
@@ -129,7 +130,7 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(i===undefined){log(g,"no-target",{s,id:p.card.id});return;}
     // The death ledger stores actual deaths' original definition/form stats,
     // never the current damaged or buffed panel. Pick one whole record.
-    const dead=g.players[s].dead.filter(r=>def(r.id).type==="minion"&&
+    const dead=g.players[s].dead.filter(r=>mainPool(g.players[s],r.id)&&def(r.id).type==="minion"&&
       Number.isSafeInteger(r.cost)&&Number.isSafeInteger(r.atk)&&Number.isSafeInteger(r.hp));
     const highest=Math.max(...dead.map(r=>r.cost));
     const pick=random(g,dead.filter(r=>r.cost===highest));
