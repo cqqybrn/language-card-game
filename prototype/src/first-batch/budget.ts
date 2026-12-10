@@ -1,4 +1,4 @@
-import {log,at,other,empty,uid,ownKeyword,keyword,grant,remove,random,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,exactUnit,nearest,handHasSpace,affixHandHasSpace,playIdentity,type State,type Side,type Unit,type Play,type Player} from "./state";
+import {log,at,other,empty,uid,ownKeyword,keyword,grant,remove,random,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,playIdentity,type State,type Side,type Unit,type Play,type Player} from "./state";
 import {KEYWORDS,type Keyword} from "../content/first-batch";
 import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
@@ -52,8 +52,10 @@ export function baseComponent(g:State,s:Side,r:NativeRecord,kind:"replay"|"borro
     if(!borrower||!native||native.side!==s||native.play.card.id!=="nu16"||native.play.round!==g.round||native.play.unitUid!==borrower.unitUid||
       borrower.card.id!=="nu16"||r.side===s||status==="pending"||
       !native.play.publicOrigins?.includes(r.origin)||!borrowSources(g,s).some(x=>x.origin===r.origin&&x.uid===native.play.publicSourceUids?.[native.play.publicOrigins!.indexOf(r.origin)]))return;
-    const u=exactUnit(g,s,borrower.unitUid),slot=g.players[s].board.indexOf(u)+1;
-    if(!u||!slot)return;
+    // Own native entry follows its surviving constituent into a legal merge,
+    // unlike the opponent's frozen public source UID checked above.
+    const u=findUnit(g,s,borrower.unitUid),slot=g.players[s].board.indexOf(u)+1;
+    if(!u||!slot||!effectiveOrigins(u,"nu16").includes(playIdentity(borrower)))return;
     switch(play.card.id){
       case "nu04":if(i!==undefined&&adjacent(slot).includes(i)&&at(g,s,i)&&!ownKeyword(g.round,at(g,s,i)!,"shield"))return {type:"shield",slot:i,temporary:false};return;
       case "nu10":{

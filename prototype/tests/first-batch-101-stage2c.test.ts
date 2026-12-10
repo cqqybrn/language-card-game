@@ -5,8 +5,8 @@ import {FirstBatchGame,type Questions,type Config} from "../src/first-batch/game
 import {FIRST_BATCH_CARDS,KEYWORDS,type DesignId} from "../src/content/first-batch";
 import {HANDLERS,bound} from "../src/first-batch/handlers";
 import {AFFIX_IDS} from "../src/first-batch/affix";
-import {BORROW_IDS,nativeRecord} from "../src/first-batch/budget";
-import {at,playIdentity,type Side,type Choice,type Unit} from "../src/first-batch/state";
+import {BORROW_IDS,baseComponent,budgetAvailable,extra,nativeRecord} from "../src/first-batch/budget";
+import {at,components,effectiveOrigins,findUnit,playIdentity,type Side,type Choice,type Unit} from "../src/first-batch/state";
 import type {CandidateOption} from "../src/first-batch/candidates";
 
 // All d1() tests use real signed question shoes, legal profession decks,
@@ -558,4 +558,247 @@ test("detached WB ja04 already frozen redundancy on actual signed native snapsho
   assert.equal(at(g,1,2)?.uid,b);assert.equal(at(g,1,2)?.frozen,true);
   const rng=g.rng,trace=g.trace.length;HANDLERS.ja04!.yomi!({g,side:0,play:p,hit:true,guessedUid:b,four:false,ownCount:1});
   assert.equal(g.rng,rng);assert.deepEqual(g.trace.slice(trace).map(t=>[t.event,t.data]),[["redundant",{s:0,uid:a,targetUid:b,id:"ja04",effect:"freeze"}]]);
+});
+
+// Review P3.1: borrower identity follows the active *native constituent*.
+// Public enemy source identity must remain exact (old source-move/merge
+// tests above are unchanged). Each grade runs all four real D1 components.
+for(const right of [false,true])for(const sourceId of BORROW_IDS)test(`signed D1 P3.1 merged nu16: ${sourceId} grade ${right}, native borrower retained and source budget exact`,async()=>{
+  const own:DesignId[]=sourceId==="nu04"?["nu06","nu16","zh01"]:
+    sourceId==="nu10"?["nu01","nu16","zh01"]:sourceId==="nu11"?["nu06","nu16","zh01"]:["nu05","nu16","zh01"];
+  const enemy:DesignId[]=sourceId==="nu04"?["nu04","nu06"]:sourceId==="nu11"?["nu11","nu02"]:[sourceId];
+  const x=await d1([own,enemy],["zh","ja"]);
+  x.begin();
+  if(sourceId==="nu10")x.pay(0,"nu01",{slot:4});
+  if(sourceId==="nu11")x.pay(0,"nu06",{slot:2});
+  if(sourceId==="nu14")x.pay(0,"nu05",{slot:3});
+  const source=x.pay(1,sourceId,{slot:sourceId==="nu04"?1:5},sourceId==="nu11");
+  if(sourceId==="nu04")x.pay(1,"nu06",{slot:2});
+  x.end();
+  if(sourceId==="nu04"||sourceId==="nu11")assert.equal(nativeRecord(x.state(),source)?.play.baseTargetSlot,2);
+  x.begin();
+  const slot=sourceId==="nu04"?3:sourceId==="nu11"?4:2;
+  const recipient=sourceId==="nu04"?x.pay(0,"nu06",{slot:2}):undefined;
+  const tr=x.pay(0,"nu16",{slot,historyUid:source},right);
+  const merged=x.pay(0,"zh01",{slot},false);
+  const victim=sourceId==="nu11"?x.pay(1,"nu02",{slot:2},true):undefined;
+  const expectedConditions=(["n","v","a"] as const).flatMap((cls,i)=>x.clients[0].view().own.words.some(w=>w.resourceClass===cls)?[["shield","firstStrike","stealth"][i]]:[]);
+  x.end();
+  const result=x.result(tr).boards,u=result[0][slot-1]!;
+  const p=nativeRecord(x.state(),tr)!.play;
+  assert.equal(p.unitUid,tr);assert.equal(u.uid,merged);assert.notEqual(u.uid,tr);
+  assert.deepEqual(effectiveOrigins(u,"nu16"),[playIdentity(p)]);
+  assert.deepEqual(p.publicOrigins,[source]);assert.deepEqual(p.publicSourceUids,[source]);
+  assert.deepEqual(x.state().budget[0],[source]);assert.deepEqual(x.state().budget[1],[]);
+  const actual=extraEvents(x,"borrow");assert.equal(actual.length,1);
+  const expected=sourceId==="nu04"?{type:"shield",slot:2,temporary:false}:
+    sourceId==="nu10"?{type:"borrowConditions",slot,words:expectedConditions}:
+    sourceId==="nu11"?{type:"stripDamage",slot:2}:{type:"borrowWords",slot,pool:["cleave"]};
+  assert.deepEqual(actual,[{s:0,origin:source,kind:"borrow",component:expected}]);
+  if(sourceId==="nu04"){assert.equal(result[0][1]?.uid,recipient);assert.deepEqual(result[0][1]?.keywords,["shield"]);assert.deepEqual(u.keywords,[]);}
+  if(sourceId==="nu10"){assert.ok(expectedConditions.length);assert.equal(u.keywords.includes("shield"),expectedConditions.includes("shield"));
+    assert.equal(u.temporary.firstStrike===2,expectedConditions.includes("firstStrike"));assert.equal(u.temporary.stealth===2,expectedConditions.includes("stealth"));}
+  if(sourceId==="nu11"){assert.equal(result[1][1],null);assert.ok(x.events("death","3-ordinary").some(t=>(t.data as {uid:number}).uid===victim));assert.deepEqual(u.keywords,[]);}
+  if(sourceId==="nu14"){assert.deepEqual(u.keywords,["cleave"]);assert.deepEqual(u.verifiedPermanent,[]);}
+  assert.equal(x.events("random","3-ordinary").length,0);
+  assert.equal(x.state().players[0].allHistory.filter(q=>q.card.id==="nu16").length,1);
+  await x.replay();
+});
+
+test("signed D1 P3.1 borrower killed after Step 1 merge and before entry: no extra nor new budget origin",async()=>{
+  const x=await d1([["nu01","nu16","zh01"],["nu10","en12","en25"]],["zh","en"]);
+  x.begin();x.pay(0,"nu01",{slot:4});const source=x.pay(1,"nu10",{slot:5});x.pay(1,"en12",{target:2});x.end();
+  x.begin();const tr=x.pay(0,"nu16",{slot:2,historyUid:source},true),merged=x.pay(0,"zh01",{slot:2});
+  x.pay(1,"en25",{slot:3,target:2});x.end();
+  assert.ok(x.events("death","3-ordinary").some(t=>(t.data as {uid:number}).uid===merged));
+  assert.equal(at(x.state(),0,2),null);assert.equal(findUnit(x.state(),0,tr),null);
+  assert.equal(x.result(tr),undefined);assert.deepEqual(extraEvents(x,"borrow"),[]);assert.deepEqual(x.state().budget[0],[]);
+  assert.equal(nativeRecord(x.state(),source)?.play.card.id,"nu10");await x.replay();
+});
+
+test("signed D1 P3.1 a paid translator cannot be replaced by a nonmerge in its planned slot; legal merge remains valid",async()=>{
+  const x=await d1([["nu01","nu16","nu06","zh01"],["nu10"]],["zh","ja"]);
+  x.begin();x.pay(0,"nu01",{slot:4});const source=x.pay(1,"nu10",{slot:5});x.end();
+  x.begin();const tr=x.pay(0,"nu16",{slot:2,historyUid:source},true);
+  const replacement=x.clients[0].view().own.hand.find(c=>c.id==="nu06")!.uid,before=x.host.audit();
+  assert.throws(()=>x.clients[0].send({op:"prepare",uid:replacement,choice:{slot:2}}),/planned-slot/);
+  assert.deepEqual(x.host.audit(),before);
+  const merged=x.pay(0,"zh01",{slot:2});x.end();
+  assert.equal(x.result(tr).boards[0][1]?.uid,merged);assert.deepEqual(x.state().budget[0],[source]);await x.replay();
+});
+
+test("detached WB P3.1: new real slot occupant, lost/copy/retried constituent cannot impersonate borrower; no budget/RNG",async()=>{
+  // The actual signed game supplies both the original records and the
+  // valid merged unit. Corrupted/forged provenance and mid-effect replacement
+  // are not attainable by a legal D1 command here; isolate those in a WB copy.
+  const x=await d1([["nu05","nu16","zh01","nu06"],["nu14"]],["zh","ja"]);
+  x.begin();x.pay(0,"nu05",{slot:3});const source=x.pay(1,"nu14",{slot:5});x.end();
+  x.begin();const tr=x.pay(0,"nu16",{slot:2,historyUid:source}),merged=x.pay(0,"zh01",{slot:2});
+  const replacement=x.pay(0,"nu06",{slot:1});x.end();await x.replay();
+  const original=x.state();assert.equal(at(original,0,2)?.uid,merged);
+  // Clear consumed budget only on detached WB copies, so rejection cannot
+  // pass trivially due to the valid native borrow already spending its key.
+  for(const mode of ["absent","newOccupant","missing","copied","wrongPlayUid"] as const){
+    const g=structuredClone(original);g.budget[0]=[];
+    const record=nativeRecord(g,source)!,borrower=nativeRecord(g,tr)!.play,u=at(g,0,2)!;
+    const valid=baseComponent(g,0,record,"borrow",Infinity,borrower);
+    assert.deepEqual(valid,{type:"shield",slot:2,temporary:false});
+    if(mode==="absent")g.players[0].board[1]=null;
+    else if(mode==="newOccupant"){
+      assert.equal(at(g,0,1)?.uid,replacement);g.players[0].board[1]=at(g,0,1);g.players[0].board[0]=null;
+    }else{
+      const parts=components(u).map(c=>({...c}));
+      u.components=mode==="missing"?parts.filter(c=>c.id!=="nu16"):parts.map(c=>c.id==="nu16"?
+        mode==="copied"?{...c,kind:"copy" as const}:{...c,playUid:tr+10000}:c);
+      assert.equal(findUnit(g,0,borrower.unitUid),u); // origins alone still resolve
+      assert.ok(!effectiveOrigins(u,"nu16").includes(playIdentity(borrower)));
+    }
+    assert.ok(budgetAvailable(g,0,source));const before=structuredClone(g);
+    assert.equal(baseComponent(g,0,record,"borrow",Infinity,borrower),undefined);
+    assert.equal(extra(g,0,source,"borrow",valid!,borrower),false);
+    assert.deepEqual(g,before,mode);
+  }
+});
+
+test("signed D1 two merged translators share one original source budget, second is ordinary self fallback",async()=>{
+  const x=await d1([["nu01","nu16","nu16","zh01","zh01"],["nu10"]],["zh","ja"]);
+  x.begin();x.pay(0,"nu01",{slot:5});const source=x.pay(1,"nu10",{slot:4});x.end();
+  x.begin();const a=x.pay(0,"nu16",{slot:1,historyUid:source},true),m1=x.pay(0,"zh01",{slot:1});
+  const b=x.pay(0,"nu16",{slot:2,historyUid:source},true),m2=x.pay(0,"zh01",{slot:2});x.end();
+  assert.equal(x.result(a).boards[0][0]?.uid,m1);assert.equal(x.result(b).boards[0][1]?.uid,m2);
+  assert.equal(extraEvents(x,"borrow").length,1);assert.deepEqual(x.state().budget[0],[source]);
+  assert.deepEqual(x.result(b).boards[0][1]?.keywords,["shield"]);assert.equal(x.events("random","3-ordinary").length,0);await x.replay();
+});
+
+test("signed D1 merged translator with correct bookboy temporary shield still borrows nu10 ordinary shield",async()=>{
+  const x=await d1([["nu01","nu16","zh01"],["nu10"]],["zh","ja"]);
+  x.begin();x.pay(0,"nu01",{slot:4});const source=x.pay(1,"nu10",{slot:5});x.end();
+  assert.ok(x.state().players[0].words.some(w=>w.resourceClass==="n"));
+  x.begin();const tr=x.pay(0,"nu16",{slot:2,historyUid:source},true),m=x.pay(0,"zh01",{slot:2},true);x.end();
+  const u=x.result(tr).boards[0][1]!;
+  assert.equal(u.uid,m);assert.ok(u.keywords.includes("shield"));assert.equal(u.temporary.shield,undefined);
+  assert.deepEqual(u.verifiedPermanent,[]);assert.deepEqual(x.state().budget[0],[source]);
+  assert.equal(extraEvents(x,"borrow").length,1);await x.replay();
+});
+
+test("signed D1 returned translator retried at slot6 and merged: actual native playUID, not card UID, authorizes borrow",async()=>{
+  const x=await d1([["zh26","nu06","nu06","nu06","nu06","nu06","nu16","zh26","zh01"],["nu10"]],["zh","ja"]);
+  x.begin();x.pay(0,"zh26",{slot:1});for(const slot of [2,3,4,5])x.pay(0,"nu06",{slot});x.end();
+  x.begin();x.pay(0,"nu06",{slot:1});const tr=x.pay(0,"nu16",{slot:6},true);x.end();
+  assert.ok(x.state().players[0].failedPlays?.some(p=>p.card.uid===tr));assert.ok(x.clients[0].view().own.hand.some(c=>c.uid===tr));
+  x.begin();x.pay(0,"zh26",{slot:1});const source=x.pay(1,"nu10",{slot:1});x.end();
+  assert.equal(at(x.state(),1,1)?.uid,source);
+  x.begin();assert.equal(x.pay(0,"nu16",{slot:6,historyUid:source},true),tr);const merged=x.pay(0,"zh01",{slot:6});x.end();
+  const native=x.state().players[0].history.find(p=>p.card.uid===tr)!;
+  assert.notEqual(playIdentity(native),tr);assert.equal(native.unitUid,tr);
+  const u=x.result(tr).boards[0][5]!;assert.equal(u.uid,merged);assert.deepEqual(effectiveOrigins(u,"nu16"),[playIdentity(native)]);
+  assert.deepEqual(x.state().budget[0],[source]);assert.deepEqual(extraEvents(x,"borrow").map(e=>e.origin),[source]);await x.replay();
+});
+
+test("signed D1 fourth merged translator has frozen distinct valid source but shared budget full",async()=>{
+  const x=await d1([["nu01","nu16","nu16","nu16","nu16","zh01"],["nu10","nu10","nu10","nu10"]],["zh","ja"]);
+  x.begin();x.pay(0,"nu01",{slot:5});const sources=[1,2,3,4].map(slot=>x.pay(1,"nu10",{slot}));x.end();
+  x.begin();
+  const translators=sources.map((origin,i)=>x.pay(0,"nu16",{slot:i+1,historyUid:origin},true));
+  const merged=x.pay(0,"zh01",{slot:4});x.end();
+  assert.deepEqual(x.state().budget[0],sources.slice(0,3));assert.deepEqual(extraEvents(x,"borrow").map(e=>e.origin),sources.slice(0,3));
+  const u=x.result(translators[3]).boards[0][3]!;assert.equal(u.uid,merged);assert.deepEqual(effectiveOrigins(u,"nu16"),[translators[3]]);
+  assert.deepEqual(u.keywords,["shield"]);assert.equal(x.events("random","3-ordinary").length,0);await x.replay();
+});
+
+// 64aaf0f §IV EN30-锚1–4: planning-start legality is intentional, not a
+// missed replay. All cases use real signed D1 commands, both answer grades.
+for(const right of [false,true])test(`signed D1 EN30-anchor1 enemy slot empty at cutoff: both covered choices, payment order and initiative grade ${right}`,async()=>{
+  for(const first of [0,1] as const){
+    const arm=async(targetSlot:number,enemyFirst:boolean)=>{
+      const x=await d1([["en25","en30"],["nu02","nu06"]],["en","ja"],{first});
+      x.begin();const origin=x.pay(0,"en25",{slot:4,target:2});const original=x.pay(1,"nu02",{slot:2});x.end();
+      assert.equal(nativeRecord(x.state(),origin)?.play.baseTargetSlot,2);assert.equal(at(x.state(),1,2),null);
+      assert.ok(x.events("unit-damage","3-ordinary").some(t=>(t.data as {uid:number;n:number}).uid===original&&(t.data as {n:number}).n===2));
+      x.begin();
+      const enemy=()=>x.pay(1,"nu06",{slot:targetSlot});
+      if(enemyFirst)enemy();const m=x.pay(0,"en30",{slot:5},right);if(!enemyFirst)enemy();x.end();
+      const p=nativeRecord(x.state(),m)!.play;
+      assert.deepEqual(p.historyOrigins,[]);assert.deepEqual(extraEvents(x,"replay"),[]);
+      assert.deepEqual(x.result(m).boards[0][4]?.keywords,["shield"]);
+      assert.equal(x.result(m).boards[1][targetSlot-1]?.hp,5);
+      assert.deepEqual(x.state().budget[0],[]);assert.equal(x.events("random","3-ordinary").length,0);
+      if(right)assert.deepEqual(x.candidate(m)?.options,[]);
+      await x.replay();return [p.historyOrigins,x.candidate(m)?.options];
+    };
+    const frozen=await arm(2,true);
+    assert.deepEqual(frozen,await arm(2,false));assert.deepEqual(frozen,await arm(3,true));assert.deepEqual(frozen,await arm(3,false));
+  }
+});
+
+for(const right of [false,true])test(`signed D1 EN30-anchor2 own slot empty at cutoff: paying nu06 before or after Milton does not add nu04 origin, grade ${right}`,async()=>{
+  const arm=async(recipientFirst:boolean)=>{
+    const x=await d1([["nu04","nu02","nu06","en30"],["en25","nu06"]],["en","en"]);
+    x.begin();const source=x.pay(0,"nu04",{slot:1});const original=x.pay(0,"nu02",{slot:2});
+    x.pay(1,"en25",{slot:5,target:2});x.pay(1,"nu06",{slot:2});x.end();
+    assert.equal(nativeRecord(x.state(),source)?.play.baseTargetSlot,2);assert.equal(at(x.state(),0,2),null);
+    assert.ok(x.events("death","7-combat").some(t=>(t.data as {uid:number}).uid===original));
+    x.begin();let newUid:number;
+    if(recipientFirst)newUid=x.pay(0,"nu06",{slot:2});
+    const m=x.pay(0,"en30",{slot:4},right);if(!recipientFirst)newUid=x.pay(0,"nu06",{slot:2});x.end();
+    const p=nativeRecord(x.state(),m)!.play;
+    assert.deepEqual(p.historyOrigins,[]);assert.deepEqual(extraEvents(x,"replay"),[]);
+    assert.deepEqual(x.result(m).boards[0][3]?.keywords,["shield"]);
+    assert.equal(x.result(m).boards[0][1]?.uid,newUid!);assert.deepEqual(x.result(m).boards[0][1]?.keywords,[]);
+    assert.deepEqual(x.state().budget[0],[]);assert.equal(x.events("random","3-ordinary").length,0);
+    if(right)assert.deepEqual(x.candidate(m)?.options,[]);await x.replay();
+    return [p.historyOrigins,x.candidate(m)?.options];
+  };
+  assert.deepEqual(await arm(true),await arm(false));
+});
+
+for(const right of [false,true])for(const mode of ["keep","clearDamage","clearBoth"] as const)
+test(`signed D1 EN30-anchor3 frozen high damage + lower shield, ${mode}, grade ${right}`,async()=>{
+  const x=await d1([["nu04","nu06","en25","en25","nu04","en30"],["nu06"]],["en","ja"]);
+  x.begin();const low=x.pay(0,"nu04",{slot:1}),shieldTarget=x.pay(0,"nu06",{slot:2});
+  const high=x.pay(0,"en25",{slot:4,target:2}),damageTarget=x.pay(1,"nu06",{slot:2});x.end();
+  assert.equal(nativeRecord(x.state(),low)?.play.baseTargetSlot,2);assert.equal(nativeRecord(x.state(),high)?.play.baseTargetSlot,2);
+  assert.equal(at(x.state(),0,2)?.uid,shieldTarget);assert.deepEqual(at(x.state(),0,2)?.keywords,[]);
+  assert.equal(at(x.state(),1,2)?.uid,damageTarget);assert.equal(at(x.state(),1,2)?.hp,1);
+  x.begin();
+  if(mode!=="keep")x.pay(0,"en25",{slot:5,target:2});
+  if(mode==="clearBoth")x.pay(0,"nu04",{slot:1});
+  const m=x.pay(0,"en30",{slot:3},right,right?chooseHistory(high):undefined);x.end();
+  const p=nativeRecord(x.state(),m)!.play;
+  assert.deepEqual(p.historyOrigins,[low,high]);
+  if(right)assert.deepEqual(x.candidate(m)?.options.map(o=>o.value),[{kind:"history",uid:high,id:"en25"},{kind:"history",uid:low,id:"nu04"}]);
+  const result=x.result(m).boards;
+  assert.equal(result[1][1],null);
+  if(mode==="keep"){
+    assert.deepEqual(extraEvents(x,"replay"),[{s:0,origin:high,kind:"replay",component:{type:"damage",slot:2,amount:2}}]);
+    assert.deepEqual(x.state().budget[0],[high]);assert.deepEqual(result[0][1]?.keywords,[]);assert.deepEqual(result[0][2]?.keywords,[]);
+  }else if(mode==="clearDamage"){
+    assert.deepEqual(extraEvents(x,"replay"),[{s:0,origin:low,kind:"replay",component:{type:"shield",slot:2,temporary:false}}]);
+    assert.deepEqual(x.state().budget[0],[low]);assert.deepEqual(result[0][1]?.keywords,["shield"]);assert.deepEqual(result[0][2]?.keywords,[]);
+  }else{
+    assert.deepEqual(extraEvents(x,"replay"),[]);assert.deepEqual(x.state().budget[0],[]);assert.deepEqual(result[0][2]?.keywords,["shield"]);
+  }
+  assert.equal(x.events("random","3-ordinary").length,0);await x.replay();
+});
+
+for(const right of [false,true])for(const mode of ["keep","dead","alreadyShielded"] as const)
+test(`signed D1 EN30-anchor4 frozen original shield slot ${mode}, no retarget and grade ${right}`,async()=>{
+  const x=await d1([["nu04","nu06","nu06","nu04","en30"],mode==="dead"?["nu06","en12"]:["nu06"]],["en","en"]);
+  x.begin();const source=x.pay(0,"nu04",{slot:1});const target=x.pay(0,"nu06",{slot:2}),spare=x.pay(0,"nu06",{slot:3});
+  x.pay(1,"nu06",{slot:2});if(mode==="dead")x.pay(1,"en12",{target:2});x.end();
+  assert.equal(nativeRecord(x.state(),source)?.play.baseTargetSlot,2);
+  assert.equal(at(x.state(),0,2)?.uid,target);assert.deepEqual(at(x.state(),0,2)?.keywords,[]);
+  x.begin();if(mode==="alreadyShielded")x.pay(0,"nu04",{slot:1});
+  const m=x.pay(0,"en30",{slot:5},right);x.end();
+  assert.deepEqual(nativeRecord(x.state(),m)?.play.historyOrigins,[source]);
+  if(right)assert.deepEqual(x.candidate(m)?.options.map(o=>o.value),[{kind:"history",uid:source,id:"nu04"}]);
+  const result=x.result(m).boards[0];assert.equal(result[2]?.uid,spare);assert.deepEqual(result[2]?.keywords,[]);
+  if(mode==="keep"){
+    assert.deepEqual(extraEvents(x,"replay"),[{s:0,origin:source,kind:"replay",component:{type:"shield",slot:2,temporary:false}}]);
+    assert.deepEqual(x.state().budget[0],[source]);assert.equal(result[1]?.uid,target);assert.deepEqual(result[1]?.keywords,["shield"]);assert.deepEqual(result[4]?.keywords,[]);
+  }else{
+    assert.deepEqual(extraEvents(x,"replay"),[]);assert.deepEqual(x.state().budget[0],[]);assert.deepEqual(result[4]?.keywords,["shield"]);
+    if(mode==="dead")assert.equal(result[1],null);else assert.deepEqual(result[1]?.keywords,["shield"]);
+  }
+  assert.equal(x.events("random","3-ordinary").length,0);await x.replay();
 });
