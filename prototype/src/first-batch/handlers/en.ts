@@ -1,7 +1,7 @@
 import {AFFIX_IDS,structuralAttach,attachNativeFree} from "../affix";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {generationPool,generated,legalDefinition,deckPool,evolveFromDeck} from "../generation";
-import {extra,budgetAvailable} from "../budget";
+import {extra,budgetAvailable,baseComponent,nativeRecord} from "../budget";
 import { at, exists, other, grant, def, has, nearest, random, log, uid, isFuture, playIdentity, deathDefinition, exactUnit, type State, type Side, type Play, type Unit, type Player, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
@@ -18,6 +18,24 @@ const discountTypes=(own:Readonly<Player>,excludedUid?:number)=>[...new Set(own.
 export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   en11:{},
   en13:bonus("shield",false),
+  en14:{
+    validate:c=>c.choice.historyUid!==undefined&&!c.g.players[c.side].chronicle?.some(r=>r.origin===c.choice.historyUid)?"illegal-history-uid":undefined,
+    candidates:c=>({pool:(c.own.chronicle??[]).filter(r=>c.choice.historyUid===undefined||r.origin===c.choice.historyUid)
+      .map(r=>({kind:"history",uid:r.origin,id:r.id,keywords:r.keywords,...(r.entityUid!==undefined?{entityUid:r.entityUid}:{}),
+        ...(r.pending?{pending:true as const}:{}),...(!r.keywords.length?{fallbackShield:true as const}:{})})),count:1}),
+    ordinary:c=>{
+      const {g,side:s,play:p}=c,records=g.players[s].chronicle??[],u=self(c);
+      if(!u)return;
+      const selected=p.selection?.find(v=>v.kind==="history");
+      const record=(p.correct&&selected?.kind==="history"?records.find(r=>r.origin===selected.uid):undefined)??records.at(-1);
+      const keys=record?.keywords.length?record.keywords:["shield" as const];
+      for(const k of keys){
+        if(u.keywords.includes(k))log(g,"redundant",{s,id:p.card.id,keyword:k});
+        else grant(u,k);
+      }
+      log(g,"chronicle-read",{s,uid:p.card.uid,origin:record?.origin,keywords:keys});
+    }
+  },
   en15:{},
   en07:{},
   en08:{
@@ -134,4 +152,23 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       if(entry&&legalEnemy(g,s,slot))damage(g,other(s),slot,g.round-entry.round+1);
       else log(g,"no-target",{s,id:"en29",uid:u.uid});
     }},
+  en30:{
+    candidates:c=>({pool:c.own.allHistory.filter(r=>c.replayOrigins.includes(playIdentity(r)))
+      .map(r=>({kind:"history",uid:playIdentity(r),id:r.card.id})),count:1,sample:2,printedCostTiers:true}),
+    ordinary:c=>{
+      const {g,side:s,play:p}=c;
+      const pool=(p.historyOrigins??[]).flatMap(origin=>{
+        const record=nativeRecord(g,origin);
+        const component=record&&budgetAvailable(g,s,origin)&&baseComponent(g,s,record,"replay");
+        return record&&component?[{origin,component,cost:def(record.play.card.id).cost}]:[];
+      });
+      const choice=p.correct?p.selection?.find(v=>v.kind==="history"):undefined;
+      const selected=choice?.kind==="history"?pool.find(r=>r.origin===choice.uid):undefined;
+      const highest=Math.max(...pool.map(r=>r.cost));
+      const pick=selected??random(g,pool.filter(r=>r.cost===highest));
+      if(!pick||!extra(g,s,pick.origin,"replay",pick.component)){
+        const u=self(c);if(u?.keywords.includes("shield"))log(g,"redundant",{s,id:p.card.id,keyword:"shield"});else grant(u,"shield");
+      }
+    }
+  },
 };

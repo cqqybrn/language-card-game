@@ -119,7 +119,7 @@ test("nu04 records only one base actual neighboring slot, correct bonus not a re
   const r=nativeRecords(x.state(),1).find(r=>r.origin===origin)!;const base=r.play.baseTargetSlot!;
   assert.ok([1,3].includes(base));assert.equal(x.view(1).own.board[0]?.keywords.includes("shield"),true);assert.equal(x.view(1).own.board[2]?.keywords.includes("shield"),true);
   x.begin();x.play(0,"nu06",{slot:base});
-  x.play(0,"nu16",{slot:4,historyUid:origin},true);x.play(0,"nu16",{slot:5,historyUid:origin},true);x.end();
+  x.play(0,"nu16",{slot:base===1?2:4,historyUid:origin},true);x.play(0,"nu16",{slot:5,historyUid:origin},true);x.end();
   assert.deepEqual(x.state().budget[0],[origin]);const e=x.state().trace.find(t=>t.event==="extra"&&(t.data as {kind:string}).kind==="borrow")!;
   assert.deepEqual((e.data as {component:unknown}).component,{type:"shield",slot:base,temporary:false});
   assert.equal(x.view(0).own.board[4]?.keywords.includes("shield"),true);x.replay();

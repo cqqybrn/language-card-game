@@ -1,10 +1,18 @@
-import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, snapshot, open, exists, log, def, draw, random, word, isFuture, reserved, returnPaid, retryReturns, trimWords, legalPlanningMove, move, clearTemporary, type State, type Side, type Play } from "./state";
+import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, snapshot, open, exists, log, def, draw, random, word, isFuture, reserved, returnPaid, retryReturns, trimWords, legalPlanningMove, move, clearTemporary, playIdentity, type State, type Side, type Play, type Unit, type ChronicleRecord } from "./state";
+import {KEYWORDS} from "../content/first-batch";
 import { HANDLERS, type Context } from "./handlers";
 import { combat, destroy } from "./combat";
 import {affixPlacement,affixBefore,affixAfter} from "./affix";
 import {resolveUltimatePhase, clearUltimateRound} from "./ultimate";
 const order=(g:State):Side[]=>[g.first,other(g.first)];
 const phase=(g:State,p:string)=>{g.phase=p;log(g,"phase",{rng:g.rng});};
+// Capture the physical object at its actual native placement. Movement,
+// evolution and rebirth retain it; replacing/merging into a NEW UID does not.
+// The detached object retains its last actual permanent words on departure.
+const chronicleUnits=new WeakMap<State,Map<Play,Unit>>();
+type GuessEvidence={s:Side;uid:number;playUid?:number;hit:boolean;guessedUid?:number;
+  guessResult:"hit"|"miss";effectOutcome?:"sourceAbsent"|"noTarget"|"redundant"|"resolved"|"noEffect"};
+const effectState=(g:State)=>JSON.stringify(g.players.map(p=>({board:p.board,hp:p.hp,heroShield:p.heroShield,hand:p.hand,words:p.words})));
 function unitPhase(g:State,hook:"roundStart"|"afterCombat"|"roundEnd"){
   for(const s of order(g)){
     const initial=g.players[s].board.flatMap(u=>u?[u.uid]:[]);
@@ -31,6 +39,7 @@ export function startRound(g:State,energy:number) {
 }
 export function resolve(g:State) {
   const plays:[Play[],Play[]]=[[],[]];
+  const chronicles=new Map<Play,Unit>();chronicleUnits.set(g,chronicles);
   phase(g,"1-placement");
   // Both boards move before either side receives any placements/arrivals.
   for(const s of order(g)){const p=g.players[s],m=p.planningMove;
@@ -52,6 +61,7 @@ export function resolve(g:State) {
       const u=unit(g,x),old=at(g,s,i);
       if(old&&def(x.card.id).mechanics.includes("merge"))merge(u,old);
       p.board[i-1]=u;trimWords(g,s);x.unitUid=u.uid;x.choice.slot=i;
+      if(!x.arrival)chronicles.set(x,u);
       if(x.arrival&&has(g,s,"en15"))grant(u,"shield");
       HANDLERS[x.card.id]?.placement?.({g,side:s,play:x,four:false,ownCount:0});
       affixPlacement(g,s,x);
@@ -64,9 +74,14 @@ export function resolve(g:State) {
   if(zh13Sources.some(a=>a.length))g.zh13Sources=zh13Sources as State["zh13Sources"];else delete g.zh13Sources;
   g.snapshotSix=[exists(g,0,6),exists(g,1,6)];log(g,"snapshot",{board:g.snapshot,six:g.snapshotSix});
   const forced=new Set<number>();
-  const ctx=(s:Side,p:Play):Context=>({g,side:s,play:p,four:g.snapshot![s].filter(Boolean).length===4,ownCount:g.snapshot![s].filter(Boolean).length,
-    roundPlays:plays[s],forceHit:uid=>{if(plays[s].some(q=>q.card.uid===uid&&q.futureStatus!=="failed")){forced.add(uid);log(g,"force-guess",{s,uid});}}});
   const yomi=(p:Play)=>def(p.card.id).mechanics.some(x=>x==="yomiCome"||x==="yomiEmpty");
+  const registered=([0,1] as const).map(s=>plays[s].filter(p=>{
+    const i=p.choice.slot??p.choice.target;
+    return yomi(p)&&p.futureStatus!=="failed"&&(def(p.card.id).type==="spell"||p.unitUid!==undefined)&&
+      i!==undefined&&(i<=5||g.snapshotSix![other(s)]);
+  }));
+  const ctx=(s:Side,p:Play):Context=>({g,side:s,play:p,four:g.snapshot![s].filter(Boolean).length===4,ownCount:g.snapshot![s].filter(Boolean).length,
+    roundPlays:plays[s],guessPlays:registered[s],forceHit:uid=>{if(registered[s].some(q=>q.card.uid===uid)){forced.add(uid);log(g,"force-guess",{s,uid});}}});
   const active=(s:Side,p:Play)=>p.futureStatus!=="failed"&&(def(p.card.id).type==="spell"||!!findUnit(g,s,p.unitUid));
   phase(g,"3-ordinary");
   for(const s of order(g))for(const p of plays[s])if(active(s,p)){
@@ -81,17 +96,34 @@ export function resolve(g:State) {
     if(!yomi(p)){log(g,"ordinary",{s,uid:p.card.uid,id:p.card.id});affixBefore(g,s,p);HANDLERS[p.card.id]?.ordinary?.(ctx(s,p));affixAfter(g,s,p);log(g,"effect-result",{s,uid:p.card.uid,boards:g.players.map(p=>p.board),heroes:g.players.map(p=>p.hp)});}
   }
   phase(g,"4-yomi-decide");
-  const guesses:Context[]=[];
-  for(const s of order(g))for(const p of plays[s])if(yomi(p)&&p.futureStatus!=="failed"){
+  const effectContexts:Context[]=[];
+  const evidence=new Map<Context,GuessEvidence>();
+  for(const s of order(g))for(const p of plays[s])if(yomi(p)&&p.futureStatus!=="failed"&&(def(p.card.id).type==="spell"||p.unitUid!==undefined)){
     const i=p.choice.slot??p.choice.target!;
     const e=g.snapshot![other(s)][i-1];
     const hit=(i<=5||g.snapshotSix![other(s)])&&(forced.has(p.card.uid)||(def(p.card.id).mechanics.includes("yomiCome")?!!e?.fresh:!e));
-    const c={...ctx(s,p),hit,guessedUid:e?.uid};guesses.push(c);log(g,"guess",{s,uid:p.card.uid,hit,guessedUid:e?.uid});
+    const c={...ctx(s,p),hit,guessedUid:e?.uid};
+    effectContexts.push(c);
+    // No physical opposing lane: no native guess registration, but the
+    // card's independent correct-answer gain still resolves at step five.
+    if(!registered[s].includes(p))continue;
+    log(g,"guess",{s,uid:p.card.uid,hit,guessedUid:e?.uid,guessResult:hit?"hit":"miss",...(p.playUid!==undefined?{playUid:p.playUid}:{})});
+    evidence.set(c,g.trace.at(-1)!.data as GuessEvidence);
   }
   phase(g,"5-yomi-resolve");
-  for(const c of guesses)if(active(c.side,c.play)){affixBefore(g,c.side,c.play);HANDLERS[c.play.card.id]?.yomi?.(c);affixAfter(g,c.side,c.play);log(g,"yomi-result",{s:c.side,uid:c.play.card.uid,hit:c.hit,boards:g.players.map(p=>p.board)});}
+  for(const c of effectContexts){
+    const entry=evidence.get(c);
+    if(!active(c.side,c.play)){if(entry)entry.effectOutcome="sourceAbsent";continue;}
+    const before=g.trace.length,previous=entry?effectState(g):undefined;
+    affixBefore(g,c.side,c.play);HANDLERS[c.play.card.id]?.yomi?.(c);affixAfter(g,c.side,c.play);
+    const effects=g.trace.slice(before);
+    if(entry)entry.effectOutcome=effects.some(t=>t.event==="no-target"||t.event==="freezeNoTarget")?"noTarget":
+      effects.some(t=>t.event==="redundant")?"redundant":
+        effectState(g)!==previous?"resolved":"noEffect";
+    log(g,"yomi-result",{s:c.side,uid:c.play.card.uid,hit:c.hit,boards:g.players.map(p=>p.board)});
+  }
   phase(g,"6-yomi-count");
-  for(const s of order(g)){const n=guesses.filter(c=>c.side===s&&c.hit).length;log(g,"guess-count",{s,n});for(const p of plays[s])if(active(s,p))HANDLERS[p.card.id]?.count?.(ctx(s,p),n);}
+  for(const s of order(g)){const n=[...evidence.values()].filter(c=>c.s===s&&c.guessResult==="hit").length;log(g,"guess-count",{s,n});for(const p of plays[s])if(active(s,p))HANDLERS[p.card.id]?.count?.(ctx(s,p),n);}
   phase(g,"6.5-ultimate");if(resolveUltimatePhase(g))return;
   finishRound(g);
 }
@@ -114,5 +146,16 @@ export function finishRound(g:State){
   g.priority=[];
   for(const p of g.players){p.heroShield=false;if(g.players.some(q=>q.hp<=0))delete p.pendingReturns;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)clearTemporary(u,k as keyof typeof u.temporary);}}
   clearUltimateRound(g);
+  const chronicles=chronicleUnits.get(g);
+  if(chronicles){
+    for(const p of g.players)p.chronicle=p.plans.flatMap<ChronicleRecord>(x=>{
+      if(def(x.card.id).type!=="minion"||x.futureStatus==="failed")return [];
+      const u=chronicles.get(x);
+      if(u)return [{origin:playIdentity(x),id:x.card.id,entityUid:u.uid,keywords:KEYWORDS.filter(k=>u.keywords.includes(k))}];
+      if(isFuture(x.card))return [{origin:playIdentity(x),id:x.card.id,pending:true as const,keywords:[]}];
+      return [];
+    });
+    chronicleUnits.delete(g);
+  }
   phase(g,"settled");log(g,"settled",{players:g.players,rng:g.rng});
 }

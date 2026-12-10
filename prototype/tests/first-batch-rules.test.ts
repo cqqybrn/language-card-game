@@ -22,11 +22,13 @@ function setup(hands:Config["hands"],decks:Config["decks"]=[[],[]],energy=40){
   const replay=()=>{const b=new FirstBatchGame(cfg,fixture());for(const c of g.audit().commands)b.dispatch(c);assert.deepEqual(b.audit(),g.audit());};
   return {g,begin,play,attach,end,state,replay};
 }
-test("prevalidate target, energy, unbound handler before obtaining answer; invalid action cannot consume question",()=>{
+test("prevalidate target, energy, unregistered ID before obtaining answer; invalid action cannot consume question",()=>{
   const x=setup([["en19","en25","en14","nu06"],[]],undefined,1);x.begin();
   assert.throws(()=>x.play(0,"en19",{target:1}),/illegal-priority/);
   assert.throws(()=>x.play(0,"en25",{slot:1,target:2}),/insufficient-energy/);
-  assert.throws(()=>x.play(0,"en14",{slot:1}),/handler-unbound/);
+  const unknown=()=>setup([["first-batch/token/ink" as DesignId],[]]);
+  assert.throws(unknown,/unknown-card/);
+  assert.throws(()=>x.g.dispatch({op:"prepare",side:0,uid:999,choice:{slot:1}}),/not-in-hand/);
   assert.equal(x.state().trace.filter(t=>t.event==="question").length,0);
   assert.equal(x.state().players[0].energy,1);
 });

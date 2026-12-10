@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import { test } from "node:test";
 import { loadRanked, verifySealedBank, verifySealedSupplement, supplementApprovals } from "../src/content/registry";
-import { D1Host, replayD1, SHORT_LIMIT_MS, type D1Config, type D1Audit } from "../src/first-batch/d1-adapter";
+import { D1Host, replayD1, projectPre101Stage2C, SHORT_LIMIT_MS, type D1Config, type D1Audit } from "../src/first-batch/d1-adapter";
 import { seed77Fixture, timeoutFixture, lockedSelectionFixture } from "../src/first-batch/fixture-entry";
 const issues=(a:D1Audit)=>a.events.flatMap(e=>e.kind==="player"&&e.issued?[e.issued]:[]);
 const phases=["roundStart","planning","1-placement","2-snapshot","3-ordinary","4-yomi-decide",
@@ -58,7 +58,8 @@ test("authenticated capabilities, no hidden side state, validation before issue,
   noMutation(h,()=>a.send({op:"prepare",uid:1,choice:{slot:7,target:1}}),/illegal-slot/);
   noMutation(h,()=>a.send({op:"prepare",uid:1,choice:{slot:1,target:1,bonusTarget:4}}),/illegal-neighbor/);
   noMutation(h,()=>a.send({op:"prepare",uid:4,choice:{slot:1}}),/not-in-hand/);
-  noMutation(h,()=>a.send({op:"prepare",uid:3,choice:{slot:1}}),/handler-unbound/);
+  noMutation(h,()=>a.send({op:"prepare",uid:999,choice:{slot:1}}),/not-in-hand/);
+  await assert.rejects(D1Host.create({...cfg,hands:[["first-batch/token/ink" as D1Config["hands"][0][number]],[]]},()=>now),/unknown-card/);
   noMutation(h,()=>a.send({op:"prepare",uid:1,choice:{slot:1,target:1},correct:true}),/invalid-command-fields/);
   noMutation(h,()=>a.send({op:"prepare",uid:1,choice:{slot:1,target:1,correct:true}}),/invalid-choice-field/);
   noMutation(h,()=>a.send({op:"begin"}),/invalid-player-operation/);
@@ -302,8 +303,10 @@ test("ordinary seed77 frozen audit semantics survive the exact known schema addi
     [await seed77Fixture(),"7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9","a76919ed29b41d591909ae0961debb90097dd0faa56c73879345e58d293a275f",["ja",undefined],false,true],
     [await timeoutFixture(),"42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2","dc1be159d446b1e61e6fa57f3ec9e890f41aae0653bb9115abefea21478090c6",["zh","en"],true,false]
   ] as const){
-    assert.equal(digest(audit),current);
-    const projected=JSON.parse(JSON.stringify(audit));
+    assert.deepEqual(await replayD1(audit),audit);
+    const stage2b=projectPre101Stage2C(audit);
+    assert.equal(digest(stage2b),current);
+    const projected=JSON.parse(JSON.stringify(stage2b));
     if(jaFreeze){
       // bb2a46b §8 separates the fixed guess from the actual effect.
       // The previously implicit successful freeze is now explicitly logged.
