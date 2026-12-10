@@ -1,14 +1,16 @@
 import { FIRST_BATCH_CARDS, type CardBlueprint, type DesignId } from "../content/first-batch";
 import { BATCH2_CARDS } from "../content/batch2";
 import { BATCH3_BLUEPRINTS } from "../content/batch3";
+import { BATCH4_BLUEPRINTS } from "../content/batch4";
 
 /**
  * Unified extensible card pool registry (91 -> 156 -> 300 -> 408).
  * Leaves the frozen FIRST_BATCH_CARDS / FIRST_BATCH_BY_ID exports untouched
- * while registering Batch 2 (65 cards) and Batch 3 (144 cards), and allowing future packs / test fixtures.
+ * while registering Batch 2 (65 cards), Batch 3 (144 cards), and Batch 4 (108 cards),
+ * and allowing future packs / test fixtures.
  */
 const registry = new Map<string, CardBlueprint>(
-  [...FIRST_BATCH_CARDS, ...BATCH2_CARDS, ...BATCH3_BLUEPRINTS].map(card => [card.id, card]),
+  [...FIRST_BATCH_CARDS, ...BATCH2_CARDS, ...BATCH3_BLUEPRINTS, ...BATCH4_BLUEPRINTS].map(card => [card.id, card]),
 );
 
 const firstBatchIds = new Set<string>(FIRST_BATCH_CARDS.map(card => card.id));

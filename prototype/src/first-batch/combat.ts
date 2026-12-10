@@ -14,23 +14,43 @@ import {
   recordPrimaryCombatAttack,
   revokeDonorEligibility,
 } from "./batch3-rules";
+import {
+  consumeCappedCleave,
+  consumeCombatHeroDamageReduction,
+  consumePrimaryIncomingExtraDamage,
+  consumePrimaryMinionDamageBonus,
+  consumePrimaryMinionDamagePenalty,
+  consumeTypedDamageReductions,
+  getAmbientDamageContext,
+  notifyLanePrimaryKill,
+  recordBatch4CleaveSplashEvent,
+  recordBatch4PrimaryCombatEvent,
+  type DamageKind,
+  type LanePrimaryKillEvent,
+} from "./batch4-rules";
 export function hero(g:State,s:Side,n:number){if(n<=0)return;const p=g.players[s];if(p.heroShield){p.heroShield=false;log(g,"hero-shield",{s,n});return;}if(g.match&&p.startingBarrier){delete p.startingBarrier;log(g,"starting-barrier",{s,n});return;}p.hp-=n;log(g,"hero-damage",{s,n,hp:p.hp});}
-export type DamageOutcome={uid:number;shieldAbsorbed:boolean;reductionApplied:boolean;actualDamage:number;rebornTriggered:boolean;died:boolean;hpBefore:number;hpAfter:number};
-export type DamageOptions={combat?:boolean;onOutcome?:(outcome:DamageOutcome)=>void};
+export type DamageOutcome={uid:number;shieldAbsorbed:boolean;shieldSourceUid?:number;reductionApplied:boolean;actualDamage:number;rebornTriggered:boolean;died:boolean;hpBefore:number;hpAfter:number};
+export type DamageOptions={combat?:boolean;kind?:DamageKind;sourceSide?:Side;sourceUid?:number;attackerLane?:number;onOutcome?:(outcome:DamageOutcome)=>void};
 export function damage(g:State,s:Side,i:number,n:number,opts?:DamageOptions):number {
   const u=at(g,s,i);if(!u||n<=0)return 0;
   const uid=u.uid, hpBefore=u.hp;
   const shield=consumeKeyword(g,u,"shield");
   if(shield){
     log(g,"shield",{s,i,uid,n,...(shield!==u?{sourceUid:shield.uid}:{})});
-    opts?.onOutcome?.({uid,shieldAbsorbed:true,reductionApplied:false,actualDamage:0,rebornTriggered:false,died:false,hpBefore,hpAfter:u.hp});
+    opts?.onOutcome?.({uid,shieldAbsorbed:true,shieldSourceUid:shield.uid,reductionApplied:false,actualDamage:0,rebornTriggered:false,died:false,hpBefore,hpAfter:u.hp});
     if(opts?.combat)triggerDeflectIfNeeded(g,s,uid,"shield",(g2,ts,slot,amt)=>damage(g2,ts,slot,amt));
     return 0;
   }
-  const combatReduced=consumeCombatOnlyDamageReduction(g,s,uid,n,!!opts?.combat);
-  const afterCombatReduced=Math.max(0,n-combatReduced);
+  const ambient=opts?.combat?undefined:getAmbientDamageContext(g);
+  const effectiveKind:DamageKind=opts?.kind??(opts?.combat?"combat_primary":ambient?.kind??"other");
+  const effectiveSourceSide=opts?.sourceSide??ambient?.sourceSide;
+  const effectiveSourceUid=opts?.sourceUid??ambient?.sourceUid;
+  const typedReduced=consumeTypedDamageReductions(g,s,uid,n,{kind:effectiveKind,sourceSide:effectiveSourceSide,sourceUid:effectiveSourceUid});
+  const afterTyped=Math.max(0,n-typedReduced);
+  const combatReduced=afterTyped>0?consumeCombatOnlyDamageReduction(g,s,uid,afterTyped,!!opts?.combat):0;
+  const afterCombatReduced=Math.max(0,afterTyped-combatReduced);
   const generalReduced=afterCombatReduced>0?consumeDamageReduction(g,s,uid,afterCombatReduced):0;
-  const reduced=combatReduced+generalReduced;
+  const reduced=typedReduced+combatReduced+generalReduced;
   const actual=Math.max(0,n-reduced);
   if(actual<=0){
     opts?.onOutcome?.({uid,shieldAbsorbed:false,reductionApplied:reduced>0,actualDamage:0,rebornTriggered:false,died:false,hpBefore,hpAfter:u.hp});
@@ -71,9 +91,21 @@ function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit
     if(m.fromUltimate)log(g,"ultimate-first-attack",{s,i,uid:u.uid,base:u.atk,bonus:m.bonus,n});
     else log(g,"first-attack-modifier",{s,i,uid:u.uid,base:u.atk,bonus:m.bonus,n});
   }
+  let laneKill:LanePrimaryKillEvent|undefined;
   if(target){
+    const minionBonus=isPrimaryPass?consumePrimaryMinionDamageBonus(g,s,u.uid,target):0;
+    const minionPenalty=isPrimaryPass?consumePrimaryMinionDamagePenalty(g,s,u.uid):0;
+    const rawAfterMod=Math.max(0,n+minionBonus-minionPenalty);
+    const incomingExtra=rawAfterMod>0?consumePrimaryIncomingExtraDamage(g,e,target.uid):0;
+    const mainDamage=rawAfterMod+incomingExtra;
     let laneOutcome:DamageOutcome|undefined;
-    const spill=damage(g,e,i,n,{combat:true,onOutcome:o=>{laneOutcome=o;onLaneHit?.(o);}});
+    const rawSpill=damage(g,e,i,mainDamage,{combat:true,kind:"combat_primary",sourceSide:s,sourceUid:u.uid,attackerLane:i,onOutcome:o=>{laneOutcome=o;onLaneHit?.(o);}});
+    // primaryMinionDamageBonus & primaryIncomingExtraDamage never inflate pierce overflow
+    const effectiveSpill=laneOutcome?.died
+      ? (minionBonus>0||incomingExtra>0
+        ? Math.max(0,(laneOutcome.actualDamage-minionBonus-incomingExtra)-laneOutcome.hpBefore)
+        : rawSpill)
+      : 0;
     if(isPrimaryPass&&laneOutcome){
       recordPrimaryCombatAttack(g,{
         side:s,
@@ -90,15 +122,68 @@ function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit
         died:laneOutcome.died,
       },u);
     }
-    if(keyword(g,u,"cleave"))for(const j of [i-1,i+1])damage(g,e,j,n,{combat:true});
-    if(keyword(g,u,"pierce"))hero(g,e,spill);
+    if(laneOutcome){
+      if(laneOutcome.died&&!laneOutcome.rebornTriggered){
+        laneKill={lane:i,killerSide:s,killerUid:u.uid,victimSide:e,victimUid:laneOutcome.uid};
+      }
+      recordBatch4PrimaryCombatEvent(g,{
+        attackerSide:s,
+        defenderSide:e,
+        lane:i,
+        attackerUid:u.uid,
+        targetUid:laneOutcome.uid,
+        damageBeforeDefense:mainDamage,
+        shieldAbsorbed:laneOutcome.shieldAbsorbed,
+        ...(laneOutcome.shieldSourceUid!==undefined?{shieldSourceUid:laneOutcome.shieldSourceUid}:{}),
+        reductionApplied:laneOutcome.reductionApplied,
+        actualDamage:laneOutcome.actualDamage,
+        pierceSpill:effectiveSpill,
+        rebornTriggered:laneOutcome.rebornTriggered,
+        died:laneOutcome.died,
+        hpBefore:laneOutcome.hpBefore,
+        hpAfter:laneOutcome.hpAfter,
+      });
+    }
+    const dealCleave=(targetLane:number,cleaveDmg:number)=>{
+      if(cleaveDmg<=0)return;
+      damage(g,e,targetLane,cleaveDmg,{
+        combat:true,
+        kind:"cleave_splash",
+        sourceSide:s,
+        sourceUid:u.uid,
+        attackerLane:i,
+        onOutcome:o=>{
+          recordBatch4CleaveSplashEvent(g,{
+            attackerSide:s,
+            defenderSide:e,
+            attackerLane:i,
+            targetLane,
+            attackerUid:u.uid,
+            targetUid:o.uid,
+            actualDamage:o.actualDamage,
+            shieldAbsorbed:o.shieldAbsorbed,
+            died:o.died,
+          });
+        },
+      });
+    };
+    const capped=isPrimaryPass?consumeCappedCleave(g,u.uid):undefined;
+    if(keyword(g,u,"cleave")){
+      for(const j of [i-1,i+1])dealCleave(j,n);
+    }else if(capped&&!isKeywordSuppressed(g,u.uid,"cleave")){
+      dealCleave(i-1,Math.min(n,capped.leftCap));
+      dealCleave(i+1,Math.min(n,capped.rightCap));
+    }
+    if(keyword(g,u,"pierce"))hero(g,e,effectiveSpill);
     else if(active&&m.pierce&&!isKeywordSuppressed(g,u.uid,"pierce")){
       const cap=m.pierceCap??Infinity;
-      hero(g,e,Math.min(cap,spill));
+      hero(g,e,Math.min(cap,effectiveSpill));
     }
   }
   else {
-    hero(g,e,n);
+    const heroReduced=isPrimaryPass?consumeCombatHeroDamageReduction(g,s,u.uid,n):0;
+    const heroDmg=Math.max(0,n-heroReduced);
+    hero(g,e,heroDmg);
     if(isPrimaryPass){
       recordPrimaryCombatAttack(g,{
         side:s,
@@ -114,7 +199,7 @@ function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack,onLaneHit
     }
     onHeroAttack(s,i,u);
   }
-  return {killed:!!target&&at(g,e,i)!==target,heroNet:!target&&g.players[e].hp<hp};
+  return {killed:!!target&&at(g,e,i)!==target,heroNet:!target&&g.players[e].hp<hp,laneKill};
 }
 export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
   const marked=new Map<number,Set<Side>>();
@@ -134,6 +219,7 @@ export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
       const a=at(g,0,i),b=at(g,1,i);
       const can=(u:Unit|null)=>!!u&&effectiveFirstAttack(g,u)>0&&!u.frozen&&!(pass>0&&(g.attackModifiers?.[u.uid]?.lock||g.match&&extraUsed.has(u.uid)))&&(pass===0||u.extra||keyword(g,u,"double"));
       const followups:{side:Side;unit:Unit;killed:boolean;heroNet:boolean}[]=[];
+      const laneKills:LanePrimaryKillEvent[]=[];
       const laneGuards=getUkeGuardsForLane(g,i);
       const onHit=(attackerSide:Side)=>(o:DamageOutcome)=>{
         for(const ug of laneGuards){
@@ -142,7 +228,7 @@ export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
           else if(o.reductionApplied)ug.intercepted="reduce1";
         }
       };
-      const attack=(s:Side,u:Unit)=>{if(g.match&&pass>0)extraUsed.add(u.uid);const outcome=strike(g,s,i,u,onHeroAttack,onHit(s),pass===0);if(g.match&&pass===0)followups.push({side:s,unit:u,...outcome});};
+      const attack=(s:Side,u:Unit)=>{if(g.match&&pass>0)extraUsed.add(u.uid);const outcome=strike(g,s,i,u,onHeroAttack,onHit(s),pass===0);if(outcome.laneKill)laneKills.push(outcome.laneKill);if(g.match&&pass===0)followups.push({side:s,unit:u,killed:outcome.killed,heroNet:outcome.heroNet});};
       const first=(s:Side,u:Unit|null)=>!!u&&(keyword(g,u,"firstStrike")||(!g.attackModifiers?.[u.uid]?.used&&!!g.attackModifiers?.[u.uid]?.firstStrike)||(pass===0&&!!marked.get(i)?.has(s)));
       const f0=first(0,a),f1=first(1,b);
       if(f0!==f1){
@@ -160,6 +246,7 @@ export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
       else { // same speed attacks are simultaneous, even if the first hit kills.
         if(a&&can(a))attack(0,a);if(b&&can(b))attack(1,b);
       }
+      for(const lk of laneKills)notifyLanePrimaryKill(g,lk);
       // Resolve any Uke counterattack / transfer shield after this clash's casualties settle.
       for(const s of sideOrder){
         for(const ug of getUkeGuardsForLane(g,i)){

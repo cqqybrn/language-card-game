@@ -351,12 +351,12 @@ test("2A action wager: 3v2 heavy_minion (order invariant), 2v3 heavy_spell, 2v2 
 
     // 2f) Generated/copied card (en10 hand-copy) excluded, while 0-cost qualifying native card counts!
     {
-      const zeroMinion = makeBlueprint({ id: "nu91", name: "零费原生随从", cls: "neutral", type: "minion", cost: 0, atk: 1, hp: 1 });
-      withFixtures([zeroMinion], { nu91: {} }, () => {
-        const x = makeGame([["ja91", "ja92"], ["nu91"]]);
+      const zeroMinion = makeBlueprint({ id: "nu901", name: "零费原生随从", cls: "neutral", type: "minion", cost: 0, atk: 1, hp: 1 });
+      withFixtures([zeroMinion], { nu901: {} }, () => {
+        const x = makeGame([["ja91", "ja92"], ["nu901"]]);
         x.begin();
         const hm = x.play(0, "ja91", { slot: 1 });
-        x.play(1, "nu91", { slot: 5 }); // 0-cost native minion still counts as qualifying play -> 0 >= 0 heavy_minion
+        x.play(1, "nu901", { slot: 5 }); // 0-cost native minion still counts as qualifying play -> 0 >= 0 heavy_minion
         x.end();
         const l = x.events("action-wager", 1).find(e => (e.data as { uid: number }).uid === hm)!.data as Record<string, unknown>;
         assert.equal(l.hit, true);
@@ -858,11 +858,11 @@ test("2A hand original UID mark (en32 hook): grants firstStrike ONLY next round 
 // 9. Temporary Keyword Suppression (nu28 hook)
 // ============================================================================
 test("2A temporary keyword suppression (nu28 hook): suppresses pierce/cleave during combat, restores permanent at round end, NEVER resurrects expired temp grants", () => {
-  const suppressor = makeBlueprint({ id: "nu92", name: "测试压制", cls: "neutral", type: "minion", cost: 1, atk: 2, hp: 5 });
+  const suppressor = makeBlueprint({ id: "nu902", name: "测试压制", cls: "neutral", type: "minion", cost: 1, atk: 2, hp: 5 });
   withFixtures(
     [suppressor],
     {
-      nu92: {
+      nu902: {
         ordinary: c => {
           const enemy = at(c.g, c.side === 0 ? 1 : 0, c.play.choice.target!);
           if (enemy) suppressKeywords(c.g, enemy.uid, ["pierce", "cleave"], c.play.card.uid);
@@ -873,18 +873,18 @@ test("2A temporary keyword suppression (nu28 hook): suppresses pierce/cleave dur
       // 9a) Suppress permanent pierce (ja12 form 0, 4/3 pierce) & permanent cleave (nu05, 3/3 cleave)
       // During round 1 combat: neither pierce nor cleave fires! At round 2 start: permanent keywords automatically restored!
       {
-        const x = makeGame([["nu92", "nu03", "nu92", "nu03"], ["ja12", "nu05"]], { first: 0 });
+        const x = makeGame([["nu902", "nu03", "nu902", "nu03"], ["ja12", "nu05"]], { first: 0 });
         x.begin();
         x.play(0, "nu03", { slot: 1 }); // 2/2 faces ja12 (4/3 pierce) -> would spill 2 to hero if not suppressed!
-        x.play(0, "nu92", { slot: 2, target: 1 }); // suppresses ja12 at slot 1
+        x.play(0, "nu902", { slot: 2, target: 1 }); // suppresses ja12 at slot 1
         x.play(0, "nu03", { slot: 4 }); // 2/2 faces nu05 (3/3 cleave) -> adjacent slot 3/5 would take cleave if not suppressed!
-        x.play(0, "nu92", { slot: 3, target: 4 }); // suppresses nu05 at slot 4 (standing in slot 3 adjacent to 4!)
+        x.play(0, "nu902", { slot: 3, target: 4 }); // suppresses nu05 at slot 4 (standing in slot 3 adjacent to 4!)
         x.play(1, "ja12", { slot: 1, form: 0 });
         x.play(1, "nu05", { slot: 4 });
         x.end();
         // Side 0 hero took 0 pierce spill!
         assert.equal(x.state().players[0].hp, 30);
-        // nu92 at slot 3 took 0 cleave damage from nu05 at slot 4!
+        // nu902 at slot 3 took 0 cleave damage from nu05 at slot 4!
         assert.equal(x.state().players[0].board[2]?.hp, 5);
         // After round 1 settles: permanent pierce on ja12 and permanent cleave on nu05 are restored!
         const s = x.state();
@@ -894,22 +894,22 @@ test("2A temporary keyword suppression (nu28 hook): suppresses pierce/cleave dur
 
       // 9b) Temporary pierce granted only for round 1 -> suppressed in round 1 -> NEVER resurrected after round 1 end!
       {
-        const tempGrantSpell = makeBlueprint({ id: "nu93", name: "临时穿透", cls: "neutral", type: "spell", cost: 1 });
+        const tempGrantSpell = makeBlueprint({ id: "nu903", name: "临时穿透", cls: "neutral", type: "spell", cost: 1 });
         withFixtures(
           [tempGrantSpell],
           {
-            nu93: {
+            nu903: {
               ordinary: c => {
                 grant(at(c.g, c.side, c.play.choice.target!), "pierce", c.g.round);
               },
             },
           },
           () => {
-            const x = makeGame([["nu92"], ["nu06", "nu93"]], { first: 1 });
+            const x = makeGame([["nu902"], ["nu06", "nu903"]], { first: 1 });
             x.begin();
             x.play(1, "nu06", { slot: 1 });
-            x.play(1, "nu93", { target: 1 }); // grants temp pierce for round 1
-            x.play(0, "nu92", { slot: 2, target: 1 }); // suppresses pierce on nu06
+            x.play(1, "nu903", { target: 1 }); // grants temp pierce for round 1
+            x.play(0, "nu902", { slot: 2, target: 1 }); // suppresses pierce on nu06
             x.end();
             const s = x.state();
             const u = s.players[1].board[0]!;
@@ -928,7 +928,7 @@ test("2A temporary keyword suppression (nu28 hook): suppresses pierce/cleave dur
 // ============================================================================
 test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently closes, same-round ordering, future counts once, generated/copy excluded", () => {
   const pivotMinion = makeBlueprint({
-    id: "nu94",
+    id: "nu904",
     name: "测试支点",
     cls: "neutral",
     type: "minion",
@@ -940,7 +940,7 @@ test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently clos
   withFixtures(
     [pivotMinion],
     {
-      nu94: {
+      nu904: {
         ordinary: c => {
           if (isPivotActive(c.play)) grant(self(c), "shield", c.g.round);
         },
@@ -955,26 +955,26 @@ test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently clos
       // 10a) 2 main + neutral -> pivot OFF; 3rd main + neutral -> pivot ON (and persists to afterCombat!)
       {
         const x = makeGame(
-          [["en22", "en22", "nu01", "nu94", "en11", "nu94"], ["nu06"]],
+          [["en22", "en22", "nu01", "nu904", "en11", "nu904"], ["nu06"]],
           { classes: ["en", "ja"], trackProfessionHistory: true },
         );
         x.begin();
         x.play(0, "en22", { slot: 1 }); // main #1
         x.play(0, "en22", { slot: 2 }); // main #2
         x.play(0, "nu01", { slot: 3 }); // neutral (does NOT interrupt or count as main)
-        const p1 = x.play(0, "nu94", { slot: 4 }); // mainPlays=2 -> OFF!
+        const p1 = x.play(0, "nu904", { slot: 4 }); // mainPlays=2 -> OFF!
         x.play(0, "en11", { slot: 5 }); // main #3 (future reservation -> counts ONCE on confirmation!)
         x.play(1, "nu06", { slot: 5 }); // enemy at slot 5 to test afterCombat pivot reading
         x.end();
         const rev1 = x.events("pivot-reveal", 1).find(e => (e.data as { uid: number }).uid === p1)!.data as Record<string, unknown>;
-        assert.deepEqual(rev1, { s: 0, uid: p1, id: "nu94", active: false, mainPlays: 2, playedSub: false });
+        assert.deepEqual(rev1, { s: 0, uid: p1, id: "nu904", active: false, mainPlays: 2, playedSub: false });
 
-        // Round 2: en11 arrives naturally (MUST NOT double-count mainPlays! stays 3), and nu94 #2 confirms with mainPlays=3 -> ON!
+        // Round 2: en11 arrives naturally (MUST NOT double-count mainPlays! stays 3), and nu904 #2 confirms with mainPlays=3 -> ON!
         x.begin();
-        const p2 = x.play(0, "nu94", { slot: 1 }); // mainPlays=3 -> ON!
+        const p2 = x.play(0, "nu904", { slot: 1 }); // mainPlays=3 -> ON!
         x.end();
         const rev2 = x.events("pivot-reveal", 2).find(e => (e.data as { uid: number }).uid === p2)!.data as Record<string, unknown>;
-        assert.deepEqual(rev2, { s: 0, uid: p2, id: "nu94", active: true, mainPlays: 3, playedSub: false });
+        assert.deepEqual(rev2, { s: 0, uid: p2, id: "nu904", active: true, mainPlays: 3, playedSub: false });
         assert.equal(x.state().players[0].nativeProfessionHistory?.mainPlays, 3);
         // afterCombat read frozen pivot state of p2 and dealt 2 dmg to enemy slot 5 (5 -> 3, wait: en11 arrived at slot 5 and fought enemy nu06!)
         assert.ok(x.events("unit-damage", 2).some(e => (e.data as { s: Side; i: number; n: number }).s === 1 && (e.data as { i: number }).i === 5 && (e.data as { n: number }).n === 2));
@@ -983,7 +983,7 @@ test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently clos
       // 10b) Swap same-round order between 3rd main card and pivot: pivot BEFORE 3rd main is OFF, pivot AFTER 3rd main is ON!
       for (const mainBeforePivot of [false, true]) {
         const x = makeGame(
-          [["en22", "en22", "en18", "nu94"], []],
+          [["en22", "en22", "en18", "nu904"], []],
           { classes: ["en", "ja"], trackProfessionHistory: true },
         );
         x.begin();
@@ -992,9 +992,9 @@ test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently clos
         let pUid: number;
         if (mainBeforePivot) {
           x.play(0, "en18", { slot: 3 }); // #3
-          pUid = x.play(0, "nu94", { slot: 4 });
+          pUid = x.play(0, "nu904", { slot: 4 });
         } else {
-          pUid = x.play(0, "nu94", { slot: 4 });
+          pUid = x.play(0, "nu904", { slot: 4 });
           x.play(0, "en18", { slot: 3 }); // #3 after pivot!
         }
         x.end();
@@ -1008,7 +1008,7 @@ test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently clos
           ...presetDeck("en-tense"),
           subClass: "zh" as const,
           cards: [
-            "en22", "en22", "en18", "en18", "zh22", "zh22", "nu94", "nu94",
+            "en22", "en22", "en18", "en18", "zh22", "zh22", "nu904", "nu904",
             "en23", "en23", "en11", "en11", "en12", "en12", "en13", "en13", "en25", "en25", "nu01", "nu02",
           ] as DesignId[],
         };
@@ -1053,11 +1053,11 @@ test("2A pure-class pivot: 2 main->off, 3 main+neutral->on, sub permanently clos
           g.dispatch({ op: "end-synth", side: first === 0 ? 1 : 0 });
         }
         // Round 5: mainPlays=3, playedSub=false!
-        // Confirm nu94 #1 (active=true), THEN confirm zh22 (subClass -> playedSub=true), THEN confirm nu94 #2 (active=false!)
+        // Confirm nu904 #1 (active=true), THEN confirm zh22 (subClass -> playedSub=true), THEN confirm nu904 #2 (active=false!)
         g.dispatch({ op: "begin" });
-        const pivotBeforeSub = playCard("nu94", 4);
+        const pivotBeforeSub = playCard("nu904", 4);
         playCard("zh22", 5);
-        const pivotAfterSub = playCard("nu94", 1);
+        const pivotAfterSub = playCard("nu904", 1);
         g.dispatch({ op: "commit", side: 0 });
         g.dispatch({ op: "commit", side: 1 });
         const revs = g.audit().state.trace.filter(t => t.round === 5 && t.event === "pivot-reveal").map(t => t.data as { uid: number; active: boolean; playedSub: boolean });

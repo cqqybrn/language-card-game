@@ -1,8 +1,8 @@
 import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, snapshot, open, exists, log, def, draw, random, word, isFuture, reserved, returnPaid, retryReturns, trimWords, legalPlanningMove, move, clearTemporary, playIdentity, type State, type Side, type Play, type Unit, type ChronicleRecord } from "./state";
 import {KEYWORDS} from "../content/first-batch";
 import { getHandler, type Context } from "./handlers";
-import { combat, destroy } from "./combat";
-import {affixPlacement,affixBefore,affixAfter} from "./affix";
+import { combat, damage, destroy } from "./combat";
+import {affixPlacement,affixBefore,affixAfter,hasPaidPositiveAffix} from "./affix";
 import {resolveUltimatePhase, clearUltimateRound} from "./ultimate";
 import {matchDraw,endMatch,empty,summon} from './state';
 import {hero} from './combat';
@@ -35,13 +35,27 @@ import {
   revokeDonorEligibility,
   runStep3LateCallbacks,
 } from "./batch3-rules";
+import {
+  clearBatch4MatchState,
+  clearBatch4RoundState,
+  markAffixedOriginalHost,
+  pruneInvalidEn42Marks,
+  recordNativePaidEntry,
+  recordNativeResolvedEntry,
+  resolveEn37DueMarks,
+  resolveEn42PlanningStartMarks,
+  rotateNativePaidLedger,
+  runAfterAspectCallbacks,
+  tryRunAspectOverride,
+  withDamageContext,
+} from "./batch4-rules";
 const order=(g:State):Side[]=>[g.first,other(g.first)];
 const phase=(g:State,p:string)=>{g.phase=p;log(g,"phase",{rng:g.rng});};
 // Capture the physical object at its actual native placement. Movement,
 // evolution and rebirth retain it; replacing/merging into a NEW UID does not.
 // The detached object retains its last actual permanent words on departure.
 const chronicleUnits=new WeakMap<State,Map<Play,Unit>>();
-function matchTerminal(g:State){if(!g.match||g.players.every(p=>p.hp>0))return false;clearUltimateRound(g);clearBatch2RoundState(g);clearBatch3RoundState(g);clearSuppressedKeywords(g);chronicleUnits.delete(g);return endMatch(g);}
+function matchTerminal(g:State){if(!g.match||g.players.every(p=>p.hp>0))return false;clearUltimateRound(g);clearBatch2RoundState(g);clearBatch3RoundState(g);clearBatch4MatchState(g);clearSuppressedKeywords(g);chronicleUnits.delete(g);return endMatch(g);}
 type GuessEvidence={s:Side;uid:number;playUid?:number;hit:boolean;guessedUid?:number;
   guessResult:"hit"|"miss";effectOutcome?:"sourceAbsent"|"noTarget"|"redundant"|"resolved"|"noEffect"};
 const effectState=(g:State)=>JSON.stringify(g.players.map(p=>({board:p.board,hp:p.hp,heroShield:p.heroShield,hand:p.hand,words:p.words})));
@@ -54,7 +68,7 @@ function unitPhase(g:State,hook:"roundStart"|"afterCombat"|"roundEnd"){
   }
 }
 export function startRound(g:State,energy:number) {
-  g.round++;if(g.round>1)g.first=other(g.first);phase(g,"roundStart");g.priority=[];g.budget=[[],[]];g.snapshot=undefined;clearBatch2RoundState(g);clearBatch3RoundState(g);
+  g.round++;if(g.round>1)g.first=other(g.first);phase(g,"roundStart");g.priority=[];g.budget=[[],[]];g.snapshot=undefined;clearBatch2RoundState(g);clearBatch3RoundState(g);clearBatch4RoundState(g);rotateNativePaidLedger(g);
   const start=g.players.map(p=>({hp:p.hp,count:p.board.filter(Boolean).length}));
   log(g,"round-start-snapshot",start);
   for(const s of order(g)){const p=g.players[s],a=start[s],b=start[other(s)];
@@ -72,6 +86,7 @@ export function startRound(g:State,energy:number) {
   }
   unitPhase(g,"roundStart");
   captureRoundStartDonors(g);
+  resolveEn42PlanningStartMarks(g,order(g));
   for(const s of order(g)){const p=g.players[s];delete p.planningMove;delete p.moveLocked;if(has(g,s,"zh27"))p.moveAvailable=true;else delete p.moveAvailable;}
   phase(g,"planning");
 }
@@ -103,6 +118,7 @@ export function resolve(g:State) {
       const merged=!!old&&def(x.card.id).mechanics.includes("merge");
       if(merged){merge(u,old);markPlayMerged(g,playIdentity(x));revokeDonorEligibility(g,s,old.uid,"merged");revokeDonorEligibility(g,s,u.uid,"merged");}
       else if(!isNonNativeCard(g,x.card.uid)&&getRecordedPaidCost(g,x)>0){markNativePaidUnit(g,s,u.uid);}
+      if(!merged&&!isNonNativeCard(g,x.card.uid)&&x.card.affixes.length>0){markAffixedOriginalHost(g,s,u.uid,hasPaidPositiveAffix(g,s,x.card));}
       p.board[i-1]=u;trimWords(g,s);x.unitUid=u.uid;x.choice.slot=i;
       if(!x.arrival)chronicles.set(x,u);
       if(x.arrival&&has(g,s,"en15"))grant(u,"shield");
@@ -119,7 +135,7 @@ export function resolve(g:State) {
   if(zh13Sources.some(a=>a.length))g.zh13Sources=zh13Sources as State["zh13Sources"];else delete g.zh13Sources;
   g.snapshotSix=[exists(g,0,6),exists(g,1,6)];log(g,"snapshot",{board:g.snapshot,six:g.snapshotSix});
   const forced=new Set<number>();
-  const yomi=(p:Play)=>isOriginalYomiCard(p.card.id);
+  const yomi=(p:Play)=>isOriginalYomiCard(p.card.id)&&!(p.card.id==="ja41"&&p.choice.mode===0);
   const step5Batch2=(p:Play)=>isActionWagerCard(p.card.id)||isStanceCard(p.card.id);
   const registered=([0,1] as const).map(s=>plays[s].filter(p=>{
     const i=p.choice.slot??p.choice.target;
@@ -136,9 +152,12 @@ export function resolve(g:State) {
     if(p.card.id==="en23")p.baseTargetSlot=p.choice.slot;
     g.players[s].history.push(structuredClone(p));g.players[s].allHistory.push(structuredClone(p));
   }
+  resolveEn37DueMarks(g,order(g),(g2,ts,slot,amt,opts)=>{damage(g2,ts,slot,amt,opts);});
   for(const s of order(g))for(const p of plays[s])if(active(s,p)&&getHandler(p.card.id)?.early){
     const before=g.trace.length;
-    getHandler(p.card.id)!.early!(ctx(s,p));
+    withDamageContext(g,{kind:def(p.card.id).type==="spell"?"spell":"enter",sourceSide:s,sourceUid:p.unitUid??p.card.uid},()=>{
+      getHandler(p.card.id)!.early!(ctx(s,p));
+    });
     recordStep3Designations(g,s,p,before);
     log(g,"early-result",{s,uid:p.card.uid,boards:g.players.map(p=>p.board)});
   }
@@ -152,14 +171,24 @@ export function resolve(g:State) {
       log(g,"ordinary",{s,uid:p.card.uid,id:p.card.id});
       affixBefore(g,s,p);
       const before=g.trace.length;
-      handler?.ordinary?.(ctx(s,p));
+      withDamageContext(g,{kind:def(p.card.id).type==="spell"?"spell":"enter",sourceSide:s,sourceUid:p.unitUid??p.card.uid},()=>{
+        handler?.ordinary?.(ctx(s,p));
+      });
       recordStep3Designations(g,s,p,before);
+      recordNativeResolvedEntry(g,s,p,before);
+      recordNativePaidEntry(g,s,p,getRecordedPaidCost(g,p));
       affixAfter(g,s,p);
       log(g,"effect-result",{s,uid:p.card.uid,boards:g.players.map(p=>p.board),heroes:g.players.map(p=>p.hp)});
+    }else if(def(p.card.id).type==="minion"){
+      // Intrinsic / Step-5 minion still records once at its native Step 3 entry point.
+      recordNativeResolvedEntry(g,s,p,g.trace.length);
+      recordNativePaidEntry(g,s,p,getRecordedPaidCost(g,p));
     }
   }
   for(const s of order(g))for(const p of plays[s])if(active(s,p)&&getHandler(p.card.id)?.lateOrdinary){
-    getHandler(p.card.id)!.lateOrdinary!(ctx(s,p));
+    withDamageContext(g,{kind:def(p.card.id).type==="spell"?"spell":"enter",sourceSide:s,sourceUid:p.unitUid??p.card.uid},()=>{
+      getHandler(p.card.id)!.lateOrdinary!(ctx(s,p));
+    });
   }
   runStep3LateCallbacks(g);
   phase(g,"4-yomi-decide");
@@ -206,7 +235,10 @@ export function resolve(g:State) {
     const before=g.trace.length,previous=entry?effectState(g):undefined;
     const needsAffix=!ranStep3.has(c.play);
     if(needsAffix)affixBefore(g,c.side,c.play);
-    getHandler(c.play.card.id)?.yomi?.(c);
+    withDamageContext(g,{kind:def(c.play.card.id).type==="spell"?"spell":"enter",sourceSide:c.side,sourceUid:c.play.unitUid??c.play.card.uid},()=>{
+      getHandler(c.play.card.id)?.yomi?.(c);
+    });
+    if(needsAffix)recordNativePaidEntry(g,c.side,c.play,getRecordedPaidCost(g,c.play));
     if(needsAffix)affixAfter(g,c.side,c.play);
     const effects=g.trace.slice(before);
     if(entry)entry.effectOutcome=effects.some(t=>t.event==="no-target"||t.event==="freezeNoTarget")?"noTarget":
@@ -228,7 +260,12 @@ export function finishRound(g:State){
     resolveTempSwaps(g);
     unitPhase(g,"afterCombat");
     runAfterCombatCallbacks(g);
-    resolveAspectClaims(g,(cardId,aspectCtx)=>{getHandler(cardId)?.aspect?.(aspectCtx);});
+    resolveAspectClaims(g,(cardId,aspectCtx)=>{
+      if(!tryRunAspectOverride(g,aspectCtx.side,aspectCtx)){
+        getHandler(cardId)?.aspect?.(aspectCtx);
+      }
+    });
+    runAfterAspectCallbacks(g);
     for(const mark of g.delayedMarks??[])if(mark.due===g.round){
       const s=other(mark.side),applied=destroy(g,s,mark.slot,mark.uid);
       log(g,"en26-due",{...mark,applied});if(!applied)log(g,"no-target",{s:mark.side,id:"en26",uid:mark.uid,slot:mark.slot,reason:"marked-uid-gone"});
@@ -249,6 +286,8 @@ export function finishRound(g:State){
   expireHandMarks(g);
   clearBatch2RoundState(g);
   clearBatch3RoundState(g);
+  pruneInvalidEn42Marks(g);
+  clearBatch4RoundState(g);
   clearUltimateRound(g);
   const chronicles=chronicleUnits.get(g);
   if(chronicles){
