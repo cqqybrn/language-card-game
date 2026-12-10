@@ -24,7 +24,8 @@ export type Unit = {
   keywords: Keyword[]; temporary: Partial<Record<Keyword, number>>; extra: boolean; frozen: boolean;
   newThisRound: boolean; form?: 0 | 1; token?: boolean; copied?:true; components?:UnitComponent[]; verifiedPermanent?:Keyword[];
 };
-export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; futureStatus?: "pending"|"arrived"|"failed"; playUid?:number; autoAffixFallback?:true };
+export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; publicSourceUids?:number[]; historyOrigins?:number[]; futureStatus?: "pending"|"arrived"|"failed"; playUid?:number; autoAffixFallback?:true };
+export type ChronicleRecord={origin:number;id:DesignId;entityUid?:number;pending?:true;keywords:Keyword[]};
 /** A first attempt keeps the historic numeric identity; a retried paid
  * action allocates a new origin. Physical card/entity/component UIDs stay
  * independent of the native history key; components().playUid is authoritative. */
@@ -39,6 +40,7 @@ export type Player = {
   words: Word[]; streak: number; asked: number; right: number;
   plans: Play[]; futures: Play[]; history: Play[]; lastHistory: Play[];
   allHistory: Play[]; dead: {uid:number;id:DesignId;cost:number;atk:number;hp:number}[];
+  chronicle?:ChronicleRecord[];
   pendingReturns?:PendingReturn[]; failedPlays?:Play[];
   committed: boolean; attaches: number; exchanged: boolean; freeAffix: boolean; heroShield: boolean;
   discount?: {round:number; type:"spell"|"minion"};

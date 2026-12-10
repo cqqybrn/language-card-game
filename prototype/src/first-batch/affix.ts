@@ -1,6 +1,6 @@
 import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,ownKeyword,log,random,playIdentity,type State,type Side,type Card,type Play} from "./state";
 import {adjacent,legalEnemy,select,priorityUseful} from "./targeting";
-import {extra,reHost,reShieldTargets} from "./budget";
+import {extra,reHost,reShieldTargets,budgetAvailable} from "./budget";
 import {makeSelection} from "./candidates";
 import {KEYWORDS,type DesignId} from "../content/first-batch";
 const prefixes=["en01","en02","en04","en05"];
@@ -79,15 +79,22 @@ export function affixAfter(g:State,s:Side,p:Play){
       else grant(u,"shield",g.round);
     }
     if(a.id==="en05"){
+      const repeat=(pool:number[])=>{
+        if(!pool.length)return undefined;
+        if(!budgetAvailable(g,s,playIdentity(p))){
+          log(g,"extra-denied",{s,origin:playIdentity(p),kind:"re"});return undefined;
+        }
+        return select(g,pool,a.correct?p.choice.repeatTarget:undefined);
+      };
       if(p.card.id==="en19"){
         const candidates=[2,3,4,5,6].filter(i=>i!==p.choice.target&&priorityUseful(g,s,i));
-        const i=select(g,candidates,a.correct?p.choice.repeatTarget:undefined);
+        const i=repeat(candidates);
         if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"priority",slot:i});
       }else if(p.card.id==="nu04"){
-        const i=select(g,reShieldTargets(g,s,p),a.correct?p.choice.repeatTarget:undefined);
+        const i=repeat(reShieldTargets(g,s,p));
         if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"shield",slot:i});
       }else if(p.card.id==="en25"||p.card.id==="en12"||p.card.id==="en23"){
-        const i=select(g,[1,2,3,4,5,6].filter(i=>legalEnemy(g,s,i)),a.correct?p.choice.repeatTarget:undefined);
+        const i=repeat([1,2,3,4,5,6].filter(i=>legalEnemy(g,s,i)));
         if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:p.card.id==="en23"?1:5});
       }
     }

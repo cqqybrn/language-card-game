@@ -6,7 +6,7 @@ import type { ShortQ } from "../quiz";
 import { checkAnswer } from "../question-session";
 
 import { FirstBatchGame, type Command, type Config, type Question, type Questions } from "./game";
-import { def, type Choice, type Side } from "./state";
+import { def, type Choice, type Side, type Player } from "./state";
 import { KEYWORDS } from "../content/first-batch";
 
 export type D1Language = "zh" | "en" | "ja";
@@ -279,6 +279,24 @@ export class D1Host {
   audit(){return structuredClone({config:this.#config,events:this.#events,game:this.#game.audit(),...(this.#config.ultimates?{mid:this.#mid.audit(),shoes:this.#shoes.map(x=>x.audit())}:{})});}
 }
 export type D1Audit = ReturnType<D1Host["audit"]>;
+
+/** Comparison-only view for the specific pre-101-2C frozen audits. Replay
+ * itself always returns the current complete schema. Do not remove entire
+ * events, other fields named chronicle, or unrelated historical base slots. */
+export function projectPre101Stage2C(audit:D1Audit):D1Audit{
+  const projected=structuredClone(audit);
+  for(const player of projected.game.state.players)delete player.chronicle;
+  for(const event of projected.game.state.trace){
+    if(event.event==="settled"&&event.phase==="settled"){
+      for(const player of (event.data as {players:Player[]}).players)delete player.chronicle;
+    }
+    if(event.event==="guess"&&event.phase==="4-yomi-decide"){
+      const data=event.data as {guessResult?:string;effectOutcome?:string};
+      delete data.guessResult;delete data.effectOutcome;
+    }
+  }
+  return projected;
+}
 
 /** Replay the accepted host commands, not the core placeholder alone. Caller
  * must compare the resulting audit with the original, including quiz seals. */

@@ -1103,3 +1103,238 @@ tree to new candidate and restored tree to the pre-merge first
 parent (303 gates), and perform actual rule probes before main
 merge. Main post-merge SHA remains pending; only
 `git revert -m 1 <actual merge SHA>` reverts the entire 2B unit.
+
+## Shared 101 stage 2C — final developer-rule binding candidate
+
+This section supersedes the outstanding 2C items in the historical
+sections, **not** the later ordinary-game/economy/UI gates. There are
+91 collectible definitions: **85 actual non-affix handler bindings +
+6 attach-only affixes**. The registration test checks every ID against
+its actual execution entry (printed stat/keyword, future placement and
+continuous passives use their existing shared implementations). The two
+new native handlers are en14/en30. An affix must enter through
+`attach`, not `prepare` (`use-attach`); an unknown ID, derivative
+token or UID not in the actor's hand is rejected before issuing a question.
+The existing seven actual ultimate implementations (yizi, simian,
+duilian, once, tobe, wordcraft, yohaku) remain executable: all 32 + 27
+signed D1 ultimate fixtures regenerated and replayed. No ultimate
+behavior, legacy 40 profile, card data, question bank, deck preset,
+resource/economy, UI or dependency was changed.
+
+### Rule contract and actual planning entry
+
+Source-of-truth: 8d6fe86dc71f0aeeba573ed1186e9f041938a6c1,
+6507c9d6bcc17a15de186ed4f60e8d3f49b1ee65,
+7b99cd6995bd49c667f258c8d4d23342ba554e8e,
+c3c3e506bf981aeb2fbd94de953803b61b94bf9f,
+bb2a46b861a2301d0078d529b7f300b683f302fb, and the signed
+first-batch construction boundaries §§IV, VIII, XI, XII, XV
+(read-only design repository). No new card values or rules inferred
+from the archive.
+
+Use the trusted `D1Host.create(config, clock)` fixture host, then
+`begin()`, the actor's `forSide(side).send({op:"prepare",uid,choice})`,
+the signed request ID and actual answer index, optional same-side
+`select` token/options, and both sides' `commit`. No selection after
+reveal. Recreate the **whole current** audit with
+`await replayD1(host.audit())`; it must deepEqual the original complete
+audit. See the executable D1 helper and assertions in
+`tests/first-batch-101-stage2c.test.ts`:
+
+| Native action | Actual choice and settlement |
+| --- | --- |
+| en14 Chronicler | `{slot}`, optionally a known previous payment `historyUid`; correct private selection exposes `kind:"history"`, real origin, definition, actual entityUID (when placed), permanent `keywords`, pending and fallbackShield preview as applicable. Wrong or invalid selected history uses the last previous-round paid original minion, not the last surviving or newly arrived entity. Empty -> ordinary self shield. |
+| en30 Milton | `{slot}`; correct private selection offers up to 2 history origins split by original printed fees; wrong/invalid preference uses highest remaining frozen legal fee layer. Current-round confirmations, arrivals and effects never enter the same-round pool. Zero/budget exhausted -> ordinary self shield. |
+| nu16 Translator | `{slot}`, optionally public source-origin `historyUid` (`targetUid` alias); correct private pick can choose a public frozen origin, not a second target or source answer. The actual source must remain on the enemy board with the frozen physical UID and real native constituent, visible/targetable. No newly covered enemy source enters fallback. |
+| en05 Re- | Attach normally, optionally correct legal `repeatTarget` on host. Require at least one safe and live base component, then check executing-side/origin budget **before** any random choice. Full or consumed origin produces the prior denial log where an otherwise usable component exists; no random draw. |
+| ja11 form switch | `{target:slot}`, `{targetUid:knownUid}`, or both matching. At prepare lock the actual visible own UID or the earlier legal paid plan UID. Plan UID maps to its own real placement/initial merge/retreat. Movement and current form follow that UID; loss/replacement/later merge uses current legal random pool without privileging the old slot. A surviving redundant shield recipient is not redrawn; correct first strike applies to that same recipient. |
+
+**Actual native chronology.** During step 1, the round host retains the
+exact unit object for each successful paid instantaneous original
+placement, rather than searching its later origins or card definition.
+Same-object move/evolution/rebirth is followed; replacement, death or
+absorption into a different UID leaves the departed object's last actual
+permanent words. At actual round settlement (including after a real
+6.5 mid window) collect each player's paid minions in payment order.
+`Player.chronicle` stores one `{origin,id,entityUid,keywords}` entry
+per actual placement or `{origin,id,pending:true,keywords:[]}` per new
+pending future payment; failed placements, extra summons, copies and
+later natural arrivals are not new paid records. `origin=playIdentity`
+distinguishes a retried paid card from its old failed attempt. The actual
+seven permanent arrays include external permanent grants, not temporary
+or live mirror-shared words. Un and consumed shield/reborn are reflected
+before the freeze, never guessed from print. The stored history is
+replaced only at settlement and remains frozen throughout the next round.
+
+**Safe replay / borrow whitelist.** Milton reuses the existing restricted
+base component path: en12/23/25 fixed 5/1/2 entity damage at original
+physical anchor, en19 useful priority only, nu04 ordinary shield on the
+original eligible physical slot. Replay requires an actually executed
+prior native ordinary record, not just a placed card/history row.
+The legality precheck is explicitly redacted to own state/history and
+opponent public actual board, with no opponent hand/covered plans,
+future identity, words, deck or questions; the detached CandidateContext
+contains only the resulting eligible origins. Actual resolution rechecks
+within the frozen IDs. Private printed-tier sampling is deterministic
+from original seed, round, side and card UID; unique highest is obligatory
+and only genuine tied truncation draws a private sample. No combat RNG
+is advanced by candidate display. Once's independently signed pending
+exception and cap/temporary shield are unchanged.
+
+Borrowing accepts **only** nu04, nu10, nu11, nu14:
+
+| Source | Safe base component (relative to executing side) |
+| --- | --- |
+| nu04 | Actual original recorded baseTargetSlot, now on own same physical slot, adjacent to actual translator and missing its own active shield. Neither original answer bonus nor original side follows it. |
+| nu10 | Own actual n/v/a resource class presence rechecked, w excluded; ordinary own shield, this-round firstStrike/stealth respectively, only useful words. No resource consumption, copy or source word stack. |
+| nu11 | Record its actual native chosen baseTargetSlot; map to the executing side's opposing physical slot. Recheck actual shield/stealth-priority pool, explicitly ignore stealth, remove only target's removable shield/stealth and do ordinary 2 damage, no hero fallback or new anchor. |
+| nu14 | Deduplicate the other actual allied permanent seven keywords missing on translator, sample at most 2 without replacement, 0 -> ordinary self shield if useful. No source choice, temporary or live shared word; 1/2 available grants directly. |
+
+nu01/12/13 resource, ship and conversion sources, nu07 delayed move,
+other neutral passive/answer-only/vanilla, nu16 recursive source,
+non-neutral, hidden, invalidated and derived/extra origins are forbidden.
+`publicOrigins/publicSourceUids` freeze the source origin and physical
+entity in parallel. A source merely moving retains the same physical
+UID; a source merging into a different UID is not chased. Every
+successful extra operation charges executing side + original playUID
+(3 total per side per round, 1 per source); precheck component legality
+and budget before sampling; shared `extra` revalidates the safe component.
+Borrowed permanent grants remain real on recipient but not independent
+verified provenance for Bi Sheng/Wang Wei; no recursive native record,
+affix bonus, learning/word grant, extra question or hero damage.
+
+**Original guess registration and outcome.** At step 2 register only
+successful native yomi placement / real spell with an existing physical
+opposing lane; no failed native, missing opposing sixth lane, generated
+copy or replay. Step 4 fixes `guessResult:"hit"|"miss"` after legal
+Murasaki correction using the original snapshot. Existing `hit` and
+`guessedUid` are preserved. In the same audit record, step 5 completes
+`effectOutcome`: `resolved` (actual changed state), `noEffect`
+(no change), `noTarget`, `redundant`, or `sourceAbsent`. The
+last four do not rewrite a hit to a miss. Independent correct-answer
+effects still resolve for a successfully placed unit with no physical
+opposing lane; it registers no guess and Zeami does not see a miss.
+Step 6 reads the fixed registered hit count, not effect success or live
+unit count; Basho still caps actual damage at 3 segments.
+
+The existing §XV private movement acceptance is preserved, including
+locking a target-only ja11 action that needed Sun Wu's projected
+destination. An explicit UID-only selection is not dependent on the
+unit's old physical slot. Cross-profession-only combinations and the
+original d3ea9fc closed-sixth reproducer are explicitly mixed WB
+developer fixtures, never asserted to be legal signed D1 deck play.
+The already-frozen ja04 branch is a detached WB check on an actual
+signed D1 snapshot; it does not manufacture a second native guess.
+
+### Full gate evidence (candidate, before independent review)
+
+Commands from prototype, with build output outside the repository:
+
+```powershell
+node --import tsx --test tests/first-batch-101-stage2c.test.ts
+node --import tsx --test tests/*.test.ts src/*.test.ts
+npm.cmd run check
+npm.cmd run build -- --outDir "$env:TEMP/stage2c-build"
+node --import tsx src/first-batch/fixture-entry.ts --fixed
+node --import tsx src/first-batch/mid-fixture-entry.ts --fixed
+node --import tsx src/first-batch/ultimate-entry.ts
+node --import tsx src/first-batch/ultimate-entry.ts --final
+```
+
+New suite: 71/71 (64 signed D1, 5 mixed host WB, 1 detached WB,
+1 explicit registry/rejection gate); old 349 + 71 = 420/420,
+0 fail / 0 TODO, including the three src tests. check/build PASS.
+The prior neutral/shared/zh tests' incorrectly
+nonadjacent nu04 borrower fixtures now use actual adjacent physical
+slots and assert actual original enemy source and receiving own UID,
+including non-propagating shield through actual Bi Sheng. The former
+nonadjacent behavior is retained as negative D1 cases in both grades.
+The former en14-unbound checks now reject real nonexistent or
+noncollectible identifiers before questions/fees. Exactly one old
+ja04 expected guess object adds explicit hit/sourceAbsent; its other
+effect/count assertions are unchanged.
+
+New complete replay examples: real en14 on consumed shield + Over
+origin after death records only pierce, wrong reader gains only pierce
+and correct reader may deliberately choose the earlier cleave origin.
+Pending en13's original payment preview stays empty after actual
+arrival; the arrival's shield never backfills the frozen record.
+Real ja04 killed by Faraday in step 3 still records
+`guessResult:"hit",effectOutcome:"sourceAbsent"` and Basho count 1;
+real hidden target records hit/noTarget, moved target records hit/resolved.
+All cases compare complete new audits by replay; no projection of
+these real behavior changes. Original d3ea9fc target-only seed
+2147483647 now flips slot1's original UID, not slot2; mixed WB closed
+slot attempt returns card UID7 and registers no hit/count.
+
+**Historical 59 audit compatibility, not hash reseal.** Do not replace
+the old JSONL or original SHA. Regenerate using the two real
+ultimate-entry commands, then compare the generated audit with the
+old object via `projectPre101Stage2C` in d1-adapter.ts. This is a
+comparison-only exact schema projection; `replayD1` always returns
+the full current audit. The old test suite asserts every original
+embedded SHA, projected deepEqual and canonical JSON line bytes, and
+independently deepEqual replays the full new audit. The old entry
+CLI's unprojected --replay is for matching schema, not for comparing
+an old freeze to the new schema. No events or other fields dropped.
+Actual generated 32 + 27: every difference examined before projection:
+
+| Exact path (numeric indices vary) | Count | Added value |
+| --- | ---: | --- |
+| game.state.players[i].chronicle | 118 | real ordered record arrays (empty possible) |
+| game.state.trace[j].data.players[i].chronicle, event=settled | 236 | real ordered record arrays at each recorded settlement |
+| game.state.trace[j].data.guessResult, event=guess/4-yomi-decide | 1 | "hit", yizi-counter-before trace index 111 |
+| same guess data.effectOutcome | 1 | "resolved", same fixture/index |
+
+No other fields, values, trace events, fees, questions, RNG, targets,
+guesses/counts or outcomes changed in these original 59. Example
+yizi-weak final side0 chronicle [], side1 [{origin:13,id:"nu02",
+entityUid:13,keywords:[]}]; trace index91 side0 five paid zh01
+origins 1..5 each entityUid equal origin and keywords []. SHA256 of
+all inserted field triples [fixture, exact dotted path, value] in
+original generator/file/object traversal order:
+`4c26dcac4e646b7056bd0fe3c6faa8d1d1ca61fd3a30e8c2b1e80f1b1f5e46a9`.
+No nu11 was in these old 59; no baseTargetSlot projection is required.
+
+| Generator | Old normalized canonical JSONL (recreated exactly) | New full normalized JSONL |
+| --- | --- | --- |
+| original 32 | af0170f3ba2e3bd554d6f9394f05399375997dae35942808dfd8df29699d0c0b | e57c2629ad9693bc56ef79a447fec3588cfaf44b6053d94a38fe3b59b66b766d |
+| final 27 | dd30559e463a1a4186693d5c3a49d60ee6c0a617eb54916579e32d827836c202 | 341d7f097bc636afc01fcac1ef69f07b480827fcdc69c293937ffc44a6905582 |
+
+Individual fixed D1 actual generator SHA, prior projection vs full:
+
+| fixture | prior projected original SHA | new full SHA |
+| --- | --- | --- |
+| seed77-ja-en | 7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9 | e25ac44fa748b1765d625299db6eae885bd0cd30c7b4321176b79702d0043f42 |
+| zh-en-timeout | 42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2 | c948c9e940804ed5ce09e5925bc8244d3444903b3a60173875e3222c6046d957 |
+| zh-en-locked-selection | 98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf | 75d563a03713c01341bcfa22544be04a022f2da5c0f0186b0c2fa9a7afae192b |
+
+Fixed mid normalized UTF-8 stdout SHA remains
+`be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`.
+Frozen p2 tests retain original 2×100 digests
+`c142c755b4b0e25f201deab08cce566dc13e845ebcc8c67597040e5d090c45fd`
+and `56b7ec5bf192d3528cee7be19eeb32f6035d74414997cd41b6be44d41d61dfb4`;
+CLI24 `c5adbab6f4fd9b4502d808c0ba8a0247f6872106b53dd5ce757390abdc978133`.
+
+### Freeze and single rollback
+
+Actual pre-merge main/branch base:
+`8b84f4e11e03437a835b4d53637884278299a880`.
+Frozen executable/test candidate:
+`277193bad88aa31ce315abb09e5a26f06060f964`
+(implementation `daad90668cf24a44db4e0c1e3bc3579019afd8ee`,
+one additional precise source-budget assertion in the child).
+The delivery HEAD includes this documentation-only child; its full SHA
+is in the coordinator handoff (a commit cannot embed its own SHA).
+Actual main post-merge SHA: **pending main coordinator and independent
+Neon review**, not a predicted hash. Reviewer must perform a real
+temporary merge from the exact 8b84f4e base, compare tree to delivered
+candidate, independently rerun implementation probes and all gates,
+then real revert with `git revert -m 1 <actual merge SHA>`, compare
+restored tree and original 349 gates to the first parent. Only the
+coordinator may actually merge main. The feature (including this
+documentation commit) is one rollback unit, not a series of unrelated
+main commits. No main edit/reset/push, dependency install or design
+drive modifications. This developer gate does **not** start 74
+ordinary-game opening/draw/energy/deckbuilding/UI or 85, and is not
+a claim of ordinary complete match balance or formal release.

@@ -151,9 +151,7 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     ordinary:c=>{
       // Guessing/guess count are about this round's played cards; the host
       // independently suppresses step-five effects of absent minions.
-      const pool=(c.roundPlays??[]).filter(p=>p.card.uid!==c.play.card.uid&&yomi(p.card)&&
-        (def(p.card.id).type==="spell"||p.unitUid!==undefined)&&
-        ((p.choice.slot??p.choice.target)!<6||c.g.snapshotSix?.[other(c.side)]));
+      const pool=(c.guessPlays??[]).filter(p=>p.card.uid!==c.play.card.uid);
       const pick=choose(c,pool.map(p=>cardPick(p.card)));
       if(pick?.kind==="hand")c.forceHit?.(pick.uid);else noTarget(c);
     }

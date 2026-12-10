@@ -1,4 +1,4 @@
-import {borrowOrigins} from "./budget";
+import {borrowSources,replayOrigins} from "./budget";
 import {candidateContext,makeSelection,selectionValues,key as candidateKey,type CandidateSelection,type CandidateValue} from "./candidates";
 import type {Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
@@ -58,7 +58,8 @@ export class FirstBatchGame {
       }else throw Error("invalid-choice-field");
     }
     const g=planningState(base,s),p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
-    if(!bound(x.id))throw Error("handler-unbound:"+x.id);const d=def(x.id);if(c.wordUid!==undefined&&!p.words.some(w=>w.uid===c.wordUid))throw Error("illegal-word-uid");if(d.type==="affix")throw Error("use-attach");
+    const d=def(x.id);if(d.type==="affix")throw Error("use-attach");
+    if(!bound(x.id))throw Error("handler-unbound:"+x.id);if(c.wordUid!==undefined&&!p.words.some(w=>w.uid===c.wordUid))throw Error("illegal-word-uid");
     if(p.energy<this.#cost(s,x,g))throw Error("insufficient-energy");
     const e=s===0?1:0, planned=(i:number)=>p.plans.some(q=>q.choice.slot===i&&def(q.card.id).type==="minion"&&!isFuture(q.card));
     const ally=(i:number)=>exists(g,s,i)&&(!!at(g,s,i)||planned(i)||p.futures.some(q=>q.choice.slot===i&&q.round===g.round&&def(q.card.id).type==="minion"));
@@ -71,7 +72,8 @@ export class FirstBatchGame {
     }
     if(x.id==="en19"&&(!c.target||c.target===1||!ally(c.target)||!exists(g,e,c.target)||(!planned(c.target)&&at(g,s,c.target)?.frozen)))throw Error("illegal-priority");
     if(x.id==="zh11"&&(!c.target||!empty(g,s,c.target)||planned(c.target)||p.plans.some(q=>q.card.id==="zh11"&&q.choice.target===c.target)))throw Error("illegal-empty-slot");
-    if(["zh12","zh16","ja11"].includes(x.id)&&(!c.target||!ally(c.target)))throw Error("illegal-ally");
+    if(["zh12","zh16"].includes(x.id)&&(!c.target||!ally(c.target)))throw Error("illegal-ally");
+    if(x.id==="ja11"&&(c.target===undefined?c.targetUid===undefined:!ally(c.target)))throw Error("illegal-ally");
     if(x.id==="zh16"&&(c.target===3||c.target===6))throw Error("no-symmetric-slot");
     if(["en12","en25","ja02"].includes(x.id)&&(!c.target||!exists(g,e,c.target)))throw Error("illegal-enemy-slot");
     if(["zh10","ja14"].includes(x.id)&&c.target!==undefined&&!exists(g,e,c.target))throw Error("illegal-enemy-slot");
@@ -129,7 +131,7 @@ export class FirstBatchGame {
       allHistory:[...enemy.allHistory],history:[],lastHistory:[],dead:[],
       energy:0,plans:[],hand:[],deck:[],futures:[],words:[],streak:0,asked:0,right:0,
       attaches:0,exchanged:false,freeAffix:false,heroShield:false};
-    const prefix={...g,players,trace:[]};
+    const prefix={...g,players,trace:x.id==="en30"?g.trace.filter(t=>t.event==="ordinary"&&(t.data as {s?:Side}).s===s):[]};
     const r:MoveConstraint={prefix,uid:x.uid,choice:structuredClone(choice),
       ...(def(x.id).type==="minion"?{vacancy:this.#placementOccupant(planningState(g,s),s,choice)}:{}),
       ...(frozen?{frozen:structuredClone(frozen)}:{}),...(paidPool?{paidPool:structuredClone(paidPool)}:{})};
@@ -142,7 +144,9 @@ export class FirstBatchGame {
     if(!this.#pending[s])this.#rememberMoveConstraint(s,x,c,undefined,handler?.paid?pool:undefined);
     p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0)delete p.discount;
     p.hand.splice(p.hand.indexOf(x),1);
-    const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(x.id==="nu16"?{publicOrigins:borrowOrigins(g,s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{})};
+    const sources=x.id==="nu16"?borrowSources(g,s):undefined;
+    const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(sources?{publicOrigins:sources.map(x=>x.origin),publicSourceUids:sources.map(x=>x.uid)}:{}),
+      ...(x.id==="en30"?{historyOrigins:replayOrigins(planningState(g,s),s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{})};
     p.plans.push(play);
     log(g,"paid",{s,uid,id:x.id,cost,energy:p.energy,correct,choice:c,...(play.playUid!==undefined?{playUid:play.playUid}:{})});
     handler?.paid?.(g,s,play,pool);
@@ -167,7 +171,13 @@ export class FirstBatchGame {
     let result:Question|undefined;
     switch(cmd.op){
       case "begin":if(!["setup","settled"].includes(this.#g.phase)||this.#g.players.some(p=>p.hp<=0))throw Error("cannot-begin");this.#moveConstraints=[[],[]];startRound(this.#g,this.cfg.energy);break;
-      case "prepare":{this.#check(cmd.side);const x=this.#validate(cmd.side,cmd.uid,cmd.choice);if(this.#cost(cmd.side,x)>0&&def(x.id).question.native)result=this.#question(cmd.side,cmd.uid,cmd.choice);else this.#pay(cmd.side,cmd.uid,cmd.choice,false);break;}
+      case "prepare":{this.#check(cmd.side);const x=this.#validate(cmd.side,cmd.uid,cmd.choice);
+        const c=structuredClone(cmd.choice);
+        if(x.id==="ja11"&&c.targetUid===undefined&&c.target!==undefined){
+          c.targetUid=this.#placementOccupant(planningState(this.#g,cmd.side),cmd.side,{slot:c.target})??undefined;
+          this.#validate(cmd.side,cmd.uid,c);
+        }
+        if(this.#cost(cmd.side,x)>0&&def(x.id).question.native)result=this.#question(cmd.side,cmd.uid,c);else this.#pay(cmd.side,cmd.uid,c,false);break;}
       case "attach":{this.#check(cmd.side);const {a,h}=this.#attach(cmd.side,cmd.uid,cmd.host);if(attachCost(this.#g,cmd.side,a)>0)result=this.#question(cmd.side,a.uid,{},h.uid);else attach(this.#g,cmd.side,a,h,false);break;}
       case "exchange":{this.#check(cmd.side);const p=this.#g.players[cmd.side],a=p.hand.find(x=>x.uid===cmd.uid);if(!a||def(a.id).type!=="affix"||p.exchanged||!p.deck.length)throw Error("illegal-exchange");p.exchanged=true;p.hand.splice(p.hand.indexOf(a),1);const i=p.deck.findIndex(x=>def(x.id).type!=="affix");p.hand.push(p.deck.splice(i>=0?i:0,1)[0]);log(this.#g,"exchange",{side:cmd.side,uid:cmd.uid});break;}
       case "answer":{const s=cmd.side,q=this.#pending[s];

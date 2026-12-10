@@ -285,7 +285,7 @@ test("§8 ja04 freezes the original UID or logs freezeNoTarget without cancellin
   const x=setup([["ja04","ja14"],["nu06","en25"]],77,1);x.begin();
   const a=x.play(0,"ja04",{slot:2});x.play(0,"ja14",{slot:4});const b=x.play(1,"nu06",{slot:2});x.play(1,"en25",{slot:3,target:2});x.end();
   const guess=x.events("4-yomi-decide","guess").find(t=>(t.data as {uid:number}).uid===a)!;
-  assert.deepEqual(guess.data,{s:0,uid:a,hit:true,guessedUid:b});
+  assert.deepEqual(guess.data,{s:0,uid:a,hit:true,guessedUid:b,guessResult:"hit",effectOutcome:"sourceAbsent"});
   assert.equal(x.events("5-yomi-resolve","yomi-result").some(t=>(t.data as Effect).uid===a),false);
   assert.equal((x.events("6-yomi-count","guess-count").find(t=>(t.data as {s:number}).s===0)!.data as {n:number}).n,1);
   assert.equal(x.events("6-yomi-count","unit-damage").length,1);x.replay();

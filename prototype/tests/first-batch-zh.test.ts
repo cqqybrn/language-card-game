@@ -673,12 +673,13 @@ test("101 ?11 temporary firstStrike and actually consumed ordinary shield do not
 });
 test("101 ?11 real borrow ordinary shield remains usable but cannot propagate through Bi Sheng",()=>{
   const x=fixture([["nu06","nu16","zh24"],["nu04","nu06"]]);x.begin();
-  const source=x.play(0,"nu06",{slot:2});x.play(1,"nu04",{slot:1});x.play(1,"nu06",{slot:2});x.end();
-  x.begin();const translator=x.play(0,"nu16",{slot:4});const bi=x.play(0,"zh24",{slot:1,direction:"right"},true);x.end();
+  const recipient=x.play(0,"nu06",{slot:2});const source=x.play(1,"nu04",{slot:1});x.play(1,"nu06",{slot:2});x.end();
+  x.begin();const translator=x.play(0,"nu16",{slot:1});const bi=x.play(0,"zh24",{slot:3,direction:"left"},true);x.end();
   assert.ok(x.result(translator).boards[0][1]?.keywords.includes("shield"));
+  assert.equal(x.result(translator).boards[0][1]?.uid,recipient);
   assert.deepEqual(x.result(translator).boards[0][1]?.verifiedPermanent,[]);
-  assert.ok(x.result(bi).boards[0][2]?.token);assert.deepEqual(x.result(bi).boards[0][2]?.keywords,[]);
-  assert.ok(x.state().budget[0].includes(source));x.replay();
+  assert.ok(x.result(bi).boards[0][3]?.token);assert.deepEqual(x.result(bi).boards[0][3]?.keywords,[]);
+  assert.deepEqual(x.state().budget[0],[source,recipient]);x.replay();
 });
 
 test("101 ?11 component boundary: unknown word, separate normal grant, removal and extra-only regrant",()=>{

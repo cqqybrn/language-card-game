@@ -389,9 +389,9 @@ test("nu15 correct entry shield, rightward or wrap-left move and shield only on 
 test("nu16 current reviewed native base slot only, correct or wrong, one budget per origin, no source from covered enemy",()=>{
   for(const right of [false,true]){
     const x=fixture([["nu16","nu16","nu06"],["nu04","nu06"]]);x.begin();
-    x.play(1,"nu06",{slot:1});const source=x.play(1,"nu04",{slot:2},true);x.end();x.begin();
-    x.play(0,"nu06",{slot:1});x.play(0,"nu16",{slot:4,historyUid:source},right);x.play(0,"nu16",{slot:5,historyUid:source},right);x.end();
-    assert.deepEqual(x.state().budget[0],[source]);assert.ok(x.events("shield","7-combat",2).some(t=>(t.data as {s:number;i:number}).s===0&&(t.data as {i:number}).i===1));assert.ok(x.unit(0,5)?.keywords.includes("shield"));x.replay();
+    x.play(1,"nu06",{slot:2});const source=x.play(1,"nu04",{slot:1},true);x.end();x.begin();
+    x.play(0,"nu06",{slot:2});x.play(0,"nu16",{slot:1,historyUid:source},right);x.play(0,"nu16",{slot:3,historyUid:source},right);x.end();
+    assert.deepEqual(x.state().budget[0],[source]);assert.ok(x.events("shield","7-combat",2).some(t=>(t.data as {s:number;i:number}).s===0&&(t.data as {i:number}).i===2));assert.ok(x.unit(0,3)?.keywords.includes("shield"));x.replay();
     const y=fixture([["nu16"],["nu04","nu06"]]);y.begin();y.play(1,"nu06",{slot:1});const hidden=y.play(1,"nu04",{slot:2},true);
     y.reject(()=>y.play(0,"nu16",{slot:5,historyUid:hidden},right),/illegal-borrow-origin/);
     y.play(0,"nu16",{slot:5},right);y.end();assert.ok(y.unit(0,5)?.keywords.includes("shield"));assert.deepEqual(y.state().budget[0],[]);y.replay();

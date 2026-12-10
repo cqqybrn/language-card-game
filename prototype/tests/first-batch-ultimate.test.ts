@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {D1Host,replayD1,type D1Audit} from "../src/first-batch/d1-adapter";
+import {D1Host,replayD1,projectPre101Stage2C,type D1Audit} from "../src/first-batch/d1-adapter";
 import {yiziFixture,boundFixture,yiziCounterFixture,reviewFixture,wordcraftFixture,wordcraftTerminalFixture,wangFixture} from "../src/first-batch/ultimate-entry";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -96,7 +96,12 @@ test("committed trusted JSONL exact digest and accepted command replay",async()=
   for(const l of lines){
     const {audit,sha256}=JSON.parse(l);
     assert.equal(createHash("sha256").update(JSON.stringify(audit)).digest("hex"),sha256);
-    assert.deepEqual(JSON.parse(JSON.stringify(await replayD1(audit))),audit);
+    const current=await replayD1(audit),projected=JSON.parse(JSON.stringify(projectPre101Stage2C(current)));
+    assert.deepEqual(projected,audit);
+    assert.equal(JSON.stringify(projected),JSON.stringify(audit));
+    assert.equal(JSON.stringify({...JSON.parse(l),audit:projected}),l);
+    assert.equal(createHash("sha256").update(JSON.stringify(projected)).digest("hex"),sha256);
+    assert.deepEqual(await replayD1(current),current);
   }
 });
 test("wildcard real paid zh29 conversions consume distinct resource UIDs; same round cannot release",async()=>{
@@ -545,6 +550,11 @@ test("New real Wordcraft + Wang D1 JSONL independently sealed and exactly replay
   for(const l of lines){
     const {audit,sha256}=JSON.parse(l);
     assert.equal(createHash("sha256").update(JSON.stringify(audit)).digest("hex"),sha256);
-    assert.deepEqual(JSON.parse(JSON.stringify(await replayD1(audit))),audit);
+    const current=await replayD1(audit),projected=JSON.parse(JSON.stringify(projectPre101Stage2C(current)));
+    assert.deepEqual(projected,audit);
+    assert.equal(JSON.stringify(projected),JSON.stringify(audit));
+    assert.equal(JSON.stringify({...JSON.parse(l),audit:projected}),l);
+    assert.equal(createHash("sha256").update(JSON.stringify(projected)).digest("hex"),sha256);
+    assert.deepEqual(await replayD1(current),current);
   }
 });

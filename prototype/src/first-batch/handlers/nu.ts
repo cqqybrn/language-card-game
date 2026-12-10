@@ -116,6 +116,7 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       const pick=select(g,pool,preferred?.kind==="unit"?pool.find(x=>x.u.uid===preferred.uid):undefined);
       if(!pick){noTarget(g,s,"nu11");return;}
       // An original valid target must be the same publicly selected instance.
+      recordBaseTarget(g,s,p,pick.slot);
       remove(pick.u,"shield");remove(pick.u,"stealth");
       damage(g,other(s),pick.slot,2);
     }
@@ -170,15 +171,20 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   },
   nu16:{
     validate:c=>{const origin=c.choice.historyUid??c.choice.targetUid;if(origin!==undefined&&!borrowOrigins(c.g,c.side).includes(origin))return "illegal-borrow-origin";},
+    candidates:c=>({pool:c.publicBorrowSources.filter(x=>(c.choice.historyUid??c.choice.targetUid)===undefined||x.origin===(c.choice.historyUid??c.choice.targetUid))
+      .map(x=>({kind:"history",uid:x.origin,id:x.id})),count:1}),
     ordinary:c=>{const {g,side:s,play:p}=c;
       const current=borrowOrigins(g,s);
       const pool=(p.publicOrigins??[]).filter(origin=>current.includes(origin)&&budgetAvailable(g,s,origin)).flatMap(origin=>{
-        const record=nativeRecord(g,origin),component=record&&baseComponent(g,s,record,"borrow");
+        const record=nativeRecord(g,origin),component=record&&baseComponent(g,s,record,"borrow",Infinity,p);
         return component?[{origin,component}]:[];
       });
-      const preferred=p.correct?(p.choice.historyUid??p.choice.targetUid):undefined;
+      const selected=p.selection?.find(v=>v.kind==="history");
+      const preferred=p.correct?(selected?.kind==="history"?selected.uid:p.choice.historyUid??p.choice.targetUid):undefined;
       const pick=select(g,pool,pool.find(x=>x.origin===preferred));
-      if(!pick||!extra(g,s,pick.origin,"borrow",pick.component))grant(self(c),"shield");
+      if(!pick||!extra(g,s,pick.origin,"borrow",pick.component,p)){
+        const u=self(c);if(u&&ownKeyword(g.round,u,"shield"))log(g,"redundant",{s,id:p.card.id});else grant(u,"shield");
+      }
     }
   },
 };
