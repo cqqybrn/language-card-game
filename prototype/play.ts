@@ -35,6 +35,7 @@ import { RankedQuiz } from './src/content/ranked-quiz';
 import { designDecks, validateDesignDeck } from './src/content/deck-catalog';
 import { deckRegistry } from './src/sim-config';
 import type { QuestionLang } from './src/content/question-schema';
+import {firstBatchCLI,runMatchCLI} from './src/first-batch/match-entry';
 
 function args(argv: string[]) {
   const values = new Map<string, string>();
@@ -183,4 +184,7 @@ export async function play(argv=process.argv.slice(2), rankedLoader:(lang:Questi
     process.stdin.pause();
   }
 }
-if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) await play();
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  if(firstBatchCLI(process.argv.slice(2)))try{await runMatchCLI(process.argv.slice(2),'play');}catch(e){console.error(JSON.stringify({kind:'error',reason:String(e)}));process.exitCode=1;}
+  else await play();
+}

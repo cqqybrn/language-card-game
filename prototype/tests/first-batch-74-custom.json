@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "profile": "first-batch",
+  "name": "自组验证",
+  "profession": "zh",
+  "ultimate": "duilian",
+  "cards": [
+    "zh01",
+    "zh01",
+    "zh02",
+    "zh02",
+    "zh03",
+    "zh03",
+    "zh04",
+    "zh04",
+    "zh05",
+    "zh05",
+    "zh06",
+    "zh06",
+    "zh07",
+    "zh08",
+    "zh21",
+    "zh21",
+    "zh22",
+    "zh22",
+    "zh23",
+    "nu06"
+  ]
+}

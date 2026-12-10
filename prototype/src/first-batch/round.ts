@@ -4,12 +4,15 @@ import { HANDLERS, type Context } from "./handlers";
 import { combat, destroy } from "./combat";
 import {affixPlacement,affixBefore,affixAfter} from "./affix";
 import {resolveUltimatePhase, clearUltimateRound} from "./ultimate";
+import {matchDraw,endMatch,empty,summon} from './state';
+import {hero} from './combat';
 const order=(g:State):Side[]=>[g.first,other(g.first)];
 const phase=(g:State,p:string)=>{g.phase=p;log(g,"phase",{rng:g.rng});};
 // Capture the physical object at its actual native placement. Movement,
 // evolution and rebirth retain it; replacing/merging into a NEW UID does not.
 // The detached object retains its last actual permanent words on departure.
 const chronicleUnits=new WeakMap<State,Map<Play,Unit>>();
+function matchTerminal(g:State){if(!g.match||g.players.every(p=>p.hp>0))return false;clearUltimateRound(g);chronicleUnits.delete(g);return endMatch(g);}
 type GuessEvidence={s:Side;uid:number;playUid?:number;hit:boolean;guessedUid?:number;
   guessResult:"hit"|"miss";effectOutcome?:"sourceAbsent"|"noTarget"|"redundant"|"resolved"|"noEffect"};
 const effectState=(g:State)=>JSON.stringify(g.players.map(p=>({board:p.board,hp:p.hp,heroShield:p.heroShield,hand:p.hand,words:p.words})));
@@ -26,12 +29,17 @@ export function startRound(g:State,energy:number) {
   const start=g.players.map(p=>({hp:p.hp,count:p.board.filter(Boolean).length}));
   log(g,"round-start-snapshot",start);
   for(const s of order(g)){const p=g.players[s],a=start[s],b=start[other(s)];
-    p.energy=energy;p.committed=false;p.plans=[];p.attaches=0;p.exchanged=false;p.freeAffix=false;p.heroShield=false;
+    p.energy=g.match?Math.min(g.round+1,7):energy;p.committed=false;p.plans=[];p.attaches=0;p.exchanged=false;p.freeAffix=false;p.heroShield=false;if(g.match){p.synthDone=false;delete p.upgradeSelection;}
     if(p.ultimate)delete p.ultimate.plan;
     p.lastHistory=p.history;p.history=[];if(p.discount&&p.discount.round<g.round)delete p.discount;
     for(const u of p.board)if(u){u.newThisRound=false;u.frozen=false;u.extra=false;}
-    retryReturns(g,s);
-    if(a.hp<=b.hp-6&&a.count<=b.count){draw(p);word(g,s,random(g,["n","v","a"] as const)!);p.heroShield=true;log(g,"backwater",{s});}
+    if(g.match){if(g.match.backwater&&a.hp<=b.hp-6&&a.count<=b.count){p.heroShield=true;log(g,'backwater',{s});}}
+    else{retryReturns(g,s);
+      if(a.hp<=b.hp-6&&a.count<=b.count){draw(p);word(g,s,random(g,["n","v","a"] as const)!);p.heroShield=true;log(g,"backwater",{s});}}
+  }
+  if(g.match){
+    if(g.match.fatigue&&g.round>=8){log(g,'fatigue',{amount:g.round-7});for(const s of [0,1] as const)hero(g,s,g.round-7);if(endMatch(g,'fatigue'))return;}
+    for(const s of order(g)){const a=start[s],b=start[other(s)],p=g.players[s];retryReturns(g,s);matchDraw(g,s,'round-1');matchDraw(g,s,'round-2');if(g.match.backwater&&a.hp<=b.hp-6&&a.count<=b.count){matchDraw(g,s,'backwater');word(g,s,random(g,['n','v','a'] as const)!);log(g,'backwater-word',{s});}if(p.upgrades?.includes('shoucang')&&!p.words.length){word(g,s,random(g,['n','v','a'] as const)!);log(g,'collector-word',{s});}}
   }
   unitPhase(g,"roundStart");
   for(const s of order(g)){const p=g.players[s];delete p.planningMove;delete p.moveLocked;if(has(g,s,"zh27"))p.moveAvailable=true;else delete p.moveAvailable;}
@@ -48,6 +56,7 @@ export function resolve(g:State) {
   }
   for(const s of order(g)){
     const p=g.players[s];const arrivals=p.futures.filter(x=>x.round===g.round);p.futures=p.futures.filter(x=>x.round!==g.round);
+    let firstNative=true;
     plays[s]=[...arrivals,...p.plans.filter(x=>!isFuture(x.card))];
     for(const x of p.plans.filter(x=>isFuture(x.card))){p.futures.push({...x,round:g.round+1,arrival:true,futureStatus:"pending"});log(g,"future-reserved",{s,uid:x.card.uid});}
     for(const x of plays[s]){
@@ -65,6 +74,7 @@ export function resolve(g:State) {
       if(x.arrival&&has(g,s,"en15"))grant(u,"shield");
       HANDLERS[x.card.id]?.placement?.({g,side:s,play:x,four:false,ownCount:0});
       affixPlacement(g,s,x);
+      if(g.match){if(p.upgrades?.includes('chuzhen'))grant(u,'shield',g.round);if(!x.arrival&&firstNative){firstNative=false;if(p.upgrades?.includes('qiangxian'))grant(u,'firstStrike');}}
       log(g,"placed",{s,slot:i,uid:u.uid,origins:u.origins,arrival:x.arrival});
     }
   }
@@ -124,11 +134,14 @@ export function resolve(g:State) {
   }
   phase(g,"6-yomi-count");
   for(const s of order(g)){const n=[...evidence.values()].filter(c=>c.s===s&&c.guessResult==="hit").length;log(g,"guess-count",{s,n});for(const p of plays[s])if(active(s,p))HANDLERS[p.card.id]?.count?.(ctx(s,p),n);}
+  if(matchTerminal(g))return;
   phase(g,"6.5-ultimate");if(resolveUltimatePhase(g))return;
   finishRound(g);
 }
 export function finishRound(g:State){
+  if(matchTerminal(g))return;
   phase(g,"7-combat");if(g.players.every(p=>p.hp>0))combat(g,(side,slot,unit)=>{for(const id of unit.ids)HANDLERS[id]?.afterHeroAttack?.({g,side,slot,unit});});
+  if(matchTerminal(g))return;
   phase(g,"7-afterCombat");if(g.players.every(p=>p.hp>0)){
     unitPhase(g,"afterCombat");
     for(const mark of g.delayedMarks??[])if(mark.due===g.round){
@@ -138,6 +151,8 @@ export function finishRound(g:State){
   }
   if(g.delayedMarks){g.delayedMarks=g.delayedMarks.filter(m=>m.due>g.round&&g.players.every(p=>p.hp>0));if(!g.delayedMarks.length)delete g.delayedMarks;}
   phase(g,"7-roundEnd");if(g.players.every(p=>p.hp>0))unitPhase(g,"roundEnd");
+  if(matchTerminal(g))return;
+  if(g.match)for(const s of order(g))if(g.players[s].upgrades?.includes('zhuchao')){const i=[1,2,3,4,5,6].find(i=>empty(g,s,i));if(i!==undefined){const u=summon(g,s,i,'ink',1,1);log(g,'nest',{s,slot:i,uid:u?.uid});}}
   for(const s of order(g))for(const entry of g.zh13Sources?.[s]??[]){
     const u=exactUnit(g,s,entry.uid);
     if(u&&effectiveOrigins(u,"zh13").some(origin=>entry.origins.includes(origin)))word(g,s,"a");
@@ -158,4 +173,5 @@ export function finishRound(g:State){
     chronicleUnits.delete(g);
   }
   phase(g,"settled");log(g,"settled",{players:g.players,rng:g.rng});
+  if(g.match?.kind==='ordinary'&&g.round===41)endMatch(g,'round-limit');
 }

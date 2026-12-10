@@ -35,6 +35,9 @@ export const TOKENS = [
     collectible: false, nativeQuestion: false, implementation: "pending",
     atk: null, hp: null, keywords: [], text: "本局己方死去随从中费用最高者的原始身材，最高5/5；未有死亡则2/2；新随从，不带原随从效果；答对获得再起。",
     producers: ["en28"], source: "英语牌表 en28" },
+  { id: "first-batch/token/stele", name: "石碑", profile: "first-batch", type: "minion",
+    collectible: false, nativeQuestion: false, implementation: "pending",
+    atk: 0, hp: 3, keywords: [], text: "起始祝福；占据3号格，无登场效果。", producers: [], source: "50312fa §十六" },
 ] as const satisfies readonly TokenBlueprint[];
 
 export const FIRST_BATCH_TOKENS_BY_ID: ReadonlyMap<TokenBlueprint["id"], TokenBlueprint> =
