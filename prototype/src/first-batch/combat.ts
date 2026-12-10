@@ -12,9 +12,11 @@ export function damage(g:State,s:Side,i:number,n:number):number {
 }
 type HeroAttack=(s:Side,i:number,u:Unit)=>void;
 function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack) {
-  const e=other(s), target=at(g,e,i);
-  if(target){const spill=damage(g,e,i,u.atk);if(keyword(g,u,"cleave"))for(const j of [i-1,i+1])damage(g,e,j,u.atk);if(keyword(g,u,"pierce"))hero(g,e,spill);}
-  else {hero(g,e,u.atk);onHeroAttack(s,i,u);}
+  const e=other(s), target=at(g,e,i),m=g.attackModifiers?.[u.uid];
+  const active=m&&!m.used, n=u.atk+(active?m.bonus:0);
+  if(active){m.used=true;log(g,"ultimate-first-attack",{s,i,uid:u.uid,base:u.atk,bonus:m.bonus,n});}
+  if(target){const spill=damage(g,e,i,n);if(keyword(g,u,"cleave"))for(const j of [i-1,i+1])damage(g,e,j,n);if(keyword(g,u,"pierce"))hero(g,e,spill);else if(active&&m.pierce)hero(g,e,Math.min(4,spill));}
+  else {hero(g,e,n);onHeroAttack(s,i,u);}
 }
 export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
   const marked=new Map<number,Set<Side>>();
@@ -27,8 +29,8 @@ export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
   for(const i of order){log(g,"battle-line",{slot:i});
     for(let pass=0;pass<2;pass++){
       const a=at(g,0,i),b=at(g,1,i);
-      const can=(u:Unit|null)=>!!u&&u.atk>0&&!u.frozen&&(pass===0||u.extra||keyword(g,u,"double"));
-      const first=(s:Side,u:Unit|null)=>!!u&&(keyword(g,u,"firstStrike")||(pass===0&&!!marked.get(i)?.has(s)));
+      const can=(u:Unit|null)=>!!u&&u.atk>0&&!u.frozen&&!(pass>0&&g.attackModifiers?.[u.uid]?.lock)&&(pass===0||u.extra||keyword(g,u,"double"));
+      const first=(s:Side,u:Unit|null)=>!!u&&(keyword(g,u,"firstStrike")||(!g.attackModifiers?.[u.uid]?.used&&!!g.attackModifiers?.[u.uid]?.firstStrike)||(pass===0&&!!marked.get(i)?.has(s)));
       const f0=first(0,a),f1=first(1,b);
       if(f0!==f1){const s:Side=f0?0:1;const x=at(g,s,i);if(x&&can(x))strike(g,s,i,x,onHeroAttack);const y=at(g,other(s),i);if(y&&can(y))strike(g,other(s),i,y,onHeroAttack);}
       else { // same speed attacks are simultaneous, even if the first hit kills.

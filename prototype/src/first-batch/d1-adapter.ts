@@ -1,8 +1,10 @@
-import { loadRanked, questionManifest, supplementApprovals } from "../content/registry";
-import type { RankedQuiz } from "../content/ranked-quiz";
+import { questionManifest, supplementApprovals } from "../content/registry";
+import {createD1Mid,type D1MidShoe} from "./d1-mid-adapter";
+import type {MidWindowHost,MidView} from "./mid-window";
+import type {UltimatePlan} from "./ultimate";
 import type { ShortQ } from "../quiz";
 import { checkAnswer } from "../question-session";
-import { gameSeed, seedRandom } from "../sim-rng";
+
 import { FirstBatchGame, type Command, type Config, type Question, type Questions } from "./game";
 import { def, type Choice, type Side } from "./state";
 import { KEYWORDS } from "../content/first-batch";
@@ -15,7 +17,7 @@ type SideCommand = Extract<Command, {side: Side}>;
 export type PlayerCommand = {op:"prepare";uid:number;choice:Choice} |
   {op:"attach";uid:number;host:number} | {op:"exchange";uid:number} | {op:"commit"} |
   {op:"answer";requestId:string;answer:number} | {op:"select";token:string;ids:string[]} |
-  {op:"cancel";token:string};
+  {op:"cancel";token:string}|{op:"compose";uids:number[]}|{op:"plan-ultimate";plan:UltimatePlan|null}|{op:"mid-answer";windowId:string;requestId:string;answer:number};
 export type QuestionView = {requestId:string;lang:D1Language;rank:"D1";tier:"short";cls:Question["cls"];
   prompt:string;options:string[];issuedAt:number;deadline:number};
 type Seal = {file:string;commit:string;sealSHA256:string};
@@ -24,11 +26,11 @@ export type Feedback = {requestId:string;questionId:string;correct:boolean;reaso
   answeredAt:number;remainMs:number;answer:number|null;correctIndex:number;correctAnswer:string;
   settlement:"selection-pending"|"settled";
   explanation:string;word:string;gloss:string;glossLang:string;sourceRef:string;license:string;seal:Seal};
-type View = ReturnType<FirstBatchGame["view"]> & {question:QuestionView|null;feedback:Feedback|null;answerPolicy:"answer-locks-play"};
+type View = ReturnType<FirstBatchGame["view"]> & {question:QuestionView|null;feedback:Feedback|null;answerPolicy:"answer-locks-play";mid?:MidView};
 export type PlayerEndpoint = Readonly<{view:()=>View;send:(command:unknown)=>View}>;
 type Event = {kind:"begin";at:number} |
   {kind:"player";side:Side;at:number;command:PlayerCommand;issued?:Issued;feedback?:Feedback} |
-  {kind:"expiry";at:number;settled:{side:Side;requestId:string;feedback:Feedback;coreCommand:Command}[]};
+  {kind:"expiry";at:number;settled:{side:Side;requestId:string;feedback:Feedback;coreCommand:Command}[];midExpired?:number};
 
 function sealFor(lang:D1Language,qid:string):Seal {
   const base=questionManifest.approvals[lang];
@@ -37,14 +39,6 @@ function sealFor(lang:D1Language,qid:string):Seal {
   for(const a of supplementApprovals){const hash=a.recordSeals[qid];
     if(Object.hasOwn(a.recordSeals,qid)&&hash)return {file:a.file,commit:a.commit,sealSHA256:hash};}
   throw Error("unsealed-question:"+qid);
-}
-
-/** RankedQuiz uses Math.random synchronously. Scope only short(), never an await,
- * and restore even if the verified pool is exhausted. Each side owns its RNG. */
-function drawShort(bank:RankedQuiz,rng:()=>number):ShortQ {
-  const prior=Math.random;let calls=0;
-  Math.random=()=>{if(++calls>8)throw Error("question-random-budget");return rng();};
-  try{return bank.short();}finally{Math.random=prior;}
 }
 
 function record(x:unknown):Record<string,unknown> {
@@ -100,6 +94,17 @@ function choice(raw:unknown):Choice {
 function parse(raw:unknown):PlayerCommand {
   const c=record(raw);
   switch(c.op){
+    case "compose":exact(c,["op","uids"]);return {op:c.op,uids:list(c.uids,x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-composition") as number[]};
+    case "plan-ultimate":{exact(c,["op","plan"]);if(c.plan===null)return {op:c.op,plan:null};
+      const p=record(c.plan),out:Record<string,unknown>={};for(const k of Reflect.ownKeys(p)){
+        if(typeof k!=="string")throw Error("illegal-ultimate-plan");
+        if(["slot","first","backup"].includes(k))out[k]=positive(p[k]);
+        else if(["slots","origins"].includes(k))out[k]=list(p[k],x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-ultimate-plan");
+        else if(k==="prediction"&&(p[k]==="come"||p[k]==="empty"))out[k]=p[k];
+        else throw Error("illegal-ultimate-plan");
+      }return {op:c.op,plan:out as UltimatePlan};}
+    case "mid-answer":exact(c,["op","windowId","requestId","answer"]);if(typeof c.windowId!=="string"||typeof c.requestId!=="string"||typeof c.answer!=="number"||!Number.isSafeInteger(c.answer)||c.answer<0)throw Error("invalid-answer");
+      return {op:c.op,windowId:c.windowId,requestId:c.requestId,answer:c.answer};
     case "prepare":exact(c,["op","uid","choice"]);return {op:c.op,uid:positive(c.uid),choice:choice(c.choice)};
     case "attach":exact(c,["op","uid","host"]);return {op:c.op,uid:positive(c.uid),host:positive(c.host)};
     case "exchange":exact(c,["op","uid"]);return {op:c.op,uid:positive(c.uid)};
@@ -124,30 +129,36 @@ export class D1Host {
   #pending:[Issued|null,Issued|null]=[null,null];
   #feedback:[Feedback|null,Feedback|null]=[null,null];
   #events:Event[]=[];
-  #rng:[()=>number,()=>number];
+  #shoes!: [D1MidShoe,D1MidShoe];
+  #mid!:MidWindowHost;
+  #midAt=0;
+  #midTimer?:ReturnType<typeof setTimeout>;
   #counter=0;
   #lastAt=-Infinity;
   #active?:{side:Side;at:number;kind:"action"|"answer"|"expiry"};
-  private constructor(config:D1Config,private readonly banks:[RankedQuiz,RankedQuiz],private readonly clock:()=>number){
+  private constructor(config:D1Config,private readonly clock:()=>number,private readonly autoMid:boolean){
     this.#config=structuredClone(config);
-    this.#rng=[seedRandom(gameSeed(config.seed,1)),seedRandom(gameSeed(config.seed,2))];
+
     const questions:Questions={issue:s=>this.#issue(s),grade:(s,id,a)=>this.#grade(s,id,a)};
     const {languages,rank,...gameConfig}=this.#config;
-    this.#game=new FirstBatchGame(gameConfig,questions);
+    this.#game=new FirstBatchGame(config.ultimates?{...gameConfig,classes:languages}:gameConfig,questions);
   }
-  static async create(config:D1Config,clock:()=>number=()=>Math.floor(performance.timeOrigin+performance.now())):Promise<D1Host>{
+  static async create(config:D1Config,clock?:()=>number):Promise<D1Host>{
     const cfg=structuredClone(config);
     if(cfg.rank!=="D1"||!Array.isArray(cfg.languages)||cfg.languages.length!==2||
       cfg.languages.some(l=>!["zh","en","ja"].includes(l)))throw Error("unsupported-d1-profile");
     if(cfg.first!==undefined&&cfg.first!==0&&cfg.first!==1)throw Error("invalid-side");
     if(cfg.classes!==undefined&&(!Array.isArray(cfg.classes)||cfg.classes.length!==2||
       SIDES.some(s=>cfg.classes![s]!==cfg.languages[s])))throw Error("wrong-fixture-language");
+    if(cfg.ultimates!==undefined&&(!Array.isArray(cfg.ultimates)||cfg.ultimates.length!==2||cfg.ultimates.some(x=>x!==null&&typeof x!=="string")))throw Error("invalid-ultimate-config");
     for(const s of SIDES)for(const id of [...cfg.hands[s],...(cfg.decks?.[s]??[])]){
       const cls=def(id).cls;
       if(cls!=="neutral"&&cls!==cfg.languages[s])throw Error("wrong-fixture-language:"+id);
     }
-    const banks=await Promise.all([loadRanked(cfg.languages[0],cfg.rank),loadRanked(cfg.languages[1],cfg.rank)]);
-    return new D1Host(cfg,banks,clock);
+    const host=new D1Host(cfg,clock??(()=>Math.floor(performance.timeOrigin+performance.now())),clock===undefined);
+    const mid=await createD1Mid({gameId:"first-batch:"+cfg.seed,seed:cfg.seed>>>0,rank:cfg.rank,languages:cfg.languages},{
+      clock:()=>host.#midAt,terminal:()=>host.#game.terminal(),opened:w=>host.#game.openMid(w),resolve:r=>host.#game.settleMid(r),grant:e=>host.#game.grantDefense(e)});
+    host.#mid=mid.host;host.#shoes=mid.shoes;return host;
   }
   #time(){
     const at=this.clock();
@@ -162,7 +173,7 @@ export class D1Host {
   #issue(s:Side):Question {
     const a=this.#active;
     if(a?.kind!=="action"||a.side!==s||this.#pending[s])throw Error("unexpected-issue");
-    const q=drawShort(this.banks[s],this.#rng[s]);
+    const q=this.#shoes[s].short();
     const m=q.meta,lang=this.#config.languages[s];
     if(!m||m.lang!==lang||m.difficulty!==1||!["n","v","a"].includes(q.cls))throw Error("invalid-ranked-short");
     const view:QuestionView={requestId:"d1:"+s+":"+ ++this.#counter,lang,rank:"D1",tier:"short",cls:q.cls,
@@ -190,7 +201,7 @@ export class D1Host {
     this.#pending[s]=null;this.#feedback[s]=feedback;return feedback;
   }
   #view(s:Side):View {
-    return structuredClone({...this.#game.view(s),question:this.#pending[s]?.view??null,feedback:this.#feedback[s],answerPolicy:"answer-locks-play"});
+    return structuredClone({...this.#game.view(s),question:this.#pending[s]?.view??null,feedback:this.#feedback[s],answerPolicy:"answer-locks-play",...(this.#config.ultimates?{mid:this.#mid.forSide(s).view()}: {})});
   }
   forSide(s:Side):PlayerEndpoint {
     if(s!==0&&s!==1)throw Error("invalid-side");
@@ -199,7 +210,12 @@ export class D1Host {
   #send(s:Side,raw:unknown):View {
     const c=parse(raw),at=this.#time();
     const event:Extract<Event,{kind:"player"}>={kind:"player",side:s,at,command:c};
-    if(c.op==="answer"){
+    this.#midAt=at;
+    if(c.op==="mid-answer"){
+      if(!this.#config.ultimates)throw Error("invalid-player-operation");
+      if(this.#mid.deadline()!==null&&at>=this.#mid.deadline()!)throw Error("expired-request");
+      const {op,...answer}=c;this.#mid.forSide(s).send({op:"answer",...answer});this.#finishMid();
+    }else if(c.op==="answer"){
       const p=this.#pending[s];
       if(!p||p.view.requestId!==c.requestId||c.answer>=p.view.options.length)throw Error("invalid-answer-request");
       if(at>=p.view.deadline)throw Error("expired-request");
@@ -216,9 +232,20 @@ export class D1Host {
         this.#feedback[s]={...this.#feedback[s]!,settlement:"settled"};
       }
       if(result){event.issued=this.#pending[s]!;this.#feedback[s]=null;}
+      if(c.op==="commit"&&this.#game.view(s).phase==="6.5-ultimate"){
+        this.#mid.begin(this.#game.view(s).round,this.#game.ultimateQueue());this.#finishMid();
+      }
     }
     this.#events.push(structuredClone(event));this.#lastAt=at;
     return this.#view(s);
+  }
+  #finishMid(){
+    if(this.#midTimer!==undefined){clearTimeout(this.#midTimer);this.#midTimer=undefined;}
+    const deadline=this.#mid.deadline();
+    if(this.#game.view(0).phase==="6.5-ultimate"&&deadline===null)this.#game.finishUltimate();
+    if(this.autoMid&&deadline!==null){
+      this.#midTimer=setTimeout(()=>{this.#midTimer=undefined;this.expireDue();},Math.max(0,deadline-this.#midAt));
+    }
   }
   begin():void {
     const at=this.#time();this.#game.dispatch({op:"begin"});
@@ -239,11 +266,14 @@ export class D1Host {
       const feedback=this.#gradeFeedback(s,p,at,null);
       settled.push({side:s,requestId:p.view.requestId,feedback,coreCommand});
     }
-    if(settled.length){this.#events.push(structuredClone({kind:"expiry",at,settled}));this.#lastAt=at;}
-    return settled.length;
+    this.#midAt=at;
+    const midExpired=this.#mid.deadline()===null?0:this.#mid.expireDue();
+    if(midExpired||this.#mid.deadline()!==null)this.#finishMid();
+    if(settled.length||midExpired){this.#events.push(structuredClone({kind:"expiry",at,settled,...(midExpired?{midExpired}:{})}));this.#lastAt=at;}
+    return settled.length+midExpired;
   }
   /** Server-only, contains answers and both sides' hidden state. */
-  audit(){return structuredClone({config:this.#config,events:this.#events,game:this.#game.audit()});}
+  audit(){return structuredClone({config:this.#config,events:this.#events,game:this.#game.audit(),...(this.#config.ultimates?{mid:this.#mid.audit(),shoes:this.#shoes.map(x=>x.audit())}:{})});}
 }
 export type D1Audit = ReturnType<D1Host["audit"]>;
 

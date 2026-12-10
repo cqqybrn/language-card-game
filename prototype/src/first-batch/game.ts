@@ -4,14 +4,16 @@ import type {Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
 import { card, def, open, at, log, word, exists, empty, reserved, keyword, type State, type Side, type Player, type Choice, type WC } from "./state";
 import { bound, HANDLERS } from "./handlers";
-import { startRound, resolve } from "./round";
+import { planUltimate, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
+import type {MidResult,GiftEvent,WindowInfo} from "./mid-window";
+import { startRound, resolve, finishRound } from "./round";
 import {attach,attachCost,canAttach} from "./affix";
 import type { DesignId } from "../content/first-batch";
 export type Question = {id:string; prompt:string; options:readonly string[]; cls:WC};
 /** Trusted server adapter. Client receives only Question, never correct choice. */
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
-export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]};
-export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string};
+export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null]};
+export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]};
 type Pending={uid:number;choice:Choice;question:Question;host?:number;selection?:CandidateSelection};
 export class FirstBatchGame {
   #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0];
@@ -24,13 +26,14 @@ export class FirstBatchGame {
       const profession=cfg.classes?.[s]??(classes.length===1?classes[0]:undefined);
       if(cfg.classes&&(!["zh","en","ja"].includes(profession!)||classes.some(c=>c!==profession)))throw Error("wrong-profession");
       if(profession)this.#g.players[s].profession=profession;
+      const id=cfg.ultimates?.[s];if(id){if(!profession)throw Error("ultimate-profession-required");this.#g.players[s].ultimate={id};planUltimate(this.#g,s,null,true);}
       this.#g.players[s].hand=cfg.hands[s].map(id=>card(this.#g,id));this.#g.players[s].deck=(cfg.decks?.[s]??[]).map(id=>card(this.#g,id));}
     log(this.#g,"initial",{seed:cfg.seed,config:cfg});
   }
   /** Trusted audit only, not exposed to player clients. */
   audit(){return structuredClone({state:this.#g,commands:this.#commands});}
   view(s:Side){const g=this.#g,p=g.players[s],e=g.players[s===0?1:0],{deck,...own}=p;
-    return structuredClone({round:g.round,phase:g.phase,own:{...own,deckCount:deck.length},selection:this.#pending[s]?.selection??null,enemy:{hp:e.hp,board:e.board,committed:e.committed,futureCount:e.futures.length}});}
+    return structuredClone({round:g.round,phase:g.phase,own:{...own,deckCount:deck.length},selection:this.#pending[s]?.selection??null,enemy:{hp:e.hp,board:e.board,committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
   #check(s:Side){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");}
   #cost(s:Side,x:ReturnType<typeof card>){
     const d=this.#g.players[s].discount;return d&&d.round===this.#g.round&&def(x.id).type===d.type&&x.cost>0?Math.max(1,x.cost-2):x.cost;
@@ -81,6 +84,13 @@ export class FirstBatchGame {
     p.asked++;if(correct){p.right++;p.streak++;word(this.#g,s,q.question.cls,q.question.id);}else p.streak=0;
     this.#pending[s]=null;
   }
+  /** Trusted D1 host only; player endpoint cannot submit an outcome. */
+  ultimateQueue(){return releaseQueue(this.#g);}
+  openMid(window:WindowInfo){openUltimate(this.#g,window);}
+  settleMid(result:MidResult){settleUltimate(this.#g,result);}
+  grantDefense(event:GiftEvent){if(this.#g.phase!=="6.5-ultimate")throw Error("not-ultimate-phase");word(this.#g,event.side,event.word.cls,event.word.questionId);log(this.#g,"defense-gift",event);}
+  terminal(){return this.#g.players.some(p=>p.hp<=0);}
+  finishUltimate(){if(this.#g.phase!=="6.5-ultimate")throw Error("not-ultimate-phase");finishRound(this.#g);}
   dispatch(cmd:Command):Question|undefined {
     if("side" in cmd&&cmd.side!==0&&cmd.side!==1)throw Error("invalid-side");
     let result:Question|undefined;
@@ -107,6 +117,8 @@ export class FirstBatchGame {
         this.#finish(s,q,true,values);log(this.#g,"selection",{side:s,token:cmd.token,values});break;}
       case "cancel":{const s=cmd.side,q=this.#pending[s];if(!q?.selection||q.selection.token!==cmd.token)throw Error("invalid-selection-token");
         throw Error("selection-locked");}
+      case "plan-ultimate":this.#check(cmd.side);planUltimate(this.#g,cmd.side,cmd.plan);break;
+      case "compose":composeUltimate(this.#g,cmd.side,cmd.uids);break;
       case "commit":{const s=cmd.side,q=this.#pending[s];
         if(q?.selection){
           // An answered play is locked. Commit accepts the frozen displayed default.

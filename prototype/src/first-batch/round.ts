@@ -2,7 +2,7 @@ import { at, other, findUnit, grant, has, unit, merge, nearest, snapshot, open, 
 import { HANDLERS, type Context } from "./handlers";
 import { combat } from "./combat";
 import {affixPlacement,affixBefore,affixAfter} from "./affix";
-import {resolveUltimatePhase} from "./ultimate";
+import {resolveUltimatePhase, clearUltimateRound} from "./ultimate";
 const order=(g:State):Side[]=>[g.first,other(g.first)];
 const phase=(g:State,p:string)=>{g.phase=p;log(g,"phase",{rng:g.rng});};
 function unitPhase(g:State,hook:"roundStart"|"afterCombat"|"roundEnd"){
@@ -19,6 +19,7 @@ export function startRound(g:State,energy:number) {
   log(g,"round-start-snapshot",start);
   for(const s of order(g)){const p=g.players[s],a=start[s],b=start[other(s)];
     p.energy=energy;p.committed=false;p.plans=[];p.attaches=0;p.exchanged=false;p.freeAffix=false;p.heroShield=false;
+    if(p.ultimate)delete p.ultimate.plan;
     p.lastHistory=p.history;p.history=[];if(p.discount&&p.discount.round<g.round)delete p.discount;
     for(const u of p.board)if(u){u.newThisRound=false;u.frozen=false;u.extra=false;}
     if(a.hp<=b.hp-6&&a.count<=b.count){draw(p);word(g,s,random(g,["n","v","a"] as const)!);p.heroShield=true;log(g,"backwater",{s});}
@@ -80,12 +81,16 @@ export function resolve(g:State) {
   for(const c of guesses)if(active(c.side,c.play)){affixBefore(g,c.side,c.play);HANDLERS[c.play.card.id]?.yomi?.(c);affixAfter(g,c.side,c.play);log(g,"yomi-result",{s:c.side,uid:c.play.card.uid,hit:c.hit,boards:g.players.map(p=>p.board)});}
   phase(g,"6-yomi-count");
   for(const s of order(g)){const n=guesses.filter(c=>c.side===s&&c.hit).length;log(g,"guess-count",{s,n});for(const p of plays[s])if(active(s,p))HANDLERS[p.card.id]?.count?.(ctx(s,p),n);}
-  phase(g,"6.5-ultimate");resolveUltimatePhase(g);
+  phase(g,"6.5-ultimate");if(resolveUltimatePhase(g))return;
+  finishRound(g);
+}
+export function finishRound(g:State){
   phase(g,"7-combat");if(g.players.every(p=>p.hp>0))combat(g,(side,slot,unit)=>{for(const id of unit.ids)HANDLERS[id]?.afterHeroAttack?.({g,side,slot,unit});});
   phase(g,"7-afterCombat");if(g.players.every(p=>p.hp>0))unitPhase(g,"afterCombat");
   phase(g,"7-roundEnd");if(g.players.every(p=>p.hp>0))unitPhase(g,"roundEnd");
-  for(const s of order(g))if(g.snapshot[s].filter(Boolean).length===4)for(const u of g.snapshot[s])if(u?.ids.includes("zh13")&&findUnit(g,s,u.uid))word(g,s,"a");
+  for(const s of order(g))if(g.snapshot![s].filter(Boolean).length===4)for(const u of g.snapshot![s])if(u?.ids.includes("zh13")&&findUnit(g,s,u.uid))word(g,s,"a");
   g.priority=[];
   for(const p of g.players){p.heroShield=false;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)delete u.temporary[k as keyof typeof u.temporary];}}
+  clearUltimateRound(g);
   phase(g,"settled");log(g,"settled",{players:g.players,rng:g.rng});
 }

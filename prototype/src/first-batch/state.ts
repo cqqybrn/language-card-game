@@ -1,5 +1,6 @@
 import { FIRST_BATCH_BY_ID, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
 import type {CandidateValue} from "./candidates";
+import type {UltimateId,UltimatePlan,AttackModifier} from "./ultimate";
 import type {Profession} from "./generation";
 export type Side = 0 | 1;
 export type WC = "n" | "v" | "a";
@@ -26,10 +27,11 @@ export type Player = {
   allHistory: Play[]; dead: {uid:number;id:DesignId;cost:number;atk:number;hp:number}[];
   committed: boolean; attaches: number; exchanged: boolean; freeAffix: boolean; heroShield: boolean;
   discount?: {round:number; type:"spell"|"minion"};
+  ultimate?: {id:UltimateId;readyRound?:number;plan?:UltimatePlan;releasedWindow?:string};
 };
 export type Snapshot = readonly [readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[], readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[]];
 export type Trace = {round:number; phase:string; event:string; data:unknown};
-export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]] };
+export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier> };
 export const uid = (g:State) => g.nextUid++;
 export const card = (g:State,id:DesignId, cost=def(id).cost):Card => ({uid:uid(g),id,cost,affixes:[]});
 export function log(g:State,event:string,data:unknown={}) { g.trace.push({round:g.round,phase:g.phase,event,data:structuredClone(data)}); }

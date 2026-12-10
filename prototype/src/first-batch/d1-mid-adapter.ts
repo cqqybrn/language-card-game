@@ -1,4 +1,4 @@
-﻿import { loadRanked, questionManifest, supplementApprovals, verifySealedBank, verifySealedSupplement } from '../content/registry';
+import { loadRanked, questionManifest, supplementApprovals, verifySealedBank, verifySealedSupplement } from '../content/registry';
 import { RankedQuiz, PoolExhausted } from '../content/ranked-quiz';
 import { canonical } from '../content/registry';
 import { normalize, type BankRecord, type ShortRecord } from '../content/question-schema';
@@ -99,7 +99,7 @@ export class D1MidShoe {
   audit(){return structuredClone({lang:this.lang,slots:this.#slots,used:[...this.#used],midIds:[...this.#mids]});}
 }
 export type D1MidConfig={gameId:string;rank:'D1';languages:[MidLanguage,MidLanguage];seed:number};
-export type D1MidOptions=Pick<MidDependencies,'resolve'|'grant'|'terminal'|'clock'> & {
+export type D1MidOptions=Pick<MidDependencies,'resolve'|'grant'|'terminal'|'clock'|'opened'> & {
   /** Trusted host transfers exclusive fresh shoes at match start, never one shared between sides. */
   banks?:[RankedQuiz,RankedQuiz]; midRng?:[Random,Random]; shortRng?:[Random,Random]; giftRng?:[Random,Random];
 };
