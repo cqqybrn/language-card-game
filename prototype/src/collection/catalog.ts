@@ -1,6 +1,7 @@
 import data from './catalog.json';
 import { designDecks, designCards } from '../content/deck-catalog';
 import { tutorialStage, type TutorialId } from '../first-batch/tutorial';
+import { allCards } from '../first-batch/card-registry';
 import type { DesignId } from '../content/first-batch';
 import type { Profession } from '../first-batch/generation';
 
@@ -18,6 +19,33 @@ export const sourceHashes = data.sources;
 export const packRules = data.pack;
 export const tierCosts = data.tierCosts;
 const byId = new Map(cards.map(c=>[c.id,c]));
+const RARITY_TIER: Readonly<Record<string, Tier>> = { '平': 1, '巧': 2, '奇': 3, '绝': 4 };
+/** Full playable card catalog (91 S3 + Batch 2+ registered cards) for deck editors & trial UI. */
+export function playableCards(): Card[] {
+  const out: Card[] = [...cards];
+  for (const d of allCards()) {
+    if (byId.has(d.id)) continue;
+    const tier = RARITY_TIER[d.rarity] ?? 1;
+    out.push({
+      id: d.id,
+      name: d.name,
+      owner: d.cls,
+      tier,
+      source: d.channel === 'tutorial' ? 'quest' : d.channel,
+      source_flow: d.flow,
+      flows: [d.flow],
+      copies: tier === 4 ? 1 : 2,
+    });
+  }
+  return out;
+}
+export function playableCard(id: string): Card {
+  const existing = byId.get(id as DesignId);
+  if (existing) return existing;
+  const found = playableCards().find(c => c.id === id);
+  if (!found) throw Error('unknown-collection-card:' + id);
+  return found;
+}
 export function card(id:string):Card {
  const c=byId.get(id as DesignId); if(!c)throw Error('unknown-collection-card:'+id);return c;
 }

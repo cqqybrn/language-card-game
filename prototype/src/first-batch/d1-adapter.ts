@@ -85,6 +85,8 @@ function choice(raw:unknown):Choice {
     else if(k==="historyType"){if(value!=="spell"&&value!=="minion")throw Error("invalid-history-type");}
     else if(k==="direction"){if(value!=="left"&&value!=="right")throw Error("invalid-direction");}
     else if(k==="wordClass"){if(value!=="n"&&value!=="v"&&value!=="a")throw Error("invalid-word-class");}
+    else if(k==="wagerAction"){if(value!=="heavy_minion"&&value!=="heavy_spell")throw Error("invalid-wager-action");}
+    else if(k==="stance"){if(value!=="brace_heavy"&&value!=="guard_trick")throw Error("invalid-stance");}
     else if(k==="targets"||k==="targetUids"||k==="keywords"){
       out[k]=list(value,x=>k==="keywords"?KEYWORDS.some(v=>v===x):
         typeof x==="number"&&Number.isSafeInteger(x)&&x>0&&(k==="targetUids"||x<=6),"invalid-choice-list");
@@ -114,6 +116,9 @@ function parse(raw:unknown):PlayerCommand {
         else if(["slots","origins"].includes(k))out[k]=list(p[k],x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-ultimate-plan");
         else if(k==="affix"&&typeof p[k]==="string"&&/^en0[1-6]$/.test(p[k]))out[k]=p[k];
         else if(k==="prediction"&&(p[k]==="come"||p[k]==="empty"))out[k]=p[k];
+        else if(k==="actionWager"&&(p[k]==="heavy_minion"||p[k]==="heavy_spell"))out[k]=p[k];
+        else if(k==="stance"&&(p[k]==="brace_heavy"||p[k]==="guard_trick"))out[k]=p[k];
+        else if(k==="direction"&&(p[k]==="left"||p[k]==="right"))out[k]=p[k];
         else throw Error("illegal-ultimate-plan");
       }return {op:c.op,plan:out as UltimatePlan};}
     case "mid-answer":exact(c,["op","windowId","requestId","answer"]);if(typeof c.windowId!=="string"||typeof c.requestId!=="string"||typeof c.answer!=="number"||!Number.isSafeInteger(c.answer)||c.answer<0)throw Error("invalid-answer");

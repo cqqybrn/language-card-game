@@ -1,4 +1,5 @@
-import {FIRST_BATCH_CARDS,type DesignId,type CardClass} from "../content/first-batch";
+import type {DesignId,CardClass,CardBlueprint} from "../content/first-batch";
+import {allCards} from "./card-registry";
 import {card,def,log,canReceive,components,realComponent,resetPermanentKeywords,clearTemporary,trimWords,type State,type Side,type Card,type Unit} from "./state";
 export type Profession=Exclude<CardClass,"neutral">;
 /** The blueprint class is the profession boundary. Mixed legacy fixtures are
@@ -6,8 +7,8 @@ export type Profession=Exclude<CardClass,"neutral">;
 export function legalDefinition(id:DesignId,profession:Profession|undefined){
   const d=def(id);return d.cls==="neutral"||d.cls===profession;
 }
-export function generationPool(profession:Profession|undefined,filter:(d:typeof FIRST_BATCH_CARDS[number])=>boolean){
-  return FIRST_BATCH_CARDS.filter(d=>legalDefinition(d.id,profession)&&filter(d)).map(d=>d.id);
+export function generationPool(profession:Profession|undefined,filter:(d:CardBlueprint)=>boolean){
+  return allCards().filter(d=>legalDefinition(d.id,profession)&&filter(d)).map(d=>d.id);
 }
 export function generated(g:State,s:Side,id:DesignId,profession:Profession|undefined,cost=def(id).cost):Card|undefined{
   if(!legalDefinition(id,g.players[s].profession??profession)||!canReceive(g.players[s],{id}))return;

@@ -46,7 +46,7 @@ export type MidEvent = {kind:'begin';round:number;at:number;releases:Release[]} 
   {kind:'close';result:MidResult} | {kind:'gift';event:GiftEvent} |
   {kind:'end';round:number;at:number;terminal:boolean};
 const sides=[0,1] as const;
-const classes={yizi:'zh',simian:'zh',duilian:'zh',once:'en',tobe:'en',wordcraft:'en',yohaku:'ja'} as const;
+const classes={yizi:'zh',simian:'zh',duilian:'zh',once:'en',tobe:'en',wordcraft:'en',yohaku:'ja',sakiyomi:'ja',uke:'ja'} as const;
 const other=(s:Side):Side=>s===0?1:0;
 const clone=structuredClone;
 function parse(raw:unknown):MidCommand {

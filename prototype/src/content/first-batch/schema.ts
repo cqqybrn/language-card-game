@@ -10,7 +10,10 @@ export const RARITIES = ["平", "巧", "奇", "绝"] as const;
 export const CHANNELS = ["gift", "pack", "tutorial"] as const;
 export const TYPES = ["minion", "spell", "affix"] as const;
 export const KEYWORDS = ["firstStrike", "shield", "pierce", "cleave", "stealth", "reborn", "double"] as const;
-export const MECHANICS = ["merge", "four", "affix", "future", "past", "yomiCome", "yomiEmpty", "forms"] as const;
+export const MECHANICS = [
+  "merge", "four", "affix", "future", "past", "yomiCome", "yomiEmpty", "forms",
+  "wagerHeavyMinion", "wagerHeavySpell", "wagerAction", "stance", "pivot",
+] as const;
 export const TIMINGS = [
   "roundStart", "play", "attach",
   // Supplement §1: placement → snapshot → ordinary → yomiDecide → yomiResolve

@@ -1,6 +1,6 @@
 import { BrowserBackend } from './browser-store';
 import { AccountStore } from './store';
-import { PROFILE,cards,goals,LANGUAGES,card,type Language } from './catalog';
+import { PROFILE,cards,goals,LANGUAGES,card,playableCards,playableCard,type Language } from './catalog';
 import { newAccount,activateLanguage,chooseTarget,setStrategy,revealBook,claimBook } from './ledger';
 import { saveSlot,selectSlot,deleteSlot,uuid,previewOwnedDeck,subclassUnlocked,acknowledgeSubclass } from './deck-slots';
 import { revealVisit,claimVisit,visitScopes } from './visits';
@@ -12,7 +12,7 @@ import type { TutorialId } from '../first-batch/tutorial';
 import type { Account } from './types';
 import type { Strategy } from './packs';
 import {borrowReasons} from '../first-batch/subclass-rules';
-import {designUltimates} from '../content/deck-catalog';
+import {ULTIMATE_CLASSES} from '../first-batch/ultimate';
 import {ultimateName} from '../first-batch/match-view';
 import type {MatchDeck} from '../first-batch/deck-builder';
 import {replayMatch,type MatchAudit} from '../first-batch/match';
@@ -20,7 +20,7 @@ import {replayMatch,type MatchAudit} from '../first-batch/match';
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]!));
 const name=(l:Language)=>({zh:'中文',en:'英语',ja:'日语'}[l]);
 const tier=(n:number)=>['平','巧','奇','绝'][n-1];
-const label=(id:string)=>`${id} ${card(id).name} · ${tier(card(id).tier)}`;
+const label=(id:string)=>{const c=playableCard(id);return `${id} ${c.name} · ${tier(c.tier)}`;};
 const option=(k:string,title:string,selected=false)=>`<option value="${esc(k)}" ${selected?'selected':''}>${esc(title)}</option>`;
 function download(bytes:string,filename:string){
  const href=URL.createObjectURL(new Blob([bytes],{type:'application/json'}));
@@ -69,7 +69,7 @@ export function mountCollection(app:HTMLElement,profile:string|null){
   const unlocked=subclassUnlocked(s),selectedDeck=slots.find(x=>x.slotId===l.selectedSlot)?.deck;
   const deckText=draftText??JSON.stringify(editing?.deck??presetDeck(goals[s.language].starter_id),null,2);
   const deckBadge=(d:MatchDeck)=>`主 ${name(d.profession)} / 副 ${d.subClass?name(d.subClass):'纯职'}`;
-  const mainUltimates=Object.entries(designUltimates).filter(([,v])=>v.cls===s.language).map(([k])=>k);
+  const mainUltimates=Object.entries(ULTIMATE_CLASSES).filter(([,v])=>v===s.language).map(([k])=>k);
   const p=s.pending;
   const visitRequest=uuid();
   app.innerHTML=`<main class="fb-shell s3-shell">${head}
@@ -124,11 +124,11 @@ export function mountCollection(app:HTMLElement,profile:string|null){
     const d=JSON.parse(textarea.value) as MatchDeck,report=previewOwnedDeck(s,d);subSelect.value=d.subClass??'';nameInput.value=d.name??'';if(mainUltimates.includes(d.ultimate))ultSelect.value=d.ultimate;
     container.innerHTML=`<p>主 ${report.main} / 副 ${report.sub} / 中立 ${report.neutral} · ${report.issues.length?'不可出战':'合法且已拥有'}</p><ul>${report.issues.map(i=>`<li>${i.slot===undefined?'':`第 ${i.slot+1} 槽 · `}${esc(i.reason)} (${esc(i.code)})</li>`).join('')}</ul>`;
     if(Array.isArray(d.cards)){
-     const choices=cards.filter(c=>c.owner===s.language||c.owner==='neutral'||unlocked&&c.owner===d.subClass&&!borrowReasons(s.language,c.id).length);
+     const choices=playableCards().filter(c=>c.owner===s.language||c.owner==='neutral'||unlocked&&c.owner===d.subClass&&!borrowReasons(s.language,c.id).length);
      container.innerHTML+=`<div class="s3-inventory">${d.cards.map((id,i)=>`<label>第 ${i+1} 槽 <select data-deck-index="${i}">${choices.some(c=>c.id===id)?'':option(id,id+'（待替换）',true)}${choices.map(c=>option(c.id,label(c.id)+' · '+(s.owned[c.id]??0)+'/'+c.copies,id===c.id)).join('')}</select></label>`).join('')}</div>`;
      container.querySelectorAll<HTMLSelectElement>('[data-deck-index]').forEach(el=>el.onchange=()=>{d.cards[Number(el.dataset.deckIndex)]=el.value as MatchDeck['cards'][number];textarea.value=JSON.stringify(d,null,2);preview();});
     }
-    list.innerHTML=cards.filter(c=>c.owner!=='neutral'&&c.owner!==s.language).map(c=>{
+    list.innerHTML=playableCards().filter(c=>c.owner!=='neutral'&&c.owner!==s.language).map(c=>{
      const reasons=[...(!unlocked?['第9局解锁']:[]),...(d.subClass!==c.owner?['不属于所选副职']:[]),...borrowReasons(s.language,c.id)];
      return `<span class="${reasons.length?'s3-missing':'s3-owned'}" aria-disabled="${!!reasons.length}">${esc(label(c.id))}<small> ${s.owned[c.id]??0}/${c.copies} ${esc(reasons.join('；'))}</small></span>`;
     }).join('');

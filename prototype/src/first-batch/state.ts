@@ -1,17 +1,19 @@
-import { FIRST_BATCH_BY_ID, KEYWORDS, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
+import { KEYWORDS, type CardBlueprint, type DesignId, type Keyword } from "../content/first-batch";
+import { getCard } from "./card-registry";
 import type {CandidateValue} from "./candidates";
 import type {UltimateId,UltimatePlan,AttackModifier} from "./ultimate";
 import type {Profession} from "./generation";
+import type {ActionWager,StanceKind,PivotSnapshot,HandFirstStrikeMark} from "./batch2-rules";
 export type Side = 0 | 1;
 export type WC = "n" | "v" | "a";
 export const other = (s: Side): Side => s === 0 ? 1 : 0;
 export const def = (id: DesignId): CardBlueprint => {
-  const card = FIRST_BATCH_BY_ID.get(id);
+  const card = getCard(id);
   if (!card) throw Error("unknown-card");
   return card;
 };
-export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number; targets?: number[]; targetUids?: number[]; direction?: "left"|"right"; wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[] };
-export type Affix = { id: DesignId; correct: boolean; uid?:number };
+export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number; targets?: number[]; targetUids?: number[]; direction?: "left"|"right"; wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[]; wagerAction?: ActionWager; stance?: StanceKind };
+export type Affix = { id: DesignId; correct: boolean; uid?:number; paidCost?:number };
 export type Card = { uid: number; id: DesignId; cost: number; affixes: Affix[]; future?:true };
 /** Instance tense, never a mutation of the blueprint. */
 export function isFuture(c:Pick<Card,"id"|"future">){return c.future===true||def(c.id).mechanics.includes("future");}
@@ -24,7 +26,7 @@ export type Unit = {
   keywords: Keyword[]; temporary: Partial<Record<Keyword, number>>; extra: boolean; frozen: boolean;
   newThisRound: boolean; form?: 0 | 1; token?: boolean; copied?:true; components?:UnitComponent[]; verifiedPermanent?:Keyword[];
 };
-export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; publicSourceUids?:number[]; historyOrigins?:number[]; futureStatus?: "pending"|"arrived"|"failed"; playUid?:number; autoAffixFallback?:true };
+export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; publicSourceUids?:number[]; historyOrigins?:number[]; futureStatus?: "pending"|"arrived"|"failed"; playUid?:number; autoAffixFallback?:true; pivot?:PivotSnapshot };
 export type ChronicleRecord={origin:number;id:DesignId;entityUid?:number;pending?:true;keywords:Keyword[]};
 /** A first attempt keeps the historic numeric identity; a retried paid
  * action allocates a new origin. Physical card/entity/component UIDs stay
@@ -58,7 +60,7 @@ export type Player = {
 };
 export type Snapshot = readonly [readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[], readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[]];
 export type Trace = {round:number; phase:string; event:string; data:unknown};
-export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; delayedMarks?:DelayedMark[]; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]]; match?:MatchRules; result?:MatchResult };
+export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean;source?:"en19"|"sakiyomi"}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; delayedMarks?:DelayedMark[]; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]]; handMarks?:HandFirstStrikeMark[]; suppressedKeywords?:Record<number,Keyword[]>; damageReductions?:Record<number,number>; match?:MatchRules; result?:MatchResult };
 export const uid = (g:State) => g.nextUid++;
 export const card = (g:State,id:DesignId, cost=def(id).cost):Card => ({uid:uid(g),id,cost,affixes:[]});
 export function log(g:State,event:string,data:unknown={}) { g.trace.push({round:g.round,phase:g.phase,event,data:structuredClone(data)}); }
@@ -189,6 +191,7 @@ export function sharedWords(round:number,board:readonly (Unit|null)[]){
   });
 }
 export function keyword(g:State,u:Unit,k:Keyword) {
+  if(g.suppressedKeywords?.[u.uid]?.includes(k))return false;
   return ownKeyword(g.round,u,k)||g.players.some(p=>boardKeyword(g.round,p.board,u,k)||g.match&&k==='firstStrike'&&p.streak>=5&&p.upgrades?.includes('shiru')&&p.board.includes(u));
 }
 /** Damage/reborn spends exactly one live source; removal effects still only
@@ -303,7 +306,7 @@ export function endMatch(g:State,reason:MatchResult['reason']='hero'){
   const winner=reason==='round-limit'||reason==='aborted'||a===b?-1:a>b?0:1;
   g.result={winner,reason,round:g.round,hp:[a,b]};g.phase='finished';
   for(const p of g.players){p.plans=[];p.futures=[];p.heroShield=false;delete p.startingBarrier;delete p.pendingReturns;delete p.planningMove;delete p.moveLocked;delete p.moveAvailable;delete p.upgradeSelection;if(p.ultimate){delete p.ultimate.readyRound;delete p.ultimate.plan;delete p.ultimate.affixCandidates;delete p.ultimate.releasedWindow;}}
-  g.priority=[];delete g.delayedMarks;delete g.attackModifiers;delete g.zh13Sources;
+  g.priority=[];delete g.delayedMarks;delete g.attackModifiers;delete g.zh13Sources;delete g.handMarks;delete g.suppressedKeywords;delete g.damageReductions;
   log(g,'match-end',g.result);return true;
 }
 /** Exactly one original failed attempt; no refund, re-award or success record. */

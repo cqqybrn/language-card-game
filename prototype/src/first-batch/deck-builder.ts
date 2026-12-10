@@ -1,9 +1,10 @@
-﻿import { designDecks, designUltimates } from '../content/deck-catalog';
-import { FIRST_BATCH_BY_ID, type DesignId } from '../content/first-batch';
+﻿import { designDecks } from '../content/deck-catalog';
+import type { DesignId } from '../content/first-batch';
+import { getCard } from './card-registry';
 import { bound } from './handlers';
 import { AFFIX_IDS } from './affix';
 import type { Profession } from './generation';
-import type { UltimateId } from './ultimate';
+import { ULTIMATE_CLASSES, type UltimateId } from './ultimate';
 import {borrowReasons} from './subclass-rules';
 
 /** Local development inventory, not a statement of account ownership. */
@@ -17,12 +18,12 @@ export function inspectMatchDeck(raw:unknown,owned?:Readonly<Record<string,numbe
   const d=raw as Partial<MatchDeck>;
   if(d.version!==1||d.profile!=='first-batch'||typeof d.name!=='string'||!d.name.trim())add('identity','卡组名称、版本或配置标识无效');
   if(!['zh','en','ja'].includes(d.profession??''))add('profession','主职业必须为已开放职业');
-  if(!d.ultimate||!Object.hasOwn(designUltimates,d.ultimate)||designUltimates[d.ultimate].cls!==d.profession)add('ultimate','必须恰选1个主职合法大招');
+  if(!d.ultimate||!Object.hasOwn(ULTIMATE_CLASSES,d.ultimate)||ULTIMATE_CLASSES[d.ultimate]!==d.profession)add('ultimate','必须恰选1个主职合法大招');
   if(!Array.isArray(d.cards)||d.cards.length!==20)add('size','整套卡组必须恰好20张');
   if(d.subClass!=null&&(!['zh','en','ja'].includes(d.subClass)||d.subClass===d.profession))add('sub_class','副职必须为另一已开放职业');
   const counts=new Map<string,number>(),idCounts=new Map<string,number>(),borrowed=new Set<string>();let legends=0,affixes=0;
   for(const [slot,id] of (Array.isArray(d.cards)?d.cards:[]).entries()){
-    const c=FIRST_BATCH_BY_ID.get(id);
+    const c=getCard(id);
     if(typeof id!=='string'||!c||!(bound(id)||AFFIX_IDS.includes(id as typeof AFFIX_IDS[number]))){add('unknown_or_derived:'+String(id),'未知或派生牌',slot);continue;}
     if(c.cls==='neutral'){neutral++;if(neutral>8)add('neutral_limit','中立最多8张',slot);}
     else if(c.cls===d.profession)main++;
