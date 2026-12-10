@@ -2,7 +2,7 @@ import {borrowOrigins} from "./budget";
 import {candidateContext,makeSelection,selectionValues,type CandidateSelection,type CandidateValue} from "./candidates";
 import type {Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
-import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFuture, uid as allocateUid, type Play, type State, type Side, type Player, type Choice, type WC } from "./state";
+import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFuture, planningState, planningBoard, legalPlanningMove, sharedWords, type PlanningMove, uid as allocateUid, type Play, type State, type Side, type Player, type Choice, type WC } from "./state";
 import { bound, HANDLERS } from "./handlers";
 import { planUltimate, freezeWordcraft, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
 import type {MidResult,GiftEvent,WindowInfo} from "./mid-window";
@@ -13,7 +13,7 @@ export type Question = {id:string; prompt:string; options:readonly string[]; cls
 /** Trusted server adapter. Client receives only Question, never correct choice. */
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
 export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null]};
-export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]};
+export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]}|{op:"plan-move";side:Side;move:{uid:number;dest:number}|null};
 type Pending={uid:number;choice:Choice;question:Question;host?:number;selection?:CandidateSelection;paidPool?:CandidateValue[]};
 export class FirstBatchGame {
   #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0];
@@ -33,7 +33,8 @@ export class FirstBatchGame {
   /** Trusted audit only, not exposed to player clients. */
   audit(){return structuredClone({state:this.#g,commands:this.#commands});}
   view(s:Side){const g=this.#g,p=g.players[s],e=g.players[s===0?1:0],{deck,...own}=p;
-    return structuredClone({round:g.round,phase:g.phase,own:{...own,deckCount:deck.length},selection:this.#pending[s]?.selection??null,enemy:{hp:e.hp,board:e.board,committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
+    const ownShare=sharedWords(g.round,p.board),enemyShare=sharedWords(g.round,e.board),preview=p.planningMove?planningBoard(p):undefined;
+    return structuredClone({round:g.round,phase:g.phase,...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:this.#pending[s]?.selection??null,enemy:{hp:e.hp,board:e.board,...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
   #check(s:Side,allowFrozen=false){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");if(!allowFrozen&&this.#g.players[s].ultimate?.affixCandidates!==undefined)throw Error("wordcraft-plan-locked");}
   #cost(s:Side,x:ReturnType<typeof card>){
     const d=this.#g.players[s].discount;return d&&d.round===this.#g.round&&def(x.id).type===d.type&&x.cost>0?Math.max(1,x.cost-2):x.cost;
@@ -51,13 +52,14 @@ export class FirstBatchGame {
         if(!Array.isArray(v)||new Set(v).size!==v.length||!v.every(x=>k==="keywords"?KEYWORDS.includes(x):Number.isSafeInteger(x)&&x>0&&(k==="targetUids"||x<=6)))throw Error("invalid-choice-list");
       }else throw Error("invalid-choice-field");
     }
-    const g=this.#g,p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
+    const g=planningState(this.#g,s),p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
     if(!bound(x.id))throw Error("handler-unbound:"+x.id);const d=def(x.id);if(c.wordUid!==undefined&&!p.words.some(w=>w.uid===c.wordUid))throw Error("illegal-word-uid");if(d.type==="affix")throw Error("use-attach");
     if(p.energy<this.#cost(s,x))throw Error("insufficient-energy");
     const e=s===0?1:0, planned=(i:number)=>p.plans.some(q=>q.choice.slot===i&&def(q.card.id).type==="minion"&&!isFuture(q.card));
     const ally=(i:number)=>exists(g,s,i)&&(!!at(g,s,i)||planned(i)||p.futures.some(q=>q.choice.slot===i&&q.round===g.round&&def(q.card.id).type==="minion"));
     if(d.type==="minion"){
       if(c.slot===undefined||!open(g,s,c.slot))throw Error("illegal-slot");
+      if(p.planningMove?.dest===c.slot)throw Error("planned-slot");
       if(p.plans.some(q=>q.choice.slot===c.slot&&def(q.card.id).type==="minion"&&(isFuture(q.card)===isFuture(x)))&&!d.mechanics.includes("merge"))throw Error("planned-slot");
       if(reserved(g,s,c.slot)&&!isFuture(x))throw Error("reserved-slot");
       if(d.forms&&c.form!==0&&c.form!==1)throw Error("form-required");
@@ -72,12 +74,13 @@ export class FirstBatchGame {
     if(c.bonusTarget!==undefined&&x.id!=="en23"&&(!c.target||Math.abs(c.target-c.bonusTarget)!==1||!exists(g,e,c.bonusTarget)))throw Error("illegal-neighbor");
     if(c.affixTarget!==undefined){const anchor=d.type==="minion"?c.slot:c.target;if(!anchor||Math.abs(anchor-c.affixTarget)!==1||!exists(g,e,c.affixTarget)||!x.affixes.some(a=>a.id==="en02"&&a.correct))throw Error("illegal-affix-target");}
     if(c.repeatTarget!==undefined&&(!x.affixes.some(a=>a.id==="en05"&&a.correct)||!(x.id==="en19"?c.repeatTarget!==1&&c.repeatTarget!==c.target&&ally(c.repeatTarget)&&exists(g,e,c.repeatTarget):x.id==="nu04"?Math.abs(c.repeatTarget-c.slot!)===1&&ally(c.repeatTarget):exists(g,e,c.repeatTarget))))throw Error("illegal-repeat-target");
+    if(p.planningMove&&(x.id==="zh11"&&c.target===p.planningMove.dest||x.id==="zh14"&&c.targets?.includes(p.planningMove.dest)))throw Error("planned-slot");
     const reason=HANDLERS[x.id]?.validate?.({g,side:s,card:x,choice:c,ally,planned});if(reason)throw Error(reason);
     return x;
   }
   #pay(s:Side,uid:number,c:Choice,correct:boolean,selection?:CandidateValue[],paidPool?:CandidateValue[]){
     const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x),handler=HANDLERS[x.id];
-    const pool=paidPool??(handler?.paid?handler.candidates?.(candidateContext(g,s,x,c)).pool:undefined)??[];
+    const pool=paidPool??(handler?.paid?handler.candidates?.(candidateContext(planningState(g,s),s,x,c)).pool:undefined)??[];
     p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0)delete p.discount;
     p.hand.splice(p.hand.indexOf(x),1);
     const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(x.id==="nu16"?{publicOrigins:borrowOrigins(g,s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{})};
@@ -114,7 +117,7 @@ export class FirstBatchGame {
         if(q.host!==undefined)this.#attach(s,q.uid,q.host);
         const correct=this.questions.grade(s,cmd.id,cmd.answer);
         const handler=x?HANDLERS[x.id]:undefined;
-        const spec=x&&(correct||handler?.paid)?handler?.candidates?.(candidateContext(this.#g,s,x,q.choice)):undefined;
+        const spec=x&&(correct||handler?.paid)?handler?.candidates?.(candidateContext(planningState(this.#g,s),s,x,q.choice)):undefined;
         if(handler?.paid&&spec)q.paidPool=structuredClone(spec.pool) as CandidateValue[];
         if(correct&&spec){
           const request=makeSelection(this.#g,s,q.uid,++this.#serial[s],spec);
@@ -128,8 +131,17 @@ export class FirstBatchGame {
         this.#finish(s,q,true,values);log(this.#g,"selection",{side:s,token:cmd.token,values});break;}
       case "cancel":{const s=cmd.side,q=this.#pending[s];if(!q?.selection||q.selection.token!==cmd.token)throw Error("invalid-selection-token");
         throw Error("selection-locked");}
+      case "plan-move":{
+        const s=cmd.side;this.#check(s);const g=this.#g,p=g.players[s];
+        if(!p.moveAvailable)throw Error("move-unavailable");
+        if(cmd.move===null){delete p.planningMove;break;}
+        const {uid,dest}=cmd.move;
+        const from=p.board.findIndex(u=>u?.uid===uid)+1,m:PlanningMove={uid,from,dest};
+        if(!Number.isSafeInteger(uid)||!Number.isSafeInteger(dest)||!legalPlanningMove(g,s,m))throw Error("illegal-planning-move");
+        p.planningMove=m;break;
+      }
       case "freeze-wordcraft":this.#check(cmd.side);freezeWordcraft(this.#g,cmd.side);break;
-      case "plan-ultimate":this.#check(cmd.side,true);planUltimate(this.#g,cmd.side,cmd.plan);break;
+      case "plan-ultimate":this.#check(cmd.side,true);planUltimate(planningState(this.#g,cmd.side),cmd.side,cmd.plan);break;
       case "compose":composeUltimate(this.#g,cmd.side,cmd.uids);break;
       case "commit":{const s=cmd.side,q=this.#pending[s];
         if(q?.selection){

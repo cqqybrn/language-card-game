@@ -532,11 +532,9 @@ test("all independently completed Chinese cards use actual independent n/v/a que
     zh02:{target:1,direction:"right"},zh10:{slot:3,target:4},zh11:{target:3},zh12:{target:1},
     zh16:{target:1},zh21:{target:1},zh23:{target:3},zh25:{direction:"right"},
   };
-  const blocked:DesignId[]=["zh18","zh27","zh30"];
   for(const cls of ["n","v","a"] as const)for(let n=1;n<=30;n++){
     const id=("zh"+String(n).padStart(2,"0")) as DesignId,d=FIRST_BATCH_BY_ID.get(id)!;
     const x=fixture([["nu06","nu06",id],[]],[[],[]],cls);x.begin();
-    if(blocked.includes(id))continue; // Shared host work, not asserted by this slice.
     x.play(0,"nu06",{slot:1});x.play(0,"nu06",{slot:2});
     const choice=choices[id]??(d.type==="minion"?{slot:3}:{});
     x.play(0,id,choice,true);x.end();

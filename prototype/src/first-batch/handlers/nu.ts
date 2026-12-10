@@ -1,7 +1,7 @@
 import {recordBaseTarget,nativeRecord,baseComponent,budgetAvailable,extra,borrowOrigins} from "../budget";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {KEYWORDS,type Keyword} from "../../content/first-batch";
-import { isFuture,at, other, grant, keyword, def, empty, exists, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
+import { isFuture,at, other, grant, keyword, boardKeyword, ownKeyword, def, empty, exists, summon, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, wordTargets } from "../targeting";
 import { self, bonus, type Handler, type UnitContext } from "../handler-api";
@@ -12,9 +12,12 @@ const randomWord=(g:State,s:Side)=>word(g,s,random(g,classes)!);
 const noTarget=(g:State,s:Side,id:string)=>log(g,"no-target",{s,id});
 const priorPlays=({g,side:s,unit}:UnitContext,id:string)=>g.players[s].allHistory.filter(p=>p.card.id===id&&unit.origins.includes(p.card.uid));
 const used=(g:State,event:string,origin:number,round?:number)=>g.trace.filter(t=>t.event===event&&(round===undefined||t.round===round)&&(t.data as {origin?:number}).origin===origin);
-const publicEnemyPool=(board:readonly (Unit|null)[],round:number)=>{
+const publicEnemyPool=(board:readonly (Unit|null)[],round:number,projected=false)=>{
   const units=board.flatMap((u,i)=>u?[{slot:i+1,u}]:[]);
-  const preferred=units.filter(({u})=>u.keywords.includes("shield")||u.keywords.includes("stealth")||(u.temporary.shield??0)>=round||(u.temporary.stealth??0)>=round);
+  // CandidateContext already projects live effective public visibility. Do
+  // not infer a second source from those detached projected words.
+  const active=(u:Unit,k:"shield"|"stealth")=>projected?ownKeyword(round,u,k):boardKeyword(round,board,u,k);
+  const preferred=units.filter(({u})=>active(u,"shield")||active(u,"stealth"));
   return preferred.length?preferred:units;
 };
 const permanent=(units:readonly (Unit|null)[])=>KEYWORDS.filter(k=>units.some(u=>u?.keywords.includes(k)));
@@ -105,7 +108,7 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       if(choice.target!==undefined&&!publicEnemyPool(g.players[other(s)].board,g.round).some(x=>x.slot===choice.target))return "illegal-enemy-target";
       if(choice.targetUid!==undefined&&!publicEnemyPool(g.players[other(s)].board,g.round).some(x=>x.u.uid===choice.targetUid&&(choice.target===undefined||choice.target===x.slot)))return "illegal-enemy-uid";
     },
-    candidates:c=>({pool:publicEnemyPool(c.enemyBoard,c.round).filter(x=>(c.choice.target===undefined||c.choice.target===x.slot)&&(c.choice.targetUid===undefined||c.choice.targetUid===x.u.uid)).map(x=>({kind:"unit",uid:x.u.uid})),count:1}),
+    candidates:c=>({pool:publicEnemyPool(c.enemyBoard,c.round,true).filter(x=>(c.choice.target===undefined||c.choice.target===x.slot)&&(c.choice.targetUid===undefined||c.choice.targetUid===x.u.uid)).map(x=>({kind:"unit",uid:x.u.uid})),count:1}),
     ordinary:c=>{
       const {g,side:s,play:p}=c;
       const pool=publicEnemyPool(g.players[other(s)].board,g.round);
@@ -117,6 +120,11 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       damage(g,other(s),pick.slot,2);
     }
   },
+  nu12:{ordinary:c=>{
+    const {g,side:s,play:p}=c,u=self(c);if(!u)return;
+    const i=g.players[s].board.indexOf(u)+1;
+    for(const j of adjacent(i)){const ship=summon(g,s,j,"treasure-ship",2,2);if(ship&&p.correct)grant(ship,"shield");}
+  }},
   nu13:{
     validate:({g,side:s,choice})=>{
       if(choice.wordUid===undefined&&choice.wordClass===undefined){

@@ -14,7 +14,7 @@ export type D1Config = Config & { languages: [D1Language, D1Language]; rank: "D1
 export const SHORT_LIMIT_MS = 3000;
 const SIDES = [0, 1] as const;
 type SideCommand = Extract<Command, {side: Side}>;
-export type PlayerCommand = {op:"prepare";uid:number;choice:Choice} |
+export type PlayerCommand = {op:"plan-move";move:{uid:number;dest:number}|null} | {op:"prepare";uid:number;choice:Choice} |
   {op:"attach";uid:number;host:number} | {op:"exchange";uid:number} | {op:"commit"} |
   {op:"answer";requestId:string;answer:number} | {op:"select";token:string;ids:string[]} |
   {op:"cancel";token:string}|{op:"compose";uids:number[]}|{op:"freeze-wordcraft"}|{op:"plan-ultimate";plan:UltimatePlan|null}|{op:"mid-answer";windowId:string;requestId:string;answer:number};
@@ -94,6 +94,7 @@ function choice(raw:unknown):Choice {
 function parse(raw:unknown):PlayerCommand {
   const c=record(raw);
   switch(c.op){
+    case "plan-move":{exact(c,["op","move"]);if(c.move===null)return {op:c.op,move:null};const m=record(c.move);exact(m,["uid","dest"]);return {op:c.op,move:{uid:positive(m.uid),dest:positive(m.dest)}};}
     case "compose":exact(c,["op","uids"]);return {op:c.op,uids:list(c.uids,x=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0,"illegal-composition") as number[]};
     case "freeze-wordcraft":exact(c,["op"]);return {op:c.op};
     case "plan-ultimate":{exact(c,["op","plan"]);if(c.plan===null)return {op:c.op,plan:null};

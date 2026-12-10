@@ -1,6 +1,6 @@
-import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, snapshot, open, exists, log, def, draw, random, word, isFuture, reserved, returnPaid, retryReturns, trimWords, type State, type Side, type Play } from "./state";
+import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, snapshot, open, exists, log, def, draw, random, word, isFuture, reserved, returnPaid, retryReturns, trimWords, legalPlanningMove, move, clearTemporary, type State, type Side, type Play } from "./state";
 import { HANDLERS, type Context } from "./handlers";
-import { combat } from "./combat";
+import { combat, destroy } from "./combat";
 import {affixPlacement,affixBefore,affixAfter} from "./affix";
 import {resolveUltimatePhase, clearUltimateRound} from "./ultimate";
 const order=(g:State):Side[]=>[g.first,other(g.first)];
@@ -9,7 +9,7 @@ function unitPhase(g:State,hook:"roundStart"|"afterCombat"|"roundEnd"){
   for(const s of order(g)){
     const initial=g.players[s].board.flatMap(u=>u?[u.uid]:[]);
     for(const uid of initial){const unit=findUnit(g,s,uid);if(!unit)continue;const slot=g.players[s].board.indexOf(unit)+1;
-      for(const id of unit.ids)HANDLERS[id]?.[hook]?.({g,side:s,unit,slot});
+      const ids=unit.ids;for(const id of ids){if(unit.ids!==ids)break;HANDLERS[id]?.[hook]?.({g,side:s,unit,slot});}
     }
   }
 }
@@ -26,11 +26,17 @@ export function startRound(g:State,energy:number) {
     if(a.hp<=b.hp-6&&a.count<=b.count){draw(p);word(g,s,random(g,["n","v","a"] as const)!);p.heroShield=true;log(g,"backwater",{s});}
   }
   unitPhase(g,"roundStart");
+  for(const s of order(g)){const p=g.players[s];delete p.planningMove;if(has(g,s,"zh27"))p.moveAvailable=true;else delete p.moveAvailable;}
   phase(g,"planning");
 }
 export function resolve(g:State) {
   const plays:[Play[],Play[]]=[[],[]];
   phase(g,"1-placement");
+  // Both boards move before either side receives any placements/arrivals.
+  for(const s of order(g)){const p=g.players[s],m=p.planningMove;
+    if(m){if(legalPlanningMove(g,s,m))move(g,s,m.uid,m.dest);else log(g,"no-target",{s,id:"zh27",uid:m.uid});}
+    delete p.planningMove;delete p.moveAvailable;
+  }
   for(const s of order(g)){
     const p=g.players[s];const arrivals=p.futures.filter(x=>x.round===g.round);p.futures=p.futures.filter(x=>x.round!==g.round);
     plays[s]=[...arrivals,...p.plans.filter(x=>!isFuture(x.card))];
@@ -91,7 +97,14 @@ export function resolve(g:State) {
 }
 export function finishRound(g:State){
   phase(g,"7-combat");if(g.players.every(p=>p.hp>0))combat(g,(side,slot,unit)=>{for(const id of unit.ids)HANDLERS[id]?.afterHeroAttack?.({g,side,slot,unit});});
-  phase(g,"7-afterCombat");if(g.players.every(p=>p.hp>0))unitPhase(g,"afterCombat");
+  phase(g,"7-afterCombat");if(g.players.every(p=>p.hp>0)){
+    unitPhase(g,"afterCombat");
+    for(const mark of g.delayedMarks??[])if(mark.due===g.round){
+      const s=other(mark.side),applied=destroy(g,s,mark.slot,mark.uid);
+      log(g,"en26-due",{...mark,applied});if(!applied)log(g,"no-target",{s:mark.side,id:"en26",uid:mark.uid,slot:mark.slot,reason:"marked-uid-gone"});
+    }
+  }
+  if(g.delayedMarks){g.delayedMarks=g.delayedMarks.filter(m=>m.due>g.round&&g.players.every(p=>p.hp>0));if(!g.delayedMarks.length)delete g.delayedMarks;}
   phase(g,"7-roundEnd");if(g.players.every(p=>p.hp>0))unitPhase(g,"roundEnd");
   for(const s of order(g))for(const entry of g.zh13Sources?.[s]??[]){
     const u=exactUnit(g,s,entry.uid);
@@ -99,7 +112,7 @@ export function finishRound(g:State){
   }
   delete g.zh13Sources;
   g.priority=[];
-  for(const p of g.players){p.heroShield=false;if(g.players.some(q=>q.hp<=0))delete p.pendingReturns;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)delete u.temporary[k as keyof typeof u.temporary];}}
+  for(const p of g.players){p.heroShield=false;if(g.players.some(q=>q.hp<=0))delete p.pendingReturns;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)clearTemporary(u,k as keyof typeof u.temporary);}}
   clearUltimateRound(g);
   phase(g,"settled");log(g,"settled",{players:g.players,rng:g.rng});
 }

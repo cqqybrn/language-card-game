@@ -2,8 +2,8 @@ import {KEYWORDS,type Keyword} from "../../content/first-batch";
 import {deckMerges,resolveSelection,type CandidateContext,type CandidateValue} from "../candidates";
 import {takeDeck} from "../generation";
 import {copyOrigin,extra,nativeRecord} from "../budget";
-import {isFuture,at,other,findUnit,grant,keyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,effectiveOrigins,type State,type Side,type Unit} from "../state";
-import {damage,hero} from "../combat";
+import {isFuture,at,other,findUnit,grant,keyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,effectiveOrigins,playIdentity,type State,type Side,type Unit} from "../state";
+import {damage,hero,destroy} from "../combat";
 import {adjacent,legalEnemy,select,directionalSlot} from "../targeting";
 import {self,bonus,type Handler,type Context,type PlanContext} from "../handler-api";
 
@@ -122,7 +122,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       const pool=adjacent(i).filter(j=>empty(g,s,j));
       const preference=p.correct&&p.unitUid===u.uid?p.choice.direction:undefined;
       const j=select(g,pool,directionalSlot(i,preference));
-      log(g,"zh09-choice",{s,sourceUid:p.card.uid,sourceUnitUid:p.unitUid,unitUid:u.uid,preference:preference??null,candidates:pool,actualSlot:j??null});
+      log(g,"zh09-choice",{s,sourceUid:p.card.uid,...(p.playUid!==undefined?{playUid:playIdentity(p)}:{}),sourceUnitUid:p.unitUid,unitUid:u.uid,preference:preference??null,candidates:pool,actualSlot:j??null});
       if(j!==undefined)summon(g,s,j,"ink",1,1);
       else {grant(u,"shield",g.round);log(g,"zh09-shield",{s,uid:u.uid,until:g.round});}
     }
@@ -163,7 +163,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(j!==undefined)grant(at(c.g,c.side,j),"shield");
     if(c.play.correct)grant(u,"stealth",c.g.round);
   }},
-  // zh18 requires a live continuous keyword source in shared state/combat.
+  zh18:{}, // Live symmetric source, queried by shared state/combat.
   zh19:{...bonus("shield"),afterCombat:({g,side:s,unit:u,slot:i})=>{
     const j=opposite(i);if(j!==undefined&&at(g,s,j))u.hp=Math.min(u.maxHp,u.hp+2);
   }},
@@ -209,7 +209,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(!moved){const i=slots.find(j=>legalEnemy(g,s,j));if(i!==undefined)damage(g,e,i,2);else noTarget(c,"enemy");}
   }},
   zh26:{}, // Sixth-slot legality and future fallback are shared core rules.
-  // zh27 requires a once-per-round public planning move command.
+  zh27:{}, // Private planning command and step-one recheck in core.
   zh28:{
     validate:c=>c.choice.target!==undefined&&!legalEnemy(c.g,c.side,c.choice.target)?"illegal-enemy-target":undefined,
     ordinary:c=>{
@@ -228,6 +228,21 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     }
   },
   zh29:{ordinary:c=>{const words=c.g.players[c.side].words.filter(w=>w.resourceClass!=="w");for(const w of words.slice(0,c.play.correct?2:1))w.resourceClass="w";}},
-  // zh30 requires a shared direct-destruction/death-record primitive; a
-  // numeric damage surrogate would incorrectly spend shields/reborn.
+  zh30:{
+    validate:c=>{const j=c.choice.target;if(j!==undefined&&(!exists(c.g,other(c.side),j)||!c.ally(j)||at(c.g,other(c.side),j)))return "illegal-destination";},
+    ordinary:c=>{
+      const {g,side:s,play:p}=c,e=other(s),u=self(c);if(!u)return;
+      const i=g.players[s].board.indexOf(u)+1,enemy=at(g,e,i);
+      if(!exists(g,e,i)){noTarget(c,"missing-opposing-slot");return;}
+      if(!enemy){grant(u,"shield");return;}
+      if(!legalEnemy(g,s,i)){noTarget(c,"hidden-enemy");return;}
+      const targetUid=enemy.uid;
+      const pool=slots.filter(j=>empty(g,e,j)&&!!at(g,s,j));
+      const dest=select<number>(g,pool,p.correct?p.choice.target:undefined);
+      log(g,"zh30-bound",{s,uid:targetUid,slot:i,dest:dest??null});
+      if(at(g,e,i)?.uid!==targetUid||!legalEnemy(g,s,i)){noTarget(c,"invalid-bound-enemy");return;}
+      if(dest===undefined)destroy(g,e,i,targetUid);
+      else if(!move(g,e,targetUid,dest))noTarget(c,"invalid-destination");
+    }
+  },
 };
