@@ -2,7 +2,7 @@ import {KEYWORDS,type Keyword} from "../../content/first-batch";
 import {deckMerges,resolveSelection,type CandidateContext,type CandidateValue} from "../candidates";
 import {takeDeck} from "../generation";
 import {copyOrigin,extra,nativeRecord} from "../budget";
-import {isFuture,at,other,findUnit,grant,keyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,effectiveOrigins,playIdentity,type State,type Side,type Unit} from "../state";
+import {isFuture,at,other,findUnit,grant,ownKeyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,effectiveOrigins,playIdentity,type State,type Side,type Unit} from "../state";
 import {damage,hero,destroy} from "../combat";
 import {adjacent,legalEnemy,select,directionalSlot} from "../targeting";
 import {self,bonus,type Handler,type Context,type PlanContext} from "../handler-api";
@@ -23,7 +23,7 @@ function mergedParticipants(g:State,s:Side,u:Unit){
     const originals=[...new Map(records.filter(r=>r.card.id==="zh04"&&u.origins.includes(r.card.uid)).map(r=>[r.card.uid,r])).values()];
     if(originals.length){
       grant(u,"firstStrike");
-      const shieldGranted=!keyword(g,u,"shield")&&originals.some(r=>r.correct);
+      const shieldGranted=!ownKeyword(g.round,u,"shield")&&originals.some(r=>r.correct);
       if(shieldGranted)grant(u,"shield");
       log(g,"zh04-merge",{s,uid:u.uid,sourceUids:originals.map(r=>r.card.uid),shieldGranted});
     }
@@ -169,14 +169,14 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   }},
   zh20:{ordinary:c=>{const {g,side:s,play:p}=c,b=g.players[s].board;
     [b[0],b[4]]=[b[4],b[0]];[b[1],b[3]]=[b[3],b[1]];
-    if(p.correct){const legal=b.filter((u):u is Unit=>!!u&&!keyword(g,u,"shield"));const preferred=findUnit(g,s,p.choice.targetUid);grant(select(g,legal,preferred??undefined)??null,"shield");}
+    if(p.correct){const legal=b.filter((u):u is Unit=>!!u&&!ownKeyword(g.round,u,"shield"));const preferred=findUnit(g,s,p.choice.targetUid);grant(select(g,legal,preferred??undefined)??null,"shield");}
   }},
   zh21:{
     validate:validAlly,
     candidates:c=>({pool:KEYWORDS.filter(k=>!plannedKeywords(c).includes(k)).map(keyword=>({kind:"keyword",keyword})),count:1,sample:3}),
     ordinary:c=>{
       const {g,side:s,play:p}=c,u=at(g,s,p.choice.target!);if(!u){noTarget(c,"ally");return;}
-      const pool:CandidateValue[]=KEYWORDS.filter(k=>!keyword(g,u,k)).map(keyword=>({kind:"keyword",keyword}));
+      const pool:CandidateValue[]=KEYWORDS.filter(k=>!ownKeyword(g.round,u,k)).map(keyword=>({kind:"keyword",keyword}));
       const k=resolveSelection(g,pool,1,p.correct?p.selection:undefined)[0];
       if(k?.kind==="keyword")grant(u,k.keyword);else log(g,"redundant",{s,id:p.card.id});
     },

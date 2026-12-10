@@ -34,7 +34,7 @@ export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; que
 export type PlanningMove={uid:number;from:number;dest:number};
 export type DelayedMark={side:Side;slot:number;uid:number;due:number;sourceUid:number;playUid:number};
 export type Player = {
-  moveAvailable?:true; planningMove?:PlanningMove;
+  moveAvailable?:true; planningMove?:PlanningMove; moveLocked?:true;
   profession?: Profession; hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
   words: Word[]; streak: number; asked: number; right: number;
   plans: Play[]; futures: Play[]; history: Play[]; lastHistory: Play[];

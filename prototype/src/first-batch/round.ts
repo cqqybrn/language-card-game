@@ -26,7 +26,7 @@ export function startRound(g:State,energy:number) {
     if(a.hp<=b.hp-6&&a.count<=b.count){draw(p);word(g,s,random(g,["n","v","a"] as const)!);p.heroShield=true;log(g,"backwater",{s});}
   }
   unitPhase(g,"roundStart");
-  for(const s of order(g)){const p=g.players[s];delete p.planningMove;if(has(g,s,"zh27"))p.moveAvailable=true;else delete p.moveAvailable;}
+  for(const s of order(g)){const p=g.players[s];delete p.planningMove;delete p.moveLocked;if(has(g,s,"zh27"))p.moveAvailable=true;else delete p.moveAvailable;}
   phase(g,"planning");
 }
 export function resolve(g:State) {
@@ -35,7 +35,7 @@ export function resolve(g:State) {
   // Both boards move before either side receives any placements/arrivals.
   for(const s of order(g)){const p=g.players[s],m=p.planningMove;
     if(m){if(legalPlanningMove(g,s,m))move(g,s,m.uid,m.dest);else log(g,"no-target",{s,id:"zh27",uid:m.uid});}
-    delete p.planningMove;delete p.moveAvailable;
+    delete p.planningMove;delete p.moveAvailable;delete p.moveLocked;
   }
   for(const s of order(g)){
     const p=g.players[s];const arrivals=p.futures.filter(x=>x.round===g.round);p.futures=p.futures.filter(x=>x.round!==g.round);

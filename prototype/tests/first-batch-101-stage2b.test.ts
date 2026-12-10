@@ -3,21 +3,25 @@ import assert from "node:assert/strict";
 import {D1Host,replayD1,type D1Config} from "../src/first-batch/d1-adapter";
 import {FirstBatchGame,type Config,type Questions} from "../src/first-batch/game";
 import {KEYWORDS,type DesignId} from "../src/content/first-batch";
-import {at,grant,remove,move,keyword,verifiedPermanentKeywords,components,deathDefinition,locate,legalPlanningMove,type Side,type Choice} from "../src/first-batch/state";
+import {at,grant,remove,move,keyword,ownKeyword,verifiedPermanentKeywords,components,deathDefinition,locate,legalPlanningMove,snapshot,type Side,type Choice} from "../src/first-batch/state";
 import {damage,destroy} from "../src/first-batch/combat";
 import {finishRound,resolve} from "../src/first-batch/round";
 import {legalEnemy} from "../src/first-batch/targeting";
+import {baseComponent,nativeRecord} from "../src/first-batch/budget";
+import {settleUltimate,type UltimateId,type UltimatePlan} from "../src/first-batch/ultimate";
+import {boundFixture,wordcraftFixture} from "../src/first-batch/ultimate-entry";
+import type {CandidateOption} from "../src/first-batch/candidates";
 
 async function d1(hands:Config["hands"],languages:D1Config["languages"]=["zh","en"],extra:Partial<D1Config>={}){
   let now=1000;
   const host=await D1Host.create({seed:77,energy:100,hp:300,rank:"D1",languages,hands,...extra},()=>now);
   const c=[host.forSide(0),host.forSide(1)] as const;
-  const paid=(s:Side,id:DesignId,choice:Choice,correct=false)=>{
+  const paid=(s:Side,id:DesignId,choice:Choice,correct=false,pick?:(options:CandidateOption[])=>string[])=>{
     const uid=c[s].view().own.hand.find(a=>a.id===id)!.uid;
     const v=c[s].send({op:"prepare",uid,choice});
     if(v.question){const e=host.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);
       now+=100;c[s].send({op:"answer",requestId:v.question.requestId,answer:correct?e.issued.q.answer:(e.issued.q.answer+1)%v.question.options.length});}
-    const sel=c[s].view().selection;if(sel)c[s].send({op:"select",token:sel.token,ids:sel.options.slice(0,sel.count).map(o=>o.id)});
+    const sel=c[s].view().selection;if(sel)c[s].send({op:"select",token:sel.token,ids:pick?pick(sel.options):sel.options.slice(0,sel.count).map(o=>o.id)});
     return uid;
   };
   const end=()=>{c[0].send({op:"commit"});c[1].send({op:"commit"});};
@@ -400,6 +404,9 @@ test("signed D1 Wordcraft final confirmation and opponent's Sun Wu private plan 
   const locked=x.c[0].send({op:"freeze-wordcraft"}).own.ultimate!;
   assert.ok(locked.affixCandidates?.length);
   assert.deepEqual(x.c[1].view(),enemyBefore);
+  const lockedView=x.c[0].view();
+  x.c[1].send({op:"plan-move",move:null});x.c[1].send({op:"plan-move",move:{uid:moved,dest:4}});
+  assert.deepEqual(x.c[0].view(),lockedView);
   assert.throws(()=>x.c[0].send({op:"plan-move",move:null}),/wordcraft-plan-locked/);
   x.c[0].send({op:"plan-ultimate",plan:{affix:locked.affixCandidates![0],backup:2}});
   x.c[0].send({op:"commit"});assert.equal(x.c[1].view().own.previewBoard?.[3]?.uid,moved);
@@ -443,4 +450,308 @@ test("signed D1 Wang Wei source leaves before later line and 3/6 never form a mi
   const y=await d1([["zh26","zh18","zh18","nu06"],[]]);y.begin();y.paid(0,"zh26",{slot:1});y.end();
   y.begin();y.paid(0,"zh18",{slot:3});y.paid(0,"zh18",{slot:6});y.paid(0,"nu06",{slot:2});y.end();
   assert.equal(y.c[1].view().enemy.sharedWords,undefined);await y.replay();
+});
+
+
+// Neon independent review FAIL-1..5: use own-word redundancy, not combat
+// effectiveness. These are actual signed choices and releases.
+test("signed D1 duilian grants both independent shields in either order, then own and mirror are consumed in that order",async()=>{
+  for(const slots of [[1,5],[5,1]]){
+    const x=await d1([["zh18","nu06",...Array<DesignId>(6).fill("nu02")],["nu06","zh12"]],["zh","zh"],{ultimates:["duilian",null]});
+    x.begin();const w=x.paid(0,"zh18",{slot:1}),b=x.paid(0,"nu06",{slot:5});
+    for(const i of [2,3,4])x.paid(0,"nu02",{slot:i},true);x.end();
+    if(!["n","v","a"].every(k=>x.c[0].view().own.words.some(v=>v.resourceClass===k))){
+      x.begin();for(const i of [2,3,4])x.paid(0,"nu02",{slot:i},true);x.end();
+    }
+    const words=x.c[0].view().own.words;const ids=["n","v","a"].map(k=>words.find(v=>v.resourceClass===k)!.uid);
+    x.c[0].send({op:"compose",uids:ids});x.begin();
+    x.paid(1,"nu06",{slot:5});x.paid(1,"zh12",{target:5});
+    x.c[0].send({op:"plan-ultimate",plan:{slots,first:5}});x.end();
+    const mid=x.host.audit().mid?.active;assert.ok(mid);
+    for(const side of [0,1] as const){const q=x.c[side].view().mid!.question!;
+      x.c[side].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:side===0?mid.issued[side].q.answer:(mid.issued[side].q.answer+1)%q.options.length});}
+    const g=x.state();
+    assert.deepEqual(g.trace.filter(t=>t.event==="ultimate-shield").map(t=>(t.data as {i:number}).i),slots);
+    assert.deepEqual(g.trace.filter(t=>t.event==="shield"&&(t.data as {uid:number}).uid===b).map(t=>t.data),[{s:0,i:5,uid:b,n:2},{s:0,i:5,uid:b,n:2,sourceUid:w}]);
+    assert.equal(at(g,0,5)?.hp,5);assert.equal(at(g,0,1)?.temporary.shield,undefined);assert.equal(at(g,0,5)?.temporary.shield,undefined);await x.replay();
+  }
+});
+
+test("signed D1 zh21 honors seed-3 displayed stealth choice despite shared stealth and retains it after source moves",async()=>{
+  const x=await d1([["zh18","nu06","zh21","zh27"],[]],["zh","zh"],{seed:3});
+  x.begin();const w=x.paid(0,"zh18",{slot:1}),b=x.paid(0,"nu06",{slot:5});x.paid(0,"zh27",{slot:3});x.end();
+  x.begin();const hz=x.paid(0,"zh21",{target:5},true,options=>{
+    const chosen=options.find(o=>o.value.kind==="keyword"&&o.value.keyword==="stealth");assert.ok(chosen);return [chosen.id];
+  });x.end();
+  let g=x.state();assert.deepEqual(at(g,0,5)?.keywords,["stealth"]);assert.deepEqual(g.players[0].history.find(p=>p.card.uid===hz)?.selection,[{kind:"keyword",keyword:"stealth"}]);
+  x.begin();x.c[0].send({op:"plan-move",move:{uid:w,dest:2}});x.end();g=x.state();
+  assert.equal(at(g,0,5)?.uid,b);assert.deepEqual(at(g,0,5)?.keywords,["stealth"]);assert.equal(x.c[1].view().enemy.sharedWords,undefined);await x.replay();
+});
+
+test("signed D1 zh04/20/nu04 each give a true own permanent shield over shared source; explicit UID honored",async()=>{
+  for(const id of ["zh04","zh20","nu04"] as const){
+    const x=await d1([["zh18","nu04","nu06",id,"nu06"],[]],["zh","zh"]);
+    x.begin();const w=x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});const b=x.paid(0,"nu06",{slot:5});x.end();
+    x.begin();const uid=x.paid(0,id,id==="zh04"?{slot:5}:id==="zh20"?{slot:3,targetUid:b}:{slot:4},true);x.end();
+    const slot=id==="zh20"?1:5,sourceSlot=6-slot;
+    let g=x.state();const u=at(g,0,slot)!;
+    assert.equal(u.uid,id==="zh04"?uid:b);assert.ok(u.keywords.includes("shield"));
+    assert.ok(at(g,0,sourceSlot)?.keywords.includes("shield"));
+    if(id==="zh04"){assert.ok(u.keywords.includes("firstStrike"));assert.equal((g.trace.find(t=>t.event==="zh04-merge")?.data as {shieldGranted:boolean}).shieldGranted,true);}
+    if(id==="zh20")assert.deepEqual(at(g,0,3)?.keywords,[]);
+    if(id==="nu04")assert.ok(!g.trace.some(t=>t.round===2&&t.event==="redundant"&&(t.data as {id:string}).id==="nu04"));
+    // Overwrite source at its actual lane. Beneficiary's own shield is not
+    // tied to the source lifetime, so it remains a true permanent word.
+    x.begin();x.paid(0,"nu06",{slot:sourceSlot});x.end();g=x.state();
+    assert.notEqual(at(g,0,sourceSlot)?.uid,w);assert.ok(at(g,0,slot)?.keywords.includes("shield"));
+    assert.equal(x.c[1].view().enemy.sharedWords,undefined);await x.replay();
+  }
+});
+
+test("signed D1 nu14 obtains genuinely own permanent words from other allies, never the receiver's shared-only state or temporary source",async()=>{
+  const x=await d1([["zh18","nu04","nu14","zh27"],[]],["zh","zh"]);
+  x.begin();const w=x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});x.paid(0,"zh27",{slot:3});x.end();
+  x.begin();const b=x.paid(0,"nu14",{slot:5,keywords:["shield","stealth"]},true);x.end();
+  let g=x.state();assert.equal(at(g,0,5)?.uid,b);assert.deepEqual(new Set(at(g,0,5)?.keywords),new Set(["shield","stealth"]));
+  x.begin();x.c[0].send({op:"plan-move",move:{uid:b,dest:4}});x.end();g=x.state();
+  assert.deepEqual(new Set(at(g,0,4)?.keywords),new Set(["shield","stealth"]));assert.equal(at(g,0,1)?.uid,w);await x.replay();
+});
+
+test("fixed mixed core Pre/Over grant independent own words, Re chooses missing own shield and charges only real origin",()=>{
+  // Chinese Wang Wei + English affixes do not coexist in an English/Chinese
+  // single-profession D1 hand. Use real fixed-core paid actions, not D1.
+  for(const affix of ["en01","en04"] as const){
+    const x=fixed([["zh18","nu04","zh22","zh02","zh02","nu06",affix],[]]);
+    x.begin();x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});x.paid(0,"zh22",{slot:3});x.end();
+    x.begin();x.paid(0,"zh02",{target:2,direction:"right"});x.paid(0,"zh02",{target:1,direction:"right"});x.end();
+    x.begin();const hand=x.game.view(0).own.hand,host=hand.find(c=>c.id==="nu06")!,a=hand.find(c=>c.id===affix)!;
+    const q=x.send({op:"attach",side:0,uid:a.uid,host:host.uid});if(q)x.send({op:"answer",side:0,id:q.id,answer:0});
+    x.paid(0,"nu06",{slot:5});
+    x.end();const g=x.state(),u=at(g,0,5)!;
+    assert.equal(u.uid,host.uid);
+    assert.deepEqual(u.keywords,affix==="en01"?["firstStrike"]:["pierce"]);
+    const r=g.trace.find(t=>t.event==="effect-result"&&(t.data as {uid:number}).uid===host.uid)!.data as {boards:typeof g.players[0]["board"][]};
+    assert.equal(r.boards[0][4]?.temporary[affix==="en01"?"shield":"firstStrike"],3);
+    assert.deepEqual(u.temporary,{});
+    assert.ok(at(g,0,1)?.keywords.includes("shield"));assert.ok(at(g,0,1)?.keywords.includes("firstStrike"));
+  }
+  const x=fixed([["zh18","nu04","nu06","nu06","nu04","en05"],[]]);
+  x.begin();x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});x.paid(0,"nu06",{slot:5});x.paid(0,"nu06",{slot:3});x.end();
+  x.begin();const hand=x.game.view(0).own.hand,host=hand.find(c=>c.id==="nu04")!,a=hand.find(c=>c.id==="en05")!;
+  const q=x.send({op:"attach",side:0,uid:a.uid,host:host.uid});if(q)x.send({op:"answer",side:0,id:q.id,answer:0});
+  x.paid(0,"nu04",{slot:4,repeatTarget:5});x.end();const g=x.state();
+  assert.deepEqual(g.budget[0],[host.uid]);assert.ok(at(g,0,3)?.keywords.includes("shield"));assert.ok(at(g,0,5)?.keywords.includes("shield"));
+  const actual=nativeRecord(g,host.uid)!;assert.ok([3,5].includes(actual.play.baseTargetSlot!));
+  const evt=g.trace.find(t=>t.event==="extra"&&(t.data as {origin:number}).origin===host.uid)!;
+  assert.notEqual((evt.data as {component:{slot:number}}).component.slot,actual.play.baseTargetSlot);
+  assert.equal(baseComponent(g,0,actual,"once"),undefined);
+  const own=at(g,0,actual.play.baseTargetSlot!)!;remove(own,"shield");
+  assert.deepEqual(baseComponent(g,0,actual,"once"),{type:"shield",slot:actual.play.baseTargetSlot,temporary:true});
+});
+
+
+// ?XV e942599 SM01?04. Rejected commands never enter the accepted audit;
+// compare both endpoints and the whole signed transaction before/after.
+function moveRejected(x:Awaited<ReturnType<typeof d1>>,side:Side,move:{uid:number;dest:number}|null,error=/move-used-by-action/){
+  const a=x.host.audit(),views=x.c.map(v=>v.view());
+  assert.throws(()=>x.c[side].send({op:"plan-move",move}),error);
+  assert.deepEqual(x.host.audit(),a);assert.deepEqual(x.c.map(v=>v.view()),views);
+}
+test("signed D1 SM01: dependent zh11 locks on submitted answer, both correct grades and both sides, identical untouched control",async()=>{
+  for(const side of [0,1] as const)for(const right of [false,true]){
+    const enemy=side===0?1:0;
+    const run=async(reject:boolean)=>{
+      const hands:Config["hands"]=side===0?[["zh27","nu06","zh11"],[]]:[[],["zh27","nu06","zh11"]];
+      const x=await d1(hands,["zh","zh"]);x.begin();x.paid(side,"zh27",{slot:1});const a=x.paid(side,"nu06",{slot:2});x.end();
+      x.begin();const seen=x.c[enemy].view();x.c[side].send({op:"plan-move",move:{uid:a,dest:3}});assert.deepEqual(x.c[enemy].view(),seen);
+      const host=x.c[side].view().own.hand.find(c=>c.id==="zh11")!;
+      const q=x.c[side].send({op:"prepare",uid:host.uid,choice:{target:2}}).question!;
+      assert.equal(x.c[side].view().own.moveLocked,undefined);moveRejected(x,side,null,/question-pending/);
+      const e=x.host.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);
+      x.c[side].send({op:"answer",requestId:q.requestId,answer:right?e.issued.q.answer:(e.issued.q.answer+1)%q.options.length});
+      const own=x.c[side].view().own;assert.equal(own.moveLocked,true);assert.equal(own.energy,98);assert.equal(own.asked,1);assert.equal(own.words.length,right?1:0);
+      if(reject){moveRejected(x,side,null);moveRejected(x,side,null);}
+      assert.deepEqual(x.c[enemy].view(),seen);
+      x.end();const g=x.state(),token=at(g,side,2)!;assert.equal(at(g,side,3)?.uid,a);assert.equal(token.id,"first-batch/token/ink");
+      assert.equal(g.players[side].moveLocked,undefined);
+      const effect=g.trace.find(t=>t.event==="effect-result"&&(t.data as {uid:number}).uid===host.uid)!.data as {boards:typeof g.players[0]["board"][]};
+      assert.equal(effect.boards[side][1]?.temporary.firstStrike,right?2:undefined);
+      assert.equal(g.trace.filter(t=>t.round===2&&t.event==="summon").length,1);await x.replay();return x.host.audit();
+    };
+    assert.deepEqual(await run(true),await run(false));
+  }
+});
+
+test("signed D1 SM02: fixed dependent move rejects alternate destinations and sources, unrelated paid plans remain editable, new conflicts reject",async()=>{
+  const x=await d1([["zh27","nu06","zh11"],[]],["zh","zh"]);
+  x.begin();const sun=x.paid(0,"zh27",{slot:4}),a=x.paid(0,"nu06",{slot:2});x.end();x.begin();
+  x.c[0].send({op:"plan-move",move:{uid:a,dest:3}});x.c[0].send({op:"plan-move",move:{uid:a,dest:1}});
+  x.c[0].send({op:"plan-move",move:{uid:a,dest:3}});x.paid(0,"zh11",{target:2},false);
+  moveRejected(x,0,{uid:a,dest:1});moveRejected(x,0,{uid:sun,dest:5});moveRejected(x,0,null);x.end();
+  assert.equal(at(x.state(),0,3)?.uid,a);await x.replay();
+  const y=await d1([["zh27","nu06","zh11","zh11"],[]],["zh","zh"]);y.begin();y.paid(0,"zh27",{slot:4});const b=y.paid(0,"nu06",{slot:2});y.end();y.begin();
+  y.c[0].send({op:"plan-move",move:{uid:b,dest:3}});y.paid(0,"zh11",{target:5},true);
+  assert.equal(y.c[0].view().own.moveLocked,undefined);y.c[0].send({op:"plan-move",move:{uid:b,dest:1}});
+  y.c[0].send({op:"plan-move",move:null});
+  const second=y.c[0].view().own.hand.find(c=>c.id==="zh11")!;
+  const before=y.host.audit();assert.throws(()=>y.c[0].send({op:"prepare",uid:second.uid,choice:{target:2}}),/illegal-empty-slot/);
+  assert.deepEqual(y.host.audit(),before);y.end();assert.equal(at(y.state(),0,2)?.uid,b);await y.replay();
+  const z=await d1([["zh27","nu06","zh11"],[]],["zh","zh"]);z.begin();z.paid(0,"zh27",{slot:4});const c=z.paid(0,"nu06",{slot:2});z.end();z.begin();
+  z.paid(0,"zh11",{target:3});moveRejected(z,0,{uid:c,dest:3},/illegal-planning-move|move-used-by-action/);
+  z.c[0].send({op:"plan-move",move:{uid:c,dest:1}});z.end();assert.equal(at(z.state(),0,1)?.uid,c);await z.replay();
+});
+
+test("signed D1 SM03: zh16 and zh02 depend on original moved occupancy/adjacency; unrelated paid action does not lock",async()=>{
+  for(const id of ["zh16","zh02"] as const){
+    const x=await d1([["zh27","nu06",id,"nu06"],[]],["zh","zh"]);
+    x.begin();const sun=x.paid(0,"zh27",{slot:id==="zh16"?5:4}),a=x.paid(0,"nu06",{slot:2});x.end();x.begin();
+    const dest=id==="zh16"?1:3;
+    x.c[0].send({op:"plan-move",move:{uid:a,dest}});
+    x.paid(0,"nu06",{slot:id==="zh16"?4:5});
+    assert.equal(x.c[0].view().own.moveLocked,undefined);
+    x.paid(0,id,id==="zh16"?{target:1}:{target:3,direction:"right"},false);
+    moveRejected(x,0,null);moveRejected(x,0,{uid:a,dest:id==="zh16"?3:1});x.end();const g=x.state();
+    if(id==="zh16"){assert.equal(at(g,0,5)?.uid,a);assert.equal(at(g,0,1)?.uid,sun);}
+    else{assert.equal(at(g,0,3)?.uid,a);assert.ok(at(g,0,3)?.origins.includes(sun));assert.equal(at(g,0,4),null);}
+    assert.equal(g.players[0].asked,1);await x.replay();
+  }
+});
+
+test("signed D1 SM04: answered pending frozen choice locks move without paying twice, private token/choice survives refused commands",async()=>{
+  const x=await d1([["zh27","nu06","zh21"],[]],["zh","zh"],{seed:3});
+  x.begin();x.paid(0,"zh27",{slot:1});const a=x.paid(0,"nu06",{slot:2});x.end();x.begin();
+  const enemy=x.c[1].view();x.c[0].send({op:"plan-move",move:{uid:a,dest:3}});
+  const h=x.c[0].view().own.hand.find(c=>c.id==="zh21")!;
+  const q=x.c[0].send({op:"prepare",uid:h.uid,choice:{target:3}}).question!;
+  moveRejected(x,0,null,/question-pending/);
+  const e=x.host.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);
+  x.c[0].send({op:"answer",requestId:q.requestId,answer:e.issued.q.answer});
+  const v=x.c[0].view(),sel=v.selection;assert.ok(sel&&sel.options.length>sel.count);assert.equal(v.own.moveLocked,true);
+  moveRejected(x,0,null,/question-pending/);assert.deepEqual(x.c[0].view().selection,sel);assert.deepEqual(x.c[1].view(),enemy);
+  x.c[0].send({op:"select",token:sel.token,ids:sel.options.slice(0,sel.count).map(v=>v.id)});
+  assert.equal(x.c[0].view().own.asked,1);moveRejected(x,0,null);x.end();
+  moveRejected(x,0,null,/not-planning/);
+  const g=x.state();assert.equal(at(g,0,3)?.uid,a);assert.ok(at(g,0,3)?.keywords.includes((sel.options[0].value as {keyword:typeof KEYWORDS[number]}).keyword));await x.replay();
+});
+
+test("signed D1 ?XV no-question placement from the vacated origin locks; later moves cannot invalidate submitted ally choices",async()=>{
+  const x=await d1([["zh27","nu06","nu06"],[]],["zh","zh"]);x.begin();x.paid(0,"zh27",{slot:1});const a=x.paid(0,"nu06",{slot:2});x.end();x.begin();
+  x.c[0].send({op:"plan-move",move:{uid:a,dest:3}});const b=x.paid(0,"nu06",{slot:2});
+  assert.equal(x.c[0].view().own.moveLocked,true);assert.equal(x.c[0].view().own.asked,0);moveRejected(x,0,null);x.end();
+  assert.equal(at(x.state(),0,2)?.uid,b);assert.equal(at(x.state(),0,3)?.uid,a);await x.replay();
+  const y=await d1([["zh27","nu06","zh16"],[]],["zh","zh"]);y.begin();y.paid(0,"zh27",{slot:5});const v=y.paid(0,"nu06",{slot:2});y.end();y.begin();
+  y.paid(0,"zh16",{target:2});moveRejected(y,0,{uid:v,dest:3});y.end();
+  assert.equal(at(y.state(),0,4)?.uid,v);await y.replay();
+});
+
+
+test("fixed mixed core Japanese ja05/ja11 and temporary answer grant keep their own words over Wang Wei aura",()=>{
+  for(const id of ["ja05","ja11","ja01"] as const){
+    const x=fixed([["zh18","nu04",...(id==="ja01"?[]:["nu06" as const]),id],[]]);
+    x.begin();const w=x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});
+    const b=id==="ja01"?undefined:x.paid(0,"nu06",{slot:5});x.end();x.begin();
+    const changed=x.paid(0,id,id==="ja05"?{slot:4,direction:"right"}:id==="ja11"?{target:5,targetUid:b}:{slot:5},true);x.end();
+    const g=x.state(),u=at(g,0,5)!;
+    assert.equal(u.uid,b??changed);assert.ok(at(g,0,1)?.keywords.includes("shield"));
+    if(id==="ja01"){
+      const r=g.trace.find(t=>t.event==="yomi-result"&&(t.data as {uid:number}).uid===changed)!.data as {boards:typeof g.players[0]["board"][]};
+      assert.equal(r.boards[0][4]?.temporary.shield,2);assert.equal(u.temporary.shield,undefined);assert.equal(u.keywords.includes("shield"),false);
+    }else{
+      assert.ok(u.keywords.includes("shield"));assert.ok(move(g,0,w,2)===false); // occupied guard
+      assert.ok(damage(g,0,5,1)===0);assert.equal(u.keywords.includes("shield"),false);
+    }
+  }
+});
+
+test("signed D1 ja14 freezes only publicly targetable enemy choice and keeps effective shared concealment for real damage",async()=>{
+  const x=await d1([["ja05","ja14"],["zh18","nu06","nu06"]],["ja","zh"]);
+  x.begin();x.paid(1,"zh18",{slot:1});const hidden=x.paid(1,"nu06",{slot:5});const plain=x.paid(1,"nu06",{slot:3});x.end();
+  x.begin();const h=x.paid(0,"ja14",{slot:2},true);x.paid(0,"ja05",{slot:4});x.end();
+  const g=x.state(),p=g.players[0].history.find(p=>p.card.uid===h)!;
+  assert.deepEqual(p.selection,[{kind:"unit",uid:plain}]);
+  const hits=g.trace.filter(t=>t.round===2&&t.phase==="6-yomi-count"&&t.event==="unit-damage");
+  assert.equal(hits.length,1);assert.equal((hits[0].data as {uid:number}).uid,plain);assert.ok(!hits.some(t=>(t.data as {uid:number}).uid===hidden));
+  await x.replay();
+});
+
+test("signed D1 nu14 empty permanent pool grants own permanent shield even with only mirror temporary shield",async()=>{
+  const x=await d1([["zh18","nu06","zh02","nu14"],["nu11"]],["zh","en"]);
+  x.begin();const w=x.paid(0,"zh18",{slot:1});x.paid(0,"nu06",{slot:2});x.end();
+  x.begin();x.paid(1,"nu11",{slot:3,target:1},true);x.end();assert.deepEqual(at(x.state(),0,1)?.keywords,[]);
+  x.begin();x.paid(0,"zh02",{target:1,direction:"right"},true);const b=x.paid(0,"nu14",{slot:5},true);x.end();
+  const g=x.state();assert.equal(at(g,0,1)?.uid,w);assert.deepEqual(at(g,0,1)?.keywords,[]);assert.equal(at(g,0,1)?.temporary.shield,undefined);
+  assert.equal(at(g,0,5)?.uid,b);assert.deepEqual(at(g,0,5)?.keywords,["shield"]);await x.replay();
+});
+
+test("fixed mixed core -er full-board fallback gives only missing own shield, not redundant mirror shield",()=>{
+  const x=fixed([["zh18","nu04","nu06","zh03","zh03","zh03","en19","en03"],[]]);
+  x.begin();x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});x.paid(0,"nu06",{slot:5});x.end();
+  x.begin();for(const i of [2,3,4])x.paid(0,"zh03",{slot:i});x.end();
+  x.begin();const h=x.game.view(0).own.hand,host=h.find(c=>c.id==="en19")!,a=h.find(c=>c.id==="en03")!;
+  const q=x.send({op:"attach",side:0,uid:a.uid,host:host.uid});if(q)x.send({op:"answer",side:0,id:q.id,answer:0});
+  x.paid(0,"en19",{target:2});x.end();
+  const g=x.state(),r=g.trace.find(t=>t.event==="effect-result"&&(t.data as {uid:number}).uid===host.uid)!.data as {boards:typeof g.players[0]["board"][]};
+  assert.equal(r.boards[0][4]?.temporary.shield,3);assert.equal(at(g,0,5)?.temporary.shield,undefined);
+  assert.ok(at(g,0,1)?.keywords.includes("shield"));assert.equal(at(g,0,5)?.keywords.includes("shield"),false);
+});
+
+test("detached component only: all other ultimate shield paths and first-strike redundancy honor independent own source",async()=>{
+  const x=fixed([["zh18","zh03","zh22","zh02","zh02","nu06"],[]]);
+  x.begin();x.paid(0,"zh18",{slot:1});x.paid(0,"zh03",{slot:2});x.paid(0,"zh22",{slot:3});const b=x.paid(0,"nu06",{slot:5});x.end();
+  x.begin();x.paid(0,"zh02",{target:2,direction:"right"});x.paid(0,"zh02",{target:1,direction:"right"});x.end();
+  const actual=x.state();assert.ok(at(actual,0,1)?.keywords.includes("shield"));assert.ok(at(actual,0,1)?.keywords.includes("firstStrike"));
+  // English/Japanese ultimate with actual Chinese Wang Wei is not natural.
+  // Reuse actual sealed mid results from ordinary D1 fixtures; only detach
+  // the board + plan to isolate the authorized own-grant component.
+  const cases:[UltimateId,UltimatePlan,Awaited<ReturnType<typeof boundFixture>>][]=[
+    ["duilian",{slots:[1,5],first:5},await boundFixture("duilian","full")],
+    ["simian",{slots:[1],backup:5},await boundFixture("simian","full")],
+    ["once",{origins:[],backup:5},await boundFixture("once","full")],
+    ["tobe",{slot:5},await boundFixture("tobe","full")],
+    ["wordcraft",{backup:5},await wordcraftFixture("zero","full")],
+    ["yohaku",{slot:5,prediction:"empty"},await boundFixture("yohaku","full","empty")]
+  ];
+  for(const [id,plan,audit] of cases){
+    const close=audit.mid!.events.find(e=>e.kind==="close");assert.ok(close?.kind==="close");
+    const result=close.result,g=structuredClone(actual),side=result.window.attacker;
+    assert.equal(side,0);
+    g.round=result.window.round;g.phase="6.5-ultimate";g.snapshot=snapshot(g);g.snapshotSix=[false,false];
+    g.players[0].ultimate={id,plan,releasedWindow:result.window.windowId,...(id==="wordcraft"?{affixCandidates:[]}:{})};
+    const u=at(g,0,5)!,source=at(g,0,1)!;
+    assert.ok(keyword(g,u,"shield"));assert.equal(ownKeyword(g.round,u,"shield"),false);
+    settleUltimate(g,result);
+    assert.equal(u.temporary.shield,g.round,id);assert.ok(source.keywords.includes("shield"));
+    assert.ok(g.trace.some(t=>t.event==="ultimate-shield"&&(t.data as {uid:number}).uid===b),id);
+    if(id==="duilian"||id==="yohaku"){assert.equal(g.attackModifiers?.[b]?.firstStrike,true,id);}
+    assert.ok(move(g,0,source.uid,2));assert.equal(ownKeyword(g.round,u,"shield"),true);
+  }
+});
+
+
+test("signed D1 actual own temporary shield stays temporary; permanent mirror source does not turn redundancy into a second own layer",async()=>{
+  const x=await d1([["zh18","nu04","nu06","zh01","nu04"],[]],["zh","zh"]);
+  x.begin();x.paid(0,"zh18",{slot:1});x.paid(0,"nu04",{slot:2});x.paid(0,"nu06",{slot:5});x.end();
+  x.begin();const b=x.paid(0,"zh01",{slot:5},true);const guard=x.paid(0,"nu04",{slot:4},true);x.end();
+  const g=x.state(),u=at(g,0,5)!;assert.equal(u.uid,b);
+  const e=g.trace.find(t=>t.event==="effect-result"&&(t.data as {uid:number}).uid===guard)!.data as {boards:typeof g.players[0]["board"][]};
+  assert.equal(e.boards[0][4]?.temporary.shield,2);assert.equal(e.boards[0][4]?.keywords.includes("shield"),false);
+  assert.equal(u.temporary.shield,undefined);assert.equal(u.keywords.includes("shield"),false);
+  assert.ok(at(g,0,1)?.keywords.includes("shield"));assert.ok(g.trace.some(t=>t.round===2&&t.event==="redundant"&&(t.data as {id:string}).id==="nu04"));
+  await x.replay();
+});
+
+test("signed D1 SM04 unrelated correctly answered frozen candidate does not lock movement or reroll its selection",async()=>{
+  const x=await d1([["zh27","nu06","nu06","zh21"],[]],["zh","zh"],{seed:3});
+  x.begin();x.paid(0,"zh27",{slot:4});const a=x.paid(0,"nu06",{slot:2}),b=x.paid(0,"nu06",{slot:5});x.end();x.begin();
+  x.c[0].send({op:"plan-move",move:{uid:a,dest:3}});
+  const q=x.c[0].send({op:"prepare",uid:4,choice:{target:5}}).question!;
+  const e=x.host.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);
+  x.c[0].send({op:"answer",requestId:q.requestId,answer:e.issued.q.answer});const sel=x.c[0].view().selection!;
+  assert.ok(sel);assert.equal(x.c[0].view().own.moveLocked,undefined);
+  moveRejected(x,0,null,/question-pending/);
+  x.c[0].send({op:"select",token:sel.token,ids:[sel.options[0].id]});
+  x.c[0].send({op:"plan-move",move:null});x.c[0].send({op:"plan-move",move:{uid:a,dest:1}});x.end();
+  const g=x.state();assert.equal(at(g,0,1)?.uid,a);assert.equal(at(g,0,5)?.uid,b);
+  assert.deepEqual(g.players[0].history.find(p=>p.card.id==="zh21")?.selection,[sel.options[0].value]);
+  assert.equal(g.trace.filter(t=>t.event==="candidate").length,1);await x.replay();
 });

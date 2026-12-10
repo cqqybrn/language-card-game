@@ -1,7 +1,7 @@
 import {recordBaseTarget,nativeRecord,baseComponent,budgetAvailable,extra,borrowOrigins} from "../budget";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {KEYWORDS,type Keyword} from "../../content/first-batch";
-import { isFuture,at, other, grant, keyword, boardKeyword, ownKeyword, def, empty, exists, summon, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
+import { isFuture,at, other, grant, boardKeyword, ownKeyword, def, empty, exists, summon, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, wordTargets } from "../targeting";
 import { self, bonus, type Handler, type UnitContext } from "../handler-api";
@@ -49,7 +49,7 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   }},
   nu04:{ordinary:c=>{const {g,side:s,play:p}=c,u=self(c);if(!u)return;
     const slot=g.players[s].board.indexOf(u)+1,neighbors=adjacent(slot).filter(i=>!!at(g,s,i));
-    const pool=neighbors.filter(i=>!keyword(g,at(g,s,i)!,"shield"));
+    const pool=neighbors.filter(i=>!ownKeyword(g.round,at(g,s,i)!,"shield"));
     const i=random(g,pool);if(i===undefined){log(g,neighbors.length?"redundant":"no-target",{s,id:p.card.id});return;}
     recordBaseTarget(g,s,p,i);grant(at(g,s,i),"shield");
     if(p.correct)for(const j of pool)if(j!==i){grant(at(g,s,j),"shield");log(g,"shield-bonus",{s,id:p.card.id,slot:j});}
@@ -154,7 +154,7 @@ export const NU_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       const {g,side:s,play:p}=c,u=self(c);if(!u)return;
       const available=permanent(g.players[s].board.filter(x=>x!==u));
       const pool=available.filter(k=>!u.keywords.includes(k));
-      if(!pool.length){if(available.length||keyword(g,u,"shield"))log(g,"redundant",{s,id:p.card.id});else grant(u,"shield");return;}
+      if(!pool.length){if(available.length||ownKeyword(g.round,u,"shield"))log(g,"redundant",{s,id:p.card.id});else grant(u,"shield");return;}
       const candidates:CandidateValue[]=pool.map(keyword=>({kind:"keyword",keyword}));
       for(const pick of resolveSelection(g,candidates,2,p.correct?p.selection:undefined))if(pick.kind==="keyword")grant(u,pick.keyword);
     }

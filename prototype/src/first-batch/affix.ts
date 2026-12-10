@@ -1,4 +1,4 @@
-import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,keyword,log,random,playIdentity,type State,type Side,type Card,type Play} from "./state";
+import {def,has,at,other,grant,remove,findUnit,nearest,empty,summon,ownKeyword,log,random,playIdentity,type State,type Side,type Card,type Play} from "./state";
 import {adjacent,legalEnemy,select,priorityUseful} from "./targeting";
 import {extra,reHost,reShieldTargets} from "./budget";
 import {makeSelection} from "./candidates";
@@ -71,7 +71,7 @@ export function affixAfter(g:State,s:Side,p:Play){
     if(a.id==="en03"){
       const i=[1,2,3,4,5,6].find(i=>empty(g,s,i));
       if(i!==undefined){const u=summon(g,s,i,"walker",2,2);if(a.correct)grant(u,"firstStrike",g.round);}
-      else grant(random(g,own.board.filter(u=>u&&!keyword(g,u,"shield")))??null,"shield",g.round);
+      else grant(random(g,own.board.filter(u=>u&&!ownKeyword(g.round,u,"shield")))??null,"shield",g.round);
     }
     if(a.id==="en06"){
       const u=findUnit(g,s,p.unitUid);if(!u)continue;const i=nearest(g,s,own.board.indexOf(u)+1);

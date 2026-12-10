@@ -1,5 +1,5 @@
 import {borrowOrigins} from "./budget";
-import {candidateContext,makeSelection,selectionValues,type CandidateSelection,type CandidateValue} from "./candidates";
+import {candidateContext,makeSelection,selectionValues,key as candidateKey,type CandidateSelection,type CandidateValue} from "./candidates";
 import type {Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
 import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFuture, planningState, planningBoard, legalPlanningMove, sharedWords, type PlanningMove, uid as allocateUid, type Play, type State, type Side, type Player, type Choice, type WC } from "./state";
@@ -14,9 +14,14 @@ export type Question = {id:string; prompt:string; options:readonly string[]; cls
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
 export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null]};
 export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]}|{op:"plan-move";side:Side;move:{uid:number;dest:number}|null};
+/** Planning-only structural snapshot captured at successful answer/payment.
+ * Actual standing board objects stay stable until both sides reveal; preserve
+ * their live source provenance. Copy the paid prefix and resource/hand inputs
+ * so later independent payments cannot alter the original legality context. */
+type MoveConstraint={prefix:State;uid:number;choice:Choice;vacancy?:number|null;frozen?:CandidateSelection;paidPool?:readonly CandidateValue[]};
 type Pending={uid:number;choice:Choice;question:Question;host?:number;selection?:CandidateSelection;paidPool?:CandidateValue[]};
 export class FirstBatchGame {
-  #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0];
+  #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0]; #moveConstraints:[MoveConstraint[],MoveConstraint[]]=[[],[]];
   constructor(private readonly cfg:Config,private readonly questions:Questions){
     this.cfg=structuredClone(cfg);
     if(!Number.isSafeInteger(cfg.energy)||cfg.energy<0||!Number.isSafeInteger(cfg.seed))throw Error("bad-config");
@@ -36,10 +41,10 @@ export class FirstBatchGame {
     const ownShare=sharedWords(g.round,p.board),enemyShare=sharedWords(g.round,e.board),preview=p.planningMove?planningBoard(p):undefined;
     return structuredClone({round:g.round,phase:g.phase,...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:this.#pending[s]?.selection??null,enemy:{hp:e.hp,board:e.board,...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
   #check(s:Side,allowFrozen=false){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");if(!allowFrozen&&this.#g.players[s].ultimate?.affixCandidates!==undefined)throw Error("wordcraft-plan-locked");}
-  #cost(s:Side,x:ReturnType<typeof card>){
-    const d=this.#g.players[s].discount;return d&&d.round===this.#g.round&&def(x.id).type===d.type&&x.cost>0?Math.max(1,x.cost-2):x.cost;
+  #cost(s:Side,x:ReturnType<typeof card>,g=this.#g){
+    const d=g.players[s].discount;return d&&d.round===g.round&&def(x.id).type===d.type&&x.cost>0?Math.max(1,x.cost-2):x.cost;
   }
-  #validate(s:Side,uid:number,c:Choice){
+  #validate(s:Side,uid:number,c:Choice,base=this.#g){
     if(!c||typeof c!=="object"||Array.isArray(c))throw Error("invalid-choice");
     for(const [k,v] of Object.entries(c as Record<string,unknown>)){
       if(["slot","target","bonusTarget","affixTarget","repeatTarget"].includes(k)){if(typeof v!=="number"||!Number.isInteger(v)||v<1||v>6)throw Error(k==="slot"?"illegal-slot":"invalid-choice-slot");}
@@ -52,9 +57,9 @@ export class FirstBatchGame {
         if(!Array.isArray(v)||new Set(v).size!==v.length||!v.every(x=>k==="keywords"?KEYWORDS.includes(x):Number.isSafeInteger(x)&&x>0&&(k==="targetUids"||x<=6)))throw Error("invalid-choice-list");
       }else throw Error("invalid-choice-field");
     }
-    const g=planningState(this.#g,s),p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
+    const g=planningState(base,s),p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
     if(!bound(x.id))throw Error("handler-unbound:"+x.id);const d=def(x.id);if(c.wordUid!==undefined&&!p.words.some(w=>w.uid===c.wordUid))throw Error("illegal-word-uid");if(d.type==="affix")throw Error("use-attach");
-    if(p.energy<this.#cost(s,x))throw Error("insufficient-energy");
+    if(p.energy<this.#cost(s,x,g))throw Error("insufficient-energy");
     const e=s===0?1:0, planned=(i:number)=>p.plans.some(q=>q.choice.slot===i&&def(q.card.id).type==="minion"&&!isFuture(q.card));
     const ally=(i:number)=>exists(g,s,i)&&(!!at(g,s,i)||planned(i)||p.futures.some(q=>q.choice.slot===i&&q.round===g.round&&def(q.card.id).type==="minion"));
     if(d.type==="minion"){
@@ -78,9 +83,63 @@ export class FirstBatchGame {
     const reason=HANDLERS[x.id]?.validate?.({g,side:s,card:x,choice:c,ally,planned});if(reason)throw Error(reason);
     return x;
   }
+  #placementOccupant(g:State,s:Side,c:Choice){
+    const p=g.players[s],i=c.slot!;
+    // If an earlier paid placement already determines this lane, its
+    // identity (not the current standing occupant) is the same prefix.
+    const earlier=[...p.futures.filter(q=>q.round===g.round),...p.plans.filter(q=>!isFuture(q.card))]
+      .filter(q=>def(q.card.id).type==="minion"&&q.choice.slot===i).at(-1);
+    return earlier?.card.uid??at(g,s,i)?.uid??null;
+  }
+  #preservesMoveConstraint(s:Side,r:MoveConstraint,move:PlanningMove|undefined){
+    const players=[...r.prefix.players] as State["players"];
+    players[s]={...players[s],planningMove:move};
+    const base={...r.prefix,players};
+    try{
+      const x=this.#validate(s,r.uid,r.choice,base),g=planningState(base,s);
+      if(r.vacancy!==undefined&&this.#placementOccupant(g,s,r.choice)!==r.vacancy)return false;
+      if(r.frozen||r.paidPool){
+        const spec=HANDLERS[x.id]?.candidates?.(candidateContext(g,s,x,r.choice));
+        if(!spec)return false;
+        const legal=new Set(spec.pool.map(candidateKey));
+        if(r.paidPool?.some(v=>!legal.has(candidateKey(v))))return false;
+        if(r.frozen){
+          // Never draw alternate random options. Test the already-frozen
+          // displayed values and selection cardinality against legal values.
+          const n=Math.min(legal.size,spec.sample??legal.size);
+          if(Math.min(spec.count,n)!==r.frozen.count||r.frozen.options.some(o=>!legal.has(candidateKey(o.value))))return false;
+        }
+      }
+      return true;
+    }catch{return false;}
+  }
+  #rememberMoveConstraint(s:Side,x:ReturnType<typeof card>,choice:Choice,frozen?:CandidateSelection,paidPool?:readonly CandidateValue[]){
+    const g=this.#g,p=g.players[s];
+    if(!p.moveAvailable)return;
+    const players=[...g.players] as State["players"];
+    // Only own paid prefix/hand/resources need a snapshot. The opponent's
+    // public board and public actual history cannot change during planning;
+    // never use the opponent's private move or projected board.
+    players[s]={...structuredClone(p),board:[...p.board]};
+    const enemy=g.players[s===0?1:0],e=s===0?1:0;
+    players[e]={profession:enemy.profession,hp:enemy.hp,board:[...enemy.board],committed:enemy.committed,
+      // Actual resolved origin ledger is used by the existing public
+      // borrow-origin validator. No opponent hand, plans, answers or
+      // candidate/private resource state are copied into the snapshot.
+      allHistory:[...enemy.allHistory],history:[],lastHistory:[],dead:[],
+      energy:0,plans:[],hand:[],deck:[],futures:[],words:[],streak:0,asked:0,right:0,
+      attaches:0,exchanged:false,freeAffix:false,heroShield:false};
+    const prefix={...g,players,trace:[]};
+    const r:MoveConstraint={prefix,uid:x.uid,choice:structuredClone(choice),
+      ...(def(x.id).type==="minion"?{vacancy:this.#placementOccupant(planningState(g,s),s,choice)}:{}),
+      ...(frozen?{frozen:structuredClone(frozen)}:{}),...(paidPool?{paidPool:structuredClone(paidPool)}:{})};
+    this.#moveConstraints[s].push(r);
+    if(p.planningMove&&!this.#preservesMoveConstraint(s,r,undefined))p.moveLocked=true;
+  }
   #pay(s:Side,uid:number,c:Choice,correct:boolean,selection?:CandidateValue[],paidPool?:CandidateValue[]){
     const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x),handler=HANDLERS[x.id];
     const pool=paidPool??(handler?.paid?handler.candidates?.(candidateContext(planningState(g,s),s,x,c)).pool:undefined)??[];
+    if(!this.#pending[s])this.#rememberMoveConstraint(s,x,c,undefined,handler?.paid?pool:undefined);
     p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0)delete p.discount;
     p.hand.splice(p.hand.indexOf(x),1);
     const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(x.id==="nu16"?{publicOrigins:borrowOrigins(g,s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{})};
@@ -107,7 +166,7 @@ export class FirstBatchGame {
     if("side" in cmd&&cmd.side!==0&&cmd.side!==1)throw Error("invalid-side");
     let result:Question|undefined;
     switch(cmd.op){
-      case "begin":if(!["setup","settled"].includes(this.#g.phase)||this.#g.players.some(p=>p.hp<=0))throw Error("cannot-begin");startRound(this.#g,this.cfg.energy);break;
+      case "begin":if(!["setup","settled"].includes(this.#g.phase)||this.#g.players.some(p=>p.hp<=0))throw Error("cannot-begin");this.#moveConstraints=[[],[]];startRound(this.#g,this.cfg.energy);break;
       case "prepare":{this.#check(cmd.side);const x=this.#validate(cmd.side,cmd.uid,cmd.choice);if(this.#cost(cmd.side,x)>0&&def(x.id).question.native)result=this.#question(cmd.side,cmd.uid,cmd.choice);else this.#pay(cmd.side,cmd.uid,cmd.choice,false);break;}
       case "attach":{this.#check(cmd.side);const {a,h}=this.#attach(cmd.side,cmd.uid,cmd.host);if(attachCost(this.#g,cmd.side,a)>0)result=this.#question(cmd.side,a.uid,{},h.uid);else attach(this.#g,cmd.side,a,h,false);break;}
       case "exchange":{this.#check(cmd.side);const p=this.#g.players[cmd.side],a=p.hand.find(x=>x.uid===cmd.uid);if(!a||def(a.id).type!=="affix"||p.exchanged||!p.deck.length)throw Error("illegal-exchange");p.exchanged=true;p.hand.splice(p.hand.indexOf(a),1);const i=p.deck.findIndex(x=>def(x.id).type!=="affix");p.hand.push(p.deck.splice(i>=0?i:0,1)[0]);log(this.#g,"exchange",{side:cmd.side,uid:cmd.uid});break;}
@@ -121,10 +180,11 @@ export class FirstBatchGame {
         if(handler?.paid&&spec)q.paidPool=structuredClone(spec.pool) as CandidateValue[];
         if(correct&&spec){
           const request=makeSelection(this.#g,s,q.uid,++this.#serial[s],spec);
+          if(x)this.#rememberMoveConstraint(s,x,q.choice,request,q.paidPool);
           log(this.#g,"candidate",{side:s,request});
           if(request.count>0&&request.count<request.options.length){q.selection=request;break;}
           this.#finish(s,q,true,request.options.slice(0,request.count).map(x=>x.value));
-        }else this.#finish(s,q,correct);
+        }else {if(x)this.#rememberMoveConstraint(s,x,q.choice,undefined,q.paidPool);this.#finish(s,q,correct);}
         break;}
       case "select":{const s=cmd.side,q=this.#pending[s];if(!q?.selection||q.selection.token!==cmd.token)throw Error("invalid-selection-token");
         const values=selectionValues(q.selection,cmd.ids);
@@ -134,11 +194,14 @@ export class FirstBatchGame {
       case "plan-move":{
         const s=cmd.side;this.#check(s);const g=this.#g,p=g.players[s];
         if(!p.moveAvailable)throw Error("move-unavailable");
-        if(cmd.move===null){delete p.planningMove;break;}
-        const {uid,dest}=cmd.move;
-        const from=p.board.findIndex(u=>u?.uid===uid)+1,m:PlanningMove={uid,from,dest};
-        if(!Number.isSafeInteger(uid)||!Number.isSafeInteger(dest)||!legalPlanningMove(g,s,m))throw Error("illegal-planning-move");
-        p.planningMove=m;break;
+        if(p.moveLocked){
+          if(cmd.move&&cmd.move.uid===p.planningMove?.uid&&cmd.move.dest===p.planningMove.dest)break;
+          throw Error("move-used-by-action");
+        }
+        const m=cmd.move===null?undefined:{uid:cmd.move.uid,from:p.board.findIndex(u=>u?.uid===cmd.move!.uid)+1,dest:cmd.move.dest};
+        if(m&&(!Number.isSafeInteger(m.uid)||!Number.isSafeInteger(m.dest)||!legalPlanningMove(g,s,m)))throw Error("illegal-planning-move");
+        if(this.#moveConstraints[s].some(r=>!this.#preservesMoveConstraint(s,r,m)))throw Error("move-used-by-action");
+        if(m)p.planningMove=m;else delete p.planningMove;break;
       }
       case "freeze-wordcraft":this.#check(cmd.side);freezeWordcraft(this.#g,cmd.side);break;
       case "plan-ultimate":this.#check(cmd.side,true);planUltimate(planningState(this.#g,cmd.side),cmd.side,cmd.plan);break;

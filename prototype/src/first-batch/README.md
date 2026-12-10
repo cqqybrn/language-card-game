@@ -983,3 +983,123 @@ mid normalized stdout SHA
 `be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`,
 all unchanged. Earlier sections are historical gate records;
 the binding status and contract above supersede their open 2B items.
+
+
+### 2B review correction ? distinct own grant queries and ?XV movement dependencies
+
+The first candidate `437f3c8228f21a5869979f64282daaed59ab9d5c` did
+**not** pass independent rules review despite the mechanically green
+332 gate and rollback. Neon reproduced five real signed D1 failures
+and the Sun Wu dependency flag; do not merge that candidate.
+The follow-up remains one 2B rollback unit with first parent
+`5a93d8b78e077d78e198d242bd768f2640713e44`, not a separate main
+merge. It also implements the subsequent authoritative e942599 ?XV
+SM01?04. No 2C effect or UID/guess/replay whitelist is advanced.
+
+**Call-site audit, not global substitution.** Use `keyword(g,u,k)`
+for live combat (cleave, pierce, double, firstStrike), enemy legality
+(targeting.ts, Japanese random damage and freeze), and public candidate
+visibility projection. nu11's real priority pool remains boardKeyword
+and the detached already-projected candidate pool remains ownKeyword;
+its target-only remove + normal damage is unchanged. Own grants,
+grant redundancy and candidate useful-own-word tests must *not* use
+the effective combat predicate. The correction has these precise
+call-site changes:
+
+| File / component | Predicate and reason |
+| --- | --- |
+| zh.ts zh04 | Own active shield only; retain the prior rule that an actual unspent own temporary shield isn't prolonged into permanent. |
+| zh.ts zh20, zh21 | Own active words only; selected UID and frozen legal own-keyword selection stay valid despite a borrowed mirror. Existing planned keyword prediction includes own temporary words as before. |
+| nu.ts nu04, nu14 fallback | Own active shield only; nu14's actual source and available permanent-word set retain the existing own permanent arrays, not effective aura. nu11 intentionally unchanged apart from the first candidate's authorized effective pool. |
+| affix.ts -er full-board fallback | Own active shield only; Pre-/Over- direct own grants already correct and unchanged. |
+| budget.ts reShieldTargets/baseComponent | Own active shield only when judging the existing Re/Once/borrow/replay shield component. No new component, cost, budget timing or Re pre-RNG rule. |
+| ja.ts give, ja05, ja11 | Temporary grants check own active word, permanent give helper keeps its prior own permanent check; existing active-own shield redundancy in ja05/11 remains; ja14 and enemy freeze/damage use effective stealth. No ja11 target normalization or guess accounting. |
+| ultimate.ts shared shield helper, duilian free slots/firstStrike, Wordcraft fallback, yohaku firstStrike | Own active words only for these actual own grants and redundant modifiers; all quantities, RNG selection rules, effects and modifier scope unchanged. Enemy legality remains effective. |
+
+Actual revised signed D1 tests prove both duilian slot orders award
+two real independently consumed shield sources; zh21 seed-3 displayed
+stealth is honored and survives source movement, zh04 correct merge
+has its own true permanent shield, zh20 keeps explicit preselected UID
+after reversal, and nu04 does grant an independent permanent shield.
+The latter three survive actual Wang Wei replacement. Also real nu14
+permanent pool and empty-pool temporary mirror cases, actual ja14
+enemy visibility, own temporary shield not falsely upgraded, and
+existing nu11/Un/source/expiry/ME01?05 tests. Additional cross-prof
+fixed-core tests cover Pre/Over/Re, -er, ja05/11/01 (these cannot
+coexist with Chinese Wang Wei in a legitimate single-profession
+D1 deck); detached components use actual sealed mid results from
+the preexisting fixtures and an actual fixed-core mirror board to
+isolate the English/Japanese shield/firstStrike cases, not claimed
+as legal cross-profession signed matches.
+
+**?XV private dependency contract.** `own.moveLocked:true` is
+present only on a private plan used by a submitted action; it clears
+at reveal/start, never appears in the opposite view. Rejection code
+`move-used-by-action` means "??????????". No accepted
+command/feedback/quiz/energy/word/selection/token or opponent-visible
+state is mutated by a rejected movement.
+
+During planning, a side with opening move availability saves a
+private legality-only snapshot of each successful native action's
+paid-plan prefix, original card/choice, relevant prior lane occupant
+for placement, and any frozen displayed candidate values/cardinality
+or paid pool. At answer time (including wrong grade or waiting
+selection), or successful no-question payment, compare its original
+legal submission with the same prefix but no move. A minion whose
+intended empty site would be a replacement, a move-dependent own
+target/adjacent pair, or an original frozen candidate failing
+legality locks the whole original UID/from/dest. No extra quiz,
+payment, candidate draw, combat RNG, opponent private plan or
+simulated reveal; pure existing plan validator and candidate pool
+queries on the frozen prefix only, and already-displayed values
+are checked rather than sampled again. Board objects remain those
+actual at planning start so provenance is not cloned away; own
+paid prefix, hand/resources are detached, opponent private
+move/plans/hand/deck/futures/ultimate removed. A new proposed move
+(or retract) is checked against all saved prefixes, including actions
+submitted with no original move. Unrelated actions do not lock;
+frozen Wordcraft remains its own stronger existing lock, and mutable
+ultimate drafts retain their established draft semantics. Pending
+answer/selection continues to use original input gate.
+
+SM01 actual D1 right/wrong and both sides, two rejected retracts
+vs identical accepted control audit: one answer/2 energy/1 or 0 word,
+A moves to 3 and ink actually spawns at 2 with expected correct
+firstStrike. SM02 denies destination/UID changes after dependency,
+allows no-dependency retraction/amendment, rejects later move into
+paid vacancy. SM03 actual zh16 and zh02 moved ally/adjacency with
+unrelated paid minion preceding them. SM04 answered pending frozen
+selection locks while preserving request/token, no-answer pending
+cannot edit, unrelated selected candidate allows later edits with
+no reroll, real opponent Wordcraft freeze does not lock Sun Wu,
+and commit stays locked. Also actual no-quiz minion placement into
+vacated source locks (replacement is not considered the same
+submission); adding later movement cannot invalidate an originally
+paid ally choice.
+
+**Independent probes and revised gates.** The two Neon probe source
+files were read-only; their exact code was rerun in temporary
+copies changing only the absolute imported worktree path. On the
+corrected tree, the original whole adversarial probe and duilian
+probe execute and replay successfully:
+- duilian actualShieldCount = 2 / expected 2;
+- P1 seed 3 own keywords = [stealth];
+- P2a shieldGranted=true, own [firstStrike,shield];
+- P2b original bUID receives [shield], Su Shi own [];
+- P2c redundantCount=0, own [shield];
+- P4a retractAllowedAfterDependentPaid=false, zh11NoTargetCount=0,
+  aSlot=3, asked=1.
+
+Final candidate: baseline 303 + 46 stage-2B tests = **349/349**,
+0 fail / 0 TODO. Of 46 stage-2B tests, 37 signed D1, 4 detached
+components and 5 mixed fixed-core. check/build (TEMP outDir) PASS,
+old frozen two 100-game digests and CLI24 PASS. Original 32 and 27
+JSONL independently regenerated, every parsed object, embedded SHA
+and normalized UTF-8 byte unchanged; all 59 original replays
+deepEqual, three fixed D1 and fixed-mid stdout hashes unchanged
+from above. No digest or old JSONL changed. Independent reviewer
+must repeat actual full merge/revert from 5a93d8b, compare merged
+tree to new candidate and restored tree to the pre-merge first
+parent (303 gates), and perform actual rule probes before main
+merge. Main post-merge SHA remains pending; only
+`git revert -m 1 <actual merge SHA>` reverts the entire 2B unit.

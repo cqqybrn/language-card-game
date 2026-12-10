@@ -1,4 +1,4 @@
-import {log,at,other,empty,uid,keyword,grant,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,playIdentity,type State,type Side,type Unit,type Play} from "./state";
+import {log,at,other,empty,uid,ownKeyword,grant,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,playIdentity,type State,type Side,type Unit,type Play} from "./state";
 import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
 import {legalDefinition} from "./generation";
@@ -31,7 +31,7 @@ export function recordBaseTarget(g:State,s:Side,p:Play,slot:number){
 const DAMAGE:Readonly<Record<string,number>>={en12:5,en23:1,en25:2};
 export function reShieldTargets(g:State,s:Side,p:Play){
   const i=g.players[s].board.findIndex(u=>u?.origins.includes(p.card.uid))+1;
-  return i?adjacent(i).filter(j=>!!at(g,s,j)&&!keyword(g,at(g,s,j)!,"shield")):[];
+  return i?adjacent(i).filter(j=>!!at(g,s,j)&&!ownKeyword(g.round,at(g,s,j)!,"shield")):[];
 }
 export function reHost(id:string){return Object.hasOwn(DAMAGE,id)||id==="en19"||id==="nu04";}
 /** Only reviewed components may be replayed. Original base slot, not the
@@ -48,7 +48,7 @@ export function baseComponent(g:State,s:Side,r:NativeRecord,kind:"replay"|"borro
     if(amount>0)return {type:"damage",slot:i,amount};
   }
   if(kind==="replay"&&play.card.id==="en19"&&priorityUseful(g,s,i))return {type:"priority",slot:i};
-  if(play.card.id==="nu04"&&at(g,s,i)&&!keyword(g,at(g,s,i)!,"shield"))return {type:"shield",slot:i,temporary:kind==="once"};
+  if(play.card.id==="nu04"&&at(g,s,i)&&!ownKeyword(g.round,at(g,s,i)!,"shield"))return {type:"shield",slot:i,temporary:kind==="once"};
 }
 function copyHost(g:State,s:Side,p:Play){
   const u=findUnit(g,s,p.card.uid);
