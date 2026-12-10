@@ -4,8 +4,19 @@
  * questions from this metadata. An implementation must explicitly bind each key.
  */
 export const PROFILE = "first-batch" as const;
-export type DesignId = `zh${number}` | `en${number}` | `ja${number}` | `nu${number}`;
-export const CLASSES = ["zh", "en", "ja", "neutral"] as const;
+export type DesignId =
+  | `zh${number}`
+  | `en${number}`
+  | `ja${number}`
+  | `ko${number}`
+  | `es${number}`
+  | `fr${number}`
+  | `nu${number}`;
+/** Full six-profession + neutral class list (Batch 3+). */
+export const ALL_CLASSES = ["zh", "en", "ja", "ko", "es", "fr", "neutral"] as const;
+export const ALL_PROFESSIONS = ["zh", "en", "ja", "ko", "es", "fr"] as const;
+/** Frozen first-batch class list (kept intact for batch-1 manifest audits). */
+export const CLASSES: readonly CardClass[] = ["zh", "en", "ja", "neutral"];
 export const RARITIES = ["平", "巧", "奇", "绝"] as const;
 export const CHANNELS = ["gift", "pack", "tutorial"] as const;
 export const TYPES = ["minion", "spell", "affix"] as const;
@@ -13,6 +24,9 @@ export const KEYWORDS = ["firstStrike", "shield", "pierce", "cleave", "stealth",
 export const MECHANICS = [
   "merge", "four", "affix", "future", "past", "yomiCome", "yomiEmpty", "forms",
   "wagerHeavyMinion", "wagerHeavySpell", "wagerAction", "stance", "pivot",
+  "tailExtend", "tailSplit", "aspectPerfective", "aspectImperfective",
+  "elision", "contraction",
+  "adjacent", "emptyLane", "postCombat", "wordClass", "keywordSynergy", "multiSingle",
 ] as const;
 export const TIMINGS = [
   "roundStart", "play", "attach",
@@ -22,7 +36,7 @@ export const TIMINGS = [
   "combat", "afterHeroAttack", "afterCombat", "roundEnd",
   "continuous", "leave", "nextPlacement", "nextOrdinary", "nextPlay", "nextAfterCombat", "pending",
 ] as const;
-export type CardClass = (typeof CLASSES)[number];
+export type CardClass = (typeof ALL_CLASSES)[number];
 export type Rarity = (typeof RARITIES)[number];
 export type Channel = (typeof CHANNELS)[number];
 export type CardType = (typeof TYPES)[number];
@@ -44,7 +58,7 @@ export interface LanguageBlueprint {
   readonly approvedSourceText: string;
   readonly readingSource?: string;
   readonly reading?: string;
-  readonly lang?: "ja";
+  readonly lang?: "ja" | "ko" | "es" | "fr";
   readonly subtitle?: string;
   readonly badge?: string;
   readonly narrowBadge?: string;

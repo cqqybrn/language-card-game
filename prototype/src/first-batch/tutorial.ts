@@ -1,8 +1,7 @@
 import type {DesignId,Keyword} from '../content/first-batch';
-import type {D1Config} from './d1-adapter';
+import type {D1Config,D1Language} from './d1-adapter';
 import type {UltimateId} from './ultimate';
-import type {Profession} from './generation';
-export type TutorialId=`${Profession}-t${1|2|3}`;
+export type TutorialId=`${D1Language}-t${1|2|3}`;
 export type ScriptPlay={id:DesignId;slot:number};
 export type TutorialStage={id:TutorialId;name:string;hand:DesignId[];draw:DesignId[];enemyHand:DesignId[];enemyDraw:DesignId[];script:ScriptPlay[][];rewards:DesignId[];sharedReward:DesignId;ultimate:UltimateId|null;allowedKw:Keyword[];disableQuizCardIds:DesignId[];wordSynth:boolean;allowAffixSwap:boolean};
 const basicHand:DesignId[]=['nu03','nu06','nu03','nu06'];
@@ -41,6 +40,6 @@ export const tutorialGoals:Readonly<Record<TutorialId,string>>={
  'ja-t3':'观察对手落点，体验来る与来ない预测；前三次正确短题保底三类词，轮末成句，下一轮余白の一手。',
 };
 export function tutorialConfig(id:TutorialId,seed:number):D1Config{
- const t=tutorialStage(id),profession=id.slice(0,2) as Profession;
+ const t=tutorialStage(id),profession=id.slice(0,2) as D1Language;
  return {seed,hp:20,energy:0,first:0,hands:[t.hand,t.enemyHand],decks:[t.draw,t.enemyDraw],classes:[profession,profession],languages:[profession,profession],rank:'D1',ultimates:[t.ultimate,t.ultimate],match:{kind:'tutorial',fatigue:false,backwater:false,shuffle:false,firstQuiz:false,wordDrop:t.wordSynth,wordSynth:t.wordSynth,allowedKw:t.allowedKw,allowReplace:t.wordSynth,allowAffixSwap:t.allowAffixSwap,disableQuizCardIds:t.disableQuizCardIds,...(t.ultimate?{tutorialWordOrder:['n','v','a']}: {})}};
 }

@@ -1,15 +1,16 @@
 import {AFFIX_IDS,structuralAttach,attachNativeFree} from "../affix";
 import {resolveSelection,type CandidateValue} from "../candidates";
-import {generationPool,generated,legalDefinition,deckPool,evolveFromDeck} from "../generation";
+import {generationPool,generated,legalDefinition,deckPool,evolveFromDeck,type Profession} from "../generation";
+import {isFirstBatchFrozen91Match,isNonNativeCard} from "../batch2-rules";
 import {extra,budgetAvailable,baseComponent,nativeRecord} from "../budget";
 import { at, exists, other, grant, def, has, nearest, random, log, uid, isFuture, playIdentity, deathDefinition, exactUnit, type State, type Side, type Play, type Unit, type Player, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
 import { self, bonus, type Handler } from "../handler-api";
-const affixes=(profession:"zh"|"en"|"ja"|undefined="en"):CandidateValue[]=>
+const affixes=(profession:Profession|undefined="en"):CandidateValue[]=>
   generationPool(profession,d=>AFFIX_IDS.includes(d.id as typeof AFFIX_IDS[number])).map(id=>({kind:"definition",id}));
 const countAffixes=(hand:readonly Play["card"][])=>hand.filter(x=>def(x.id).type==="affix").length;
-const memoirPool=(g:State,s:Side)=>g.players[s].lastHistory.filter(r=>legalDefinition(r.card.id,g.players[s].profession??"en")&&budgetAvailable(g,s,playIdentity(r)));
+const memoirPool=(g:State,s:Side)=>g.players[s].lastHistory.filter(r=>(isFirstBatchFrozen91Match(g)||r.futureStatus!=="failed"&&!isNonNativeCard(g,r.card.uid))&&legalDefinition(r.card.id,g.players[s].profession??"en")&&budgetAvailable(g,s,playIdentity(r)));
 const handPick=(c:Card):CandidateValue=>({kind:"hand",uid:c.uid,id:c.id});
 const mainPool=(own:Readonly<Player>,id:Card['id'])=>!own.nativeProfessionHistory||legalDefinition(id,own.profession);
 const newtonPool=(own:Readonly<Player>,exclude:number)=>own.hand.filter(c=>mainPool(own,c.id)&&c.uid!==exclude&&c.cost>=3&&def(c.id).type!=="affix"&&!isFuture(c)&&!def(c.id).mechanics.includes("past")).map(handPick);

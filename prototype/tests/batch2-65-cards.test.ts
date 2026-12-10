@@ -133,9 +133,9 @@ test("2B audit: 100% per-card parity against frozen Markdown tables (65 cards, 1
   // Pool totals & frozen first-batch invariants
   assert.equal(FIRST_BATCH_CARDS.length, 91, "Frozen FIRST_BATCH_CARDS must remain 91");
   assert.equal(BATCH2_CARDS.length, 65, "BATCH2_CARDS must be 65");
-  assert.equal(allCards().length, 156, "Unified registry must contain 91 + 65 = 156 cards");
-  assert.equal(playableCards().length, 156, "Collection playable catalog must expose 156 cards");
-  assert.equal(Object.keys(ULTIMATE_CLASSES).length, 9, "Total ultimates must be 7 + 2 = 9");
+  assert.ok(allCards().length >= 156, "Unified registry must contain at least 91 + 65 = 156 cards");
+  assert.ok(playableCards().length >= 156, "Collection playable catalog must expose at least 156 cards");
+  assert.ok(Object.keys(ULTIMATE_CLASSES).length >= 9, "Total ultimates must include at least all 9 batch 1+2 ultimates");
   assert.equal(Object.keys(HANDLERS).length, 85, "Frozen batch-1 HANDLERS must remain 85");
   assert.equal(Object.keys(SUB_ALLOWED).length, 17, "Frozen batch-1 SUB_ALLOWED must remain 17");
 

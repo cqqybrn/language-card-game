@@ -2,9 +2,9 @@ import {log,at,other,empty,uid,ownKeyword,keyword,grant,remove,random,card,def,c
 import {KEYWORDS,type Keyword} from "../content/first-batch";
 import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
-import {legalDefinition} from "./generation";
+import {legalDefinition,type Profession} from "./generation";
 
-import {applyFirstAttackModifier} from "./batch2-rules";
+import {applyFirstAttackModifier,healUnit} from "./batch2-rules";
 export type ExtraKind="copy"|"replay"|"borrow"|"re"|"once";
 const executingKind=new WeakMap<State,ExtraKind>();
 export function isExecutingRe(g:State):boolean{return executingKind.get(g)==="re";}
@@ -18,6 +18,7 @@ export type Component=
   | {type:"copy";source:Unit;slot:number;size:1|2}
   | {type:"handCopy"}
   | {type:"heroHeal";amount:number}
+  | {type:"healUnit";slot:number;amount:number}
   | {type:"firstAttack";slot:number;amount:number;targetSide?:Side;pierce?:boolean;firstStrike?:boolean};
 export type NativeRecord={side:Side;origin:number;play:Play;status:"actual"|"pending"|"arrived"};
 export function nativeRecords(g:State,s:Side,includePending=false):NativeRecord[]{
@@ -142,7 +143,7 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
     }else return false;
   }else if(kind==="copy"){
     if(component.type==="handCopy"){
-      if(!handHasSpace(g.players[s])||def(id).type==="affix"&&!affixHandHasSpace(g.players[s])||r.side!==s||r.play.round!==g.round-1||r.status==="pending"||!legalDefinition(r.play.card.id,g.players[s].profession??(def(id).cls==="neutral"?undefined:def(id).cls as "zh"|"en"|"ja")))return false;
+      if(!handHasSpace(g.players[s])||def(id).type==="affix"&&!affixHandHasSpace(g.players[s])||r.side!==s||r.play.round!==g.round-1||r.status==="pending"||!legalDefinition(r.play.card.id,g.players[s].profession??(def(id).cls==="neutral"?undefined:def(id).cls as Profession)))return false;
     }else if(component.type==="copy"){
       if(r.side!==s||!empty(g,s,component.slot)||![1,2].includes(component.size))return false;
       if(component.size===1){
@@ -186,6 +187,11 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
       }
       case "handCopy":{const c=card(g,id);g.players[s].hand.push(c);log(g,"hand-copy",{s,origin,uid:c.uid,id});break;}
       case "copy":{const original=component.source,id=uid(g);g.players[s].board[component.slot-1]={uid:id,origins:[id],ids:[],id:original.id,atk:component.size,hp:component.size,maxHp:component.size,keywords:verifiedPermanentKeywords(original),temporary:{},extra:false,frozen:false,newThisRound:false,form:original.form,token:true,...(original.id.startsWith("first-batch/token/")?{copied:true as const}:{})};break;}
+      case "healUnit":{
+        const target=at(g,s,component.slot);
+        healUnit(g,s,target,component.amount);
+        break;
+      }
       case "firstAttack":{
         const tSide=component.targetSide??s;
         const target=at(g,tSide,component.slot);

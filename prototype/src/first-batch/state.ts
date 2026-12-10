@@ -4,6 +4,7 @@ import type {CandidateValue} from "./candidates";
 import type {UltimateId,UltimatePlan,AttackModifier} from "./ultimate";
 import type {Profession} from "./generation";
 import type {ActionWager,StanceKind,PivotSnapshot,HandFirstStrikeMark} from "./batch2-rules";
+import type {TailMode,DonorMode} from "./batch3-rules";
 export type Side = 0 | 1;
 export type WC = "n" | "v" | "a";
 export const other = (s: Side): Side => s === 0 ? 1 : 0;
@@ -12,7 +13,15 @@ export const def = (id: DesignId): CardBlueprint => {
   if (!card) throw Error("unknown-card");
   return card;
 };
-export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number; targets?: number[]; targetUids?: number[]; direction?: "left"|"right"; wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[]; wagerAction?: ActionWager; stance?: StanceKind };
+export type Choice = {
+  slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1;
+  historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number;
+  targets?: number[]; targetUids?: number[]; direction?: "left"|"right";
+  wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[];
+  wagerAction?: ActionWager; stance?: StanceKind;
+  tailMode?: TailMode; donorMode?: DonorMode; donorUid?: number;
+  mode?: 0 | 1; bonusDirection?: "left" | "right"; bonusOpt?: boolean;
+};
 export type Affix = { id: DesignId; correct: boolean; uid?:number; paidCost?:number };
 export type Card = { uid: number; id: DesignId; cost: number; affixes: Affix[]; future?:true };
 /** Instance tense, never a mutation of the blueprint. */
@@ -230,8 +239,12 @@ export function merge(a:Unit,b:Unit) {
     if(t>own)grant(a,key,t,"extra");
   }
 }
+const sealedLaneMap = new WeakMap<Trace[], [Set<number>, Set<number>]>();
+export function sealLane(g:State,s:Side,i:number){let pair=sealedLaneMap.get(g.trace);if(!pair){pair=[new Set(),new Set()];sealedLaneMap.set(g.trace,pair);}pair[s].add(i);}
+export function laneSealed(g:State,s:Side,i:number){return !!sealedLaneMap.get(g.trace)?.[s].has(i);}
+export function clearLaneSeals(g:State){sealedLaneMap.delete(g.trace);}
 export function reserved(g:State,s:Side,i:number){return g.players[s].futures.some(p=>p.choice.slot===i&&isFuture(p.card)&&def(p.card.id).type==="minion");}
-export function empty(g:State,s:Side,i:number){return open(g,s,i)&&!at(g,s,i)&&!reserved(g,s,i);}
+export function empty(g:State,s:Side,i:number){return open(g,s,i)&&!laneSealed(g,s,i)&&!at(g,s,i)&&!reserved(g,s,i);}
 export function plannedOccupies(p:Player,i:number){return p.plans.some(q=>
   def(q.card.id).type==="minion"&&q.choice.slot===i||q.card.id==="zh11"&&q.choice.target===i||q.card.id==="zh14"&&q.choice.targets?.includes(i));}
 export function legalPlanningMove(g:State,s:Side,m:PlanningMove){
@@ -254,7 +267,7 @@ export function summon(g:State,s:Side,i:number,kind:"ink"|"tiger"|"walker"|"trea
   g.players[s].board[i-1]=gateUnit(g,u);log(g,"summon",{s,i,u});return u;
 }
 export function move(g:State,s:Side,origin:number,dest:number,swap=false){
-  const i=locate(g,s,origin);if(!i||i===dest||!open(g,s,dest)||reserved(g,s,dest)||(!swap&&at(g,s,dest)))return false;
+  const i=locate(g,s,origin);if(!i||i===dest||!open(g,s,dest)||laneSealed(g,s,dest)||laneSealed(g,s,i)||reserved(g,s,dest)||(!swap&&at(g,s,dest)))return false;
   const p=g.players[s];[p.board[i-1],p.board[dest-1]]=[p.board[dest-1],p.board[i-1]];log(g,"move",{s,origin,i,dest});return true;
 }
 export function flip(u:Unit){

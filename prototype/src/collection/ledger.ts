@@ -3,6 +3,7 @@ import { addStarter,uuid } from './deck-slots';
 import { createPackPlan,type Strategy } from './packs';
 import type { Account,Acquisition,JournalEvent,LanguageAccount,PackTicket } from './types';
 import type { DesignId } from '../content/first-batch';
+import type { Profession } from '../first-batch/generation';
 
 export function clockDay(ms:number,zone:string):number{
  // A civil-day ordinal (not elapsed 24 hours) handles DST and skipped days.
@@ -11,12 +12,12 @@ export function clockDay(ms:number,zone:string):number{
  return Math.floor(Date.UTC(n('year'),n('month')-1,n('day'))/86400000);
 }
 const emptyLang=():LanguageAccount=>({activated:false,flow:null,locked:null,positions:0,games:0,units:0,selectedSlot:null});
-export function newAccount(lang:Language,seed:number,zone:string,at:number):Account{
- language(lang);if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw Error('invalid-seed');
- const a:Account={schema:PROFILE,revision:0,accountId:uuid(),strategy:'S3',language:lang,createdAt:at,timeZone:zone,day:clockDay(at,zone),
+export function newAccount(lang:Profession,seed:number,zone:string,at:number):Account{
+ const validLang=language(lang);if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw Error('invalid-seed');
+ const a:Account={schema:PROFILE,revision:0,accountId:uuid(),strategy:'S3',language:validLang,createdAt:at,timeZone:zone,day:clockDay(at,zone),
  dailyInk:0,credits:Array(10).fill(clockDay(at,zone)),totalGames:0,economicSeed:seed,rng:seed,ink:0,owned:{},languages:{zh:emptyLang(),en:emptyLang(),ja:emptyLang()},
  slots:[],tutorials:[],tutorialCompleted:[],tickets:[],pending:null,receipts:[],reviews:[],journal:[]};
- activateLanguage(a,lang,at);return a;
+ activateLanguage(a,validLang,at);return a;
 }
 export function journal(a:Account,at:number,lang:Language|null,data:JournalEvent['data'],cards:Acquisition[]=[],inkDelta=0){
  const e:JournalEvent={eventId:uuid(),seq:a.journal.length+1,at,lang,cards,inkDelta,data};

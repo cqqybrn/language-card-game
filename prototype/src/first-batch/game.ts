@@ -6,6 +6,19 @@ import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFut
 import { isFirstBatchCard } from "./card-registry";
 import { bound, getHandler } from "./handlers";
 import { evaluatePivot, initHeroMaxHp } from "./batch2-rules";
+import {
+  ALL_SIX_PROFESSIONS,
+  getAspectStatus,
+  getTailSpec,
+  inspectFrenchDonorOptions,
+  inspectTailModes,
+  isLaneSealed,
+  recordPlayPaidCost,
+  resolveTailCost,
+  unitPrintedAspects,
+  validateAgainstLockedFrenchPlans,
+  validateFrenchDonorChoice,
+} from "./batch3-rules";
 import { planUltimate, freezeWordcraft, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
 import type {MidResult,GiftEvent,WindowInfo} from "./mid-window";
 import { startRound, resolve, finishRound } from "./round";
@@ -54,7 +67,7 @@ export class FirstBatchGame {
         this.#g.players[s].subClass=subClass;
         this.#g.players[s].nativeProfessionHistory={mainPlays:0,playedSub:false,consecutiveMainPlays:0,confirmed:[]};
       }else {
-        if(cfg.classes&&(!["zh","en","ja"].includes(profession!)||classes.some(c=>c!==profession)))throw Error("wrong-profession");
+        if(cfg.classes&&(!ALL_SIX_PROFESSIONS.includes(profession!)||classes.some(c=>c!==profession)))throw Error("wrong-profession");
         if(cfg.trackProfessionHistory||allSideIds.some(id=>def(id).mechanics.includes("pivot"))){
           this.#g.players[s].nativeProfessionHistory={mainPlays:0,playedSub:false,consecutiveMainPlays:0,confirmed:[]};
         }
@@ -71,7 +84,10 @@ export class FirstBatchGame {
     const ownShare=sharedWords(g.round,p.board),enemyShare=sharedWords(g.round,e.board),preview=p.planningMove?planningBoard(p):undefined;
     const pending=this.#pending[s],candidateCosts=pending?.selection?.options.flatMap(o=>{const v=o.value;if(!('id' in v))return [];const instance=v.kind==='hand'?p.hand.find(x=>x.uid===v.uid):v.kind==='deck'?deck.find(x=>x.uid===v.uid):undefined;const free=p.hand.find(x=>x.uid===pending.uid)?.id==='en09'&&v.kind==='definition'&&def(v.id).type==='affix';return [{id:o.id,cost:free?0:instance?.cost??def(v.id).cost}];})??[];
     const effectiveKeywords=[...p.board,...e.board].flatMap(u=>u?[{uid:u.uid,keywords:KEYWORDS.filter(k=>g.phase==='planning'&&e.board.includes(u)&&k==='firstStrike'?boardKeyword(g.round,e.board,u,k)||this.#publicShiru[s===0?1:0]:keyword(g,u,k))}]:[]);
-    return structuredClone({round:g.round,phase:g.phase,...(g.match?{first:g.first,result:g.result??null,costs:p.hand.map(x=>({uid:x.uid,cost:def(x.id).type==='affix'?attachCost(g,s,x):this.#cost(s,x)})),candidateCosts,effectiveKeywords,rules:g.match,blessingOptions:g.phase==='setup'&&g.match.blessing&&!p.blessing?MATCH_BLESSINGS.filter(id=>id!=='shibei'||empty(g,s,3)):[],blessingChoice:g.phase==='setup'?this.#blessChoices[s]:null,enemyBlessing:e.blessing,enemyUpgrades:e.upgrades??[],enemySynthDone:!!e.synthDone}:{}),...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:pending?.selection??null,enemy:{hp:e.hp,board:e.board,...(g.match?{profession:e.profession,subClass:e.subClass??null}:{}),...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
+    const showAspect=p.profession==='es'||p.subClass==='es'||p.board.some(u=>u&&(unitPrintedAspects(u).perfective||unitPrintedAspects(u).imperfective))||p.hand.some(c=>def(c.id).cls==='es');
+    const tailModeEntries=p.hand.flatMap(x=>getTailSpec(x.id)?[{uid:x.uid,modes:inspectTailModes(g,s,x,this.#cost(s,x))}]:[]);
+    const showFrench=p.profession==='fr'||p.hand.some(c=>def(c.id).mechanics.includes('elision')||def(c.id).mechanics.includes('contraction'));
+    return structuredClone({round:g.round,phase:g.phase,...(g.match?{first:g.first,result:g.result??null,costs:p.hand.map(x=>({uid:x.uid,cost:def(x.id).type==='affix'?attachCost(g,s,x):this.#cost(s,x)})),candidateCosts,effectiveKeywords,rules:g.match,blessingOptions:g.phase==='setup'&&g.match.blessing&&!p.blessing?MATCH_BLESSINGS.filter(id=>id!=='shibei'||empty(g,s,3)):[],blessingChoice:g.phase==='setup'?this.#blessChoices[s]:null,enemyBlessing:e.blessing,enemyUpgrades:e.upgrades??[],enemySynthDone:!!e.synthDone}:{}),...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),...(showAspect?{aspectStatus:getAspectStatus(g,s)}:{}),...(tailModeEntries.length?{tailModes:tailModeEntries}:{}),...(showFrench?{frenchDonors:inspectFrenchDonorOptions(planningState(g,s),s)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:pending?.selection??null,enemy:{hp:e.hp,board:e.board,...(g.match?{profession:e.profession,subClass:e.subClass??null}:{}),...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
   alreadyPassedBlessing(s:Side){return this.#blessPasses[s];}
   blessingsComplete(){return !this.#g.match?.blessing||this.#g.players.every(p=>p.blessing);}
   #chooseBlessing(s:Side,id:BlessingId,uids:number[]){
@@ -110,20 +126,27 @@ export class FirstBatchGame {
     const m=move?{uid:move.uid,from:p.board.findIndex(u=>u?.uid===move.uid)+1,dest:move.dest}:undefined;
     return (!m||Number.isSafeInteger(m.uid)&&Number.isSafeInteger(m.dest)&&legalPlanningMove(g,s,m))&&this.#moveConstraints[s].every(r=>this.#preservesMoveConstraint(s,r,m));}catch{return false;}}
   #check(s:Side,allowFrozen=false){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");if(!allowFrozen&&this.#g.players[s].ultimate?.affixCandidates!==undefined)throw Error("wordcraft-plan-locked");}
-  #cost(s:Side,x:ReturnType<typeof card>,g=this.#g){
-    const p=g.players[s],d=p.discount;return d&&d.round===g.round&&def(x.id).type===d.type&&x.cost>0&&(!p.nativeProfessionHistory||legalDefinition(x.id,p.profession))?Math.max(1,x.cost-2):x.cost;
+  #cost(s:Side,x:ReturnType<typeof card>,g=this.#g,c?:Choice){
+    const p=g.players[s],d=p.discount;
+    const discounted=d&&d.round===g.round&&def(x.id).type===d.type&&x.cost>0&&def(x.id).cls!=="ko"&&p.profession!=="ko"&&(!p.nativeProfessionHistory||legalDefinition(x.id,p.profession));
+    const base=discounted?Math.max(1,x.cost-2):x.cost;
+    const {tailCost}=c?resolveTailCost(x.id,c):{tailCost:0};
+    return base+tailCost;
   }
   #validate(s:Side,uid:number,c:Choice,base=this.#g){
     if(!c||typeof c!=="object"||Array.isArray(c))throw Error("invalid-choice");
     for(const [k,v] of Object.entries(c as Record<string,unknown>)){
       if(["slot","target","bonusTarget","affixTarget","repeatTarget"].includes(k)){if(typeof v!=="number"||!Number.isInteger(v)||v<1||v>6)throw Error(k==="slot"?"illegal-slot":"invalid-choice-slot");}
-      else if(["targetUid","historyUid","wordUid"].includes(k)){if(typeof v!=="number"||!Number.isSafeInteger(v)||v<1)throw Error("invalid-choice-uid");}
-      else if(k==="form"){if(v!==0&&v!==1)throw Error("invalid-form");}
+      else if(["targetUid","historyUid","wordUid","donorUid"].includes(k)){if(typeof v!=="number"||!Number.isSafeInteger(v)||v<1)throw Error("invalid-choice-uid");}
+      else if(k==="form"||k==="mode"){if(v!==0&&v!==1)throw Error(k==="form"?"invalid-form":"invalid-mode");}
       else if(k==="historyType"){if(v!=="minion"&&v!=="spell")throw Error("invalid-history-type");}
-      else if(k==="direction"){if(v!=="left"&&v!=="right")throw Error("invalid-direction");}
+      else if(k==="direction"||k==="bonusDirection"){if(v!=="left"&&v!=="right")throw Error("invalid-direction");}
       else if(k==="wordClass"){if(typeof v!=="string"||!["n","v","a"].includes(v))throw Error("invalid-word-class");}
       else if(k==="wagerAction"){if(v!=="heavy_minion"&&v!=="heavy_spell")throw Error("invalid-wager-action");}
       else if(k==="stance"){if(v!=="brace_heavy"&&v!=="guard_trick")throw Error("invalid-stance");}
+      else if(k==="tailMode"){if(v!=="base"&&v!=="extend"&&v!=="branchA"&&v!=="branchB")throw Error("illegal-tail-mode");}
+      else if(k==="donorMode"){if(v!=="base"&&v!=="elision"&&v!=="contraction")throw Error("illegal-donor-mode");}
+      else if(k==="bonusOpt"){if(typeof v!=="boolean")throw Error("invalid-choice-field");}
       else if(k==="targets"||k==="targetUids"||k==="keywords"){
         if(!Array.isArray(v)||new Set(v).size!==v.length||!v.every(x=>k==="keywords"?KEYWORDS.includes(x):Number.isSafeInteger(x)&&x>0&&(k==="targetUids"||x<=6)))throw Error("invalid-choice-list");
       }else throw Error("invalid-choice-field");
@@ -131,11 +154,13 @@ export class FirstBatchGame {
     const g=planningState(base,s),p=g.players[s],x=p.hand.find(x=>x.uid===uid);if(!x)throw Error("not-in-hand");
     const d=def(x.id);if(d.type==="affix")throw Error("use-attach");
     if(!bound(x.id))throw Error("handler-unbound:"+x.id);if(c.wordUid!==undefined&&!p.words.some(w=>w.uid===c.wordUid))throw Error("illegal-word-uid");
-    if(p.energy<this.#cost(s,x,g))throw Error("insufficient-energy");
+    const totalCost=this.#cost(s,x,g,c);
+    if(p.energy<totalCost)throw Error(`insufficient-energy:还差${totalCost-p.energy}能量`);
     const e=s===0?1:0, planned=(i:number)=>p.plans.some(q=>q.choice.slot===i&&def(q.card.id).type==="minion"&&!isFuture(q.card));
     const ally=(i:number)=>exists(g,s,i)&&(!!at(g,s,i)||planned(i)||p.futures.some(q=>q.choice.slot===i&&q.round===g.round&&def(q.card.id).type==="minion"));
     if(d.type==="minion"){
       if(c.slot===undefined||!open(g,s,c.slot))throw Error("illegal-slot");
+      if(!isFuture(x)&&isLaneSealed(g,s,c.slot))throw Error("sealed-donor-slot");
       if(p.planningMove?.dest===c.slot)throw Error("planned-slot");
       if(p.plans.some(q=>q.choice.slot===c.slot&&def(q.card.id).type==="minion"&&(isFuture(q.card)===isFuture(x)))&&!d.mechanics.includes("merge"))throw Error("planned-slot");
       if(reserved(g,s,c.slot)&&!isFuture(x))throw Error("reserved-slot");
@@ -156,6 +181,8 @@ export class FirstBatchGame {
     if(p.planningMove&&(x.id==="zh11"&&c.target===p.planningMove.dest||x.id==="zh14"&&c.targets?.includes(p.planningMove.dest)))throw Error("planned-slot");
     if(d.mechanics.includes("wagerAction")&&c.wagerAction===undefined)throw Error("wager-action-required");
     if(d.mechanics.includes("stance")&&c.stance===undefined)throw Error("stance-required");
+    validateFrenchDonorChoice(g,s,x,c);
+    validateAgainstLockedFrenchPlans(g,s,x,c);
     const reason=getHandler(x.id)?.validate?.({g,side:s,card:x,choice:c,ally,planned});if(reason)throw Error(reason);
     return x;
   }
@@ -213,17 +240,18 @@ export class FirstBatchGame {
     if(p.planningMove&&!this.#preservesMoveConstraint(s,r,undefined))p.moveLocked=true;
   }
   #pay(s:Side,uid:number,c:Choice,correct:boolean,selection?:CandidateValue[],paidPool?:CandidateValue[]){
-    const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x),handler=getHandler(x.id);
+    const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x,g,c),handler=getHandler(x.id);
+    const {tailMode,tailCost}=resolveTailCost(x.id,c);
     const pool=paidPool??(handler?.paid?handler.candidates?.(candidateContext(planningState(g,s),s,x,c)).pool:undefined)??[];
     if(!this.#pending[s])this.#rememberMoveConstraint(s,x,c,undefined,handler?.paid?pool:undefined);
-    p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0&&(!p.nativeProfessionHistory||legalDefinition(x.id,p.profession)))delete p.discount;
+    p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0&&def(x.id).cls!=="ko"&&p.profession!=="ko"&&(!p.nativeProfessionHistory||legalDefinition(x.id,p.profession)))delete p.discount;
     p.hand.splice(p.hand.indexOf(x),1);
     const sources=x.id==="nu16"?borrowSources(g,s):undefined;
     const pivot=def(x.id).mechanics.includes("pivot")?evaluatePivot(g,s):undefined;
     const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(sources?{publicOrigins:sources.map(x=>x.origin),publicSourceUids:sources.map(x=>x.uid)}:{}),
       ...(x.id==="en30"?{historyOrigins:replayOrigins(planningState(g,s),s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{}),...(pivot?{pivot}:{})};
-    p.plans.push(play);recordNativePayment(g,s,x);
-    log(g,"paid",{s,uid,id:x.id,cost,energy:p.energy,correct,choice:c,...(play.playUid!==undefined?{playUid:play.playUid}:{}),...(pivot?{pivot}:{})});
+    p.plans.push(play);recordNativePayment(g,s,x);recordPlayPaidCost(g,play.playUid??play.card.uid,cost);
+    log(g,"paid",{s,uid,id:x.id,cost,energy:p.energy,correct,choice:c,...(play.playUid!==undefined?{playUid:play.playUid}:{}),...(pivot?{pivot}:{}),...(tailMode!=="base"?{tailMode,tailCost,baseCost:cost-tailCost}:{})});
     handler?.paid?.(g,s,play,pool);
   }
   #attach(s:Side,uid:number,host:number){const g=this.#g,p=g.players[s],a=p.hand.find(x=>x.uid===uid),h=p.hand.find(x=>x.uid===host);if(!a||!h||!bound(h.id)||!canAttach(g,s,a,h))throw Error("illegal-attach");if(p.energy<attachCost(g,s,a))throw Error("insufficient-energy");return {a,h};}
@@ -258,7 +286,7 @@ export class FirstBatchGame {
           c.targetUid=this.#placementOccupant(planningState(this.#g,cmd.side),cmd.side,{slot:c.target})??undefined;
           this.#validate(cmd.side,cmd.uid,c);
         }
-        if(this.#cost(cmd.side,x)>0&&def(x.id).question.native&&!this.#g.match?.disableQuizCardIds?.includes(x.id))result=this.#question(cmd.side,cmd.uid,c);else this.#pay(cmd.side,cmd.uid,c,false);break;}
+        if(this.#cost(cmd.side,x,this.#g,c)>0&&def(x.id).question.native&&!this.#g.match?.disableQuizCardIds?.includes(x.id))result=this.#question(cmd.side,cmd.uid,c);else this.#pay(cmd.side,cmd.uid,c,false);break;}
       case "attach":{this.#check(cmd.side);const {a,h}=this.#attach(cmd.side,cmd.uid,cmd.host);if(attachCost(this.#g,cmd.side,a)>0&&!this.#g.match?.disableQuizCardIds?.includes(a.id))result=this.#question(cmd.side,a.uid,{},h.uid);else attach(this.#g,cmd.side,a,h,false);break;}
       case "exchange":{this.#check(cmd.side);const p=this.#g.players[cmd.side],a=p.hand.find(x=>x.uid===cmd.uid);if(!a||def(a.id).type!=="affix"||p.exchanged||!p.deck.length||this.#g.match&&!this.#g.match.allowAffixSwap)throw Error("illegal-exchange");p.exchanged=true;p.hand.splice(p.hand.indexOf(a),1);const i=p.deck.findIndex(x=>def(x.id).type!=="affix");p.hand.push(p.deck.splice(i>=0?i:0,1)[0]);log(this.#g,"exchange",{side:cmd.side,uid:cmd.uid});break;}
       case "answer":{const s=cmd.side,q=this.#pending[s];

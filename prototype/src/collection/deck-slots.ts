@@ -1,5 +1,6 @@
 import { inspectMatchDeck,matchDeck,presetDeck,validateMatchDeck,type MatchDeck } from '../first-batch/deck-builder';
-import type { Language } from './catalog';
+import { ALL_SIX_PROFESSIONS } from '../first-batch/batch3-rules';
+import { LANGUAGES, type Language } from './catalog';
 import type { Account } from './types';
 
 export function ownershipErrors(owned:Record<string,number>,deck:unknown):string[]{
@@ -29,7 +30,7 @@ export function previewOwnedDeck(a:Account,raw:unknown){
 export function draftDeck(raw:unknown):MatchDeck{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('invalid-draft');
  const d=raw as MatchDeck;
- if(d.version!==1||d.profile!=='first-batch'||typeof d.name!=='string'||!d.name.trim()||!['zh','en','ja'].includes(d.profession)||typeof d.ultimate!=='string'||!Array.isArray(d.cards)||d.cards.some(id=>typeof id!=='string')||d.subClass!=null&&!['zh','en','ja'].includes(d.subClass))throw Error('invalid-draft');
+ if(d.version!==1||d.profile!=='first-batch'||typeof d.name!=='string'||!d.name.trim()||!(LANGUAGES as readonly string[]).includes(d.profession)||typeof d.ultimate!=='string'||!Array.isArray(d.cards)||d.cards.some(id=>typeof id!=='string')||d.subClass!=null&&!(ALL_SIX_PROFESSIONS as readonly string[]).includes(d.subClass))throw Error('invalid-draft');
  const {version,profile,name,profession,ultimate,cards,subClass}=d;
  return {version,profile,name,profession,ultimate,cards:[...cards],...(subClass===undefined?{}:{subClass})};
 }
@@ -37,14 +38,15 @@ export function uuid(){return crypto.randomUUID();}
 export function saveSlot(a:Account,raw:unknown,slotId?:string,draft=false){
  const deck=draft?draftDeck(raw):ownedDeck(a,raw);
  if((deck.subClass||inspectMatchDeck(deck).sub>0)&&!subclassUnlocked(a))throw Error('subclass-locked:8-valid-games');
- if(!a.languages[deck.profession].activated)throw Error('language-not-activated');
+ const prof=deck.profession as Language;
+ if(!a.languages[prof]?.activated)throw Error('language-not-activated');
  if(slotId!==undefined){
   const slot=a.slots.find(x=>x.slotId===slotId);
   if(!slot||slot.deck.profession!==deck.profession)throw Error('invalid-slot-edit');
   slot.deck=deck;if(draft)slot.draft=true;else delete slot.draft;return slotId;
  }
  const id=uuid();a.slots.push({slotId:id,deck,...(draft?{draft:true as const}:{})});
- if(!draft)a.languages[deck.profession].selectedSlot??=id;return id;
+ if(!draft)a.languages[prof].selectedSlot??=id;return id;
 }
 export function selectSlot(a:Account,slotId:string){
  const slot=a.slots.find(x=>x.slotId===slotId);
@@ -53,7 +55,7 @@ export function selectSlot(a:Account,slotId:string){
 }
 export function deleteSlot(a:Account,slotId:string){
  const i=a.slots.findIndex(x=>x.slotId===slotId);if(i<0)throw Error('unknown-slot');
- const lang=a.slots[i].deck.profession;a.slots.splice(i,1);
+ const lang=a.slots[i].deck.profession as Language;a.slots.splice(i,1);
  if(a.languages[lang].selectedSlot===slotId)a.languages[lang].selectedSlot=a.slots.find(s=>s.deck.profession===lang)?.slotId??null;
 }
 export function playerDeck(a:Account,slotId=a.languages[a.language].selectedSlot??''){

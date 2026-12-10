@@ -37,6 +37,16 @@ function choices(v:MatchView,c:Card):Choice[]{
   if(c.id==='en32')variants=[b,...v.own.hand.filter(h=>h.uid!==c.uid&&def(h.id).type==='minion').map(h=>({...b,targetUid:h.uid}))];
   if(d.mechanics.includes('wagerAction'))variants=variants.flatMap(x=>[{...x,wagerAction:'heavy_minion' as const},{...x,wagerAction:'heavy_spell' as const}]);
   if(d.mechanics.includes('stance'))variants=variants.flatMap(x=>[{...x,stance:'brace_heavy' as const},{...x,stance:'guard_trick' as const}]);
+  if(d.mechanics.includes('tailExtend'))variants=variants.flatMap(x=>[x,{...x,tailMode:'extend' as const}]);
+  if(d.mechanics.includes('tailSplit'))variants=variants.flatMap(x=>[x,{...x,tailMode:'branchA' as const},{...x,tailMode:'branchB' as const}]);
+  if((d.mechanics.includes('elision')||d.mechanics.includes('contraction'))&&v.frenchDonors?.quotaAvailable){
+   const donorChoices:Choice[]=[];
+   for(const donor of v.frenchDonors.donors){
+    if(d.mechanics.includes('elision')&&donor.elisionLegal)donorChoices.push({donorMode:'elision',donorUid:donor.uid});
+    if(d.mechanics.includes('contraction')&&donor.contractionLegal)donorChoices.push({donorMode:'contraction',donorUid:donor.uid});
+   }
+   if(donorChoices.length)variants=variants.flatMap(x=>[x,...donorChoices.map(dc=>({...x,...dc}))]);
+  }
   if(c.id==='nu13')variants=[b,...v.own.words.flatMap(w=>(['n','v','a'] as const).filter(cls=>cls!==w.resourceClass).map(wordClass=>({...b,wordUid:w.uid,wordClass})))];
   if(c.id==='en23')variants=[b,...slots.filter(i=>Math.abs(i-b.slot!)===1).map(bonusTarget=>({...b,bonusTarget}))];
   if(c.id==='en25'||c.id==='en12')variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)===1).map(bonusTarget=>({...x,bonusTarget}))]);
@@ -126,6 +136,15 @@ export function ultimatePlans(v:MatchView):UltimatePlan[]{
   case 'sakiyomi':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));const pairs=ownOpen.slice(0,-1).map((a,idx)=>[a,ownOpen[idx+1]]).filter(([a,b])=>b-a===1&&(own.includes(a)||own.includes(b)));return pairs.flatMap(pair=>pair.flatMap(first=>(['heavy_minion','heavy_spell'] as const).map(actionWager=>({slots:pair,first,actionWager}))));}
   case 'uke':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));return own.filter(i=>enemy.includes(i)).flatMap(slot=>((['left','right'] as const).filter(d=>ownOpen.includes(slot+(d==='left'?-1:1)))).flatMap(direction=>((['brace_heavy','guard_trick'] as const).map(stance=>({slot,stance,direction})))));}
   case 'wordcraft':return u.affixCandidates===undefined?[]:(u.affixCandidates.length?u.affixCandidates:[undefined]).map(affix=>({...affix?{affix}:{},backup:own[0]??1}));
+  case 'ko-gogae':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));const pairs=ownOpen.slice(0,-1).map((a,idx)=>[a,ownOpen[idx+1]]).filter(([a,b])=>b-a===1);return pairs.flatMap(pair=>pair.filter(first=>own.includes(first)).map(first=>({slots:pair,first})));}
+  case 'ko-buchae':return own.flatMap(slot=>[{slot,mode:'shield_heal' as const},{slot,mode:'pierce_atk' as const}]);
+  case 'ko-deungdae':return sorted.map(slot=>({slot,...(own.length?{backup:own[0]}:{})}));
+  case 'es-paso':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));const pairs=ownOpen.slice(0,-1).map((a,idx)=>[a,ownOpen[idx+1]]).filter(([a,b])=>b-a===1&&(own.includes(a)||own.includes(b)));return pairs.flatMap(pair=>pair.map(first=>({slots:pair,first})));}
+  case 'es-compas':return own.flatMap(slot=>[{slot,mode:'hold' as const},{slot,mode:'release' as const}]);
+  case 'es-guardia':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));return sorted.filter(slot=>ownOpen.includes(slot)).flatMap(slot=>(['left','right'] as const).filter(d=>ownOpen.includes(slot+(d==='left'?-1:1))).map(direction=>({slot,direction})));}
+  case 'fr-elan':return own.map(slot=>({slot}));
+  case 'fr-revers':{const pairs=own.slice(0,-1).map((a,idx)=>[a,own[idx+1]]).filter(([a,b])=>b-a===1);return [...pairs.flatMap(pair=>pair.map(first=>({slots:pair,first}))),...own.flatMap(slot=>[{slots:[slot],role:'atk' as const},{slots:[slot],role:'def' as const}])];}
+  case 'fr-digue':return sorted.flatMap(slot=>own.map(backup=>({slot,backup})));
  }
 }
 export function planAIUltimate(ep:MatchEndpoint){

@@ -7,8 +7,8 @@ import type { Profession } from '../first-batch/generation';
 
 export const PROFILE = 'first-batch-91/s3-v1' as const;
 export const LANGUAGES = ['zh','en','ja'] as const;
-export type Language = Profession;
-export type Owner = Language|'neutral';
+export type Language = (typeof LANGUAGES)[number];
+export type Owner = Profession|'neutral';
 export type Tier = 1|2|3|4;
 export type Card = {id:DesignId; name:string; owner:Owner; tier:Tier; source:'gift'|'pack'|'quest'; source_flow:string; flows:string[]; copies:1|2};
 export type Goal = {starter:Record<string,number>;starter_id:string;chosen:string;flows:Record<string,Record<string,number>>;flow_ids:Record<string,string>};

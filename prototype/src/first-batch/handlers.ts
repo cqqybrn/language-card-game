@@ -3,12 +3,22 @@ import { EN_HANDLERS } from "./handlers/en";
 import { JA_HANDLERS } from "./handlers/ja";
 import { NU_HANDLERS } from "./handlers/nu";
 import { BATCH2_HANDLERS } from "./handlers/batch2";
+import { KO_HANDLERS } from "./handlers/ko";
+import { ES_HANDLERS } from "./handlers/es";
+import { FR_HANDLERS } from "./handlers/fr";
+import { NEUTRAL_B3_HANDLERS } from "./handlers/neutral-b3";
 import type { Handler } from "./handler-api";
 export type {Context,Handler} from "./handler-api";
 /** Frozen 85 first-batch native handlers (kept intact for batch-1 audits). */
 export const HANDLERS:Readonly<Partial<Record<string,Handler>>> = Object.freeze({...ZH_HANDLERS,...EN_HANDLERS,...JA_HANDLERS,...NU_HANDLERS});
 const extraHandlers = new Map<string, Handler>(
-  Object.entries(BATCH2_HANDLERS).filter((entry): entry is [string, Handler] => entry[1] !== undefined),
+  Object.entries({
+    ...BATCH2_HANDLERS,
+    ...KO_HANDLERS,
+    ...ES_HANDLERS,
+    ...FR_HANDLERS,
+    ...NEUTRAL_B3_HANDLERS,
+  }).filter((entry): entry is [string, Handler] => entry[1] !== undefined),
 );
 /** Register Batch 2+ card handlers without mutating the frozen first-batch HANDLERS map. */
 export function registerHandlers(map: Readonly<Partial<Record<string, Handler>>>): void {

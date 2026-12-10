@@ -1,6 +1,7 @@
 import type {DesignId,CardClass,CardBlueprint} from "../content/first-batch";
 import {allCards} from "./card-registry";
 import {card,def,log,canReceive,components,realComponent,resetPermanentKeywords,clearTemporary,trimWords,type State,type Side,type Card,type Unit} from "./state";
+import {revokeDonorEligibility} from "./batch3-rules";
 export type Profession=Exclude<CardClass,"neutral">;
 /** The blueprint class is the profession boundary. Mixed legacy fixtures are
  * supported without inferring a profession from an enemy's cards. */
@@ -34,5 +35,6 @@ export function evolveFromDeck(g:State,s:Side,u:Unit,deckUid:number,legal:(c:Car
   u.components=[{uid:u.uid,id:c.id,kind:"evolved",...(origin!==undefined?{playUid:origin}:{}),...(d.forms?{form:0 as const}:{})}];
   u.id=c.id;u.ids=[c.id];u.origins=[u.uid];delete u.copied;u.atk=f?.atk??d.atk!;u.maxHp=f?.hp??d.hp!;u.hp=Math.max(1,u.maxHp-hurt);
   resetPermanentKeywords(u,f?.keywords??d.keywords);for(const k of Object.keys(u.temporary))clearTemporary(u,k as keyof Unit["temporary"]);u.extra=false;u.form=d.forms?0:undefined;trimWords(g,s);
+  revokeDonorEligibility(g,s,u.uid,"evolved");
   log(g,"evolved",{s,uid:u.uid,deckUid,id:c.id});return true;
 }

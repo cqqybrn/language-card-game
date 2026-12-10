@@ -15,6 +15,7 @@ import {
   expireHandMarks,
   getCardActionWager,
   isActionWagerCard,
+  isNonNativeCard,
   isOriginalYomiCard,
   isStanceCard,
   lockStance,
@@ -23,13 +24,24 @@ import {
   resolveTempSwaps,
   runAfterCombatCallbacks,
 } from "./batch2-rules";
+import {
+  captureRoundStartDonors,
+  clearBatch3RoundState,
+  getRecordedPaidCost,
+  isLaneSealed,
+  markNativePaidUnit,
+  realizeFrenchCostsBeforePlacement,
+  resolveAspectClaims,
+  revokeDonorEligibility,
+  runStep3LateCallbacks,
+} from "./batch3-rules";
 const order=(g:State):Side[]=>[g.first,other(g.first)];
 const phase=(g:State,p:string)=>{g.phase=p;log(g,"phase",{rng:g.rng});};
 // Capture the physical object at its actual native placement. Movement,
 // evolution and rebirth retain it; replacing/merging into a NEW UID does not.
 // The detached object retains its last actual permanent words on departure.
 const chronicleUnits=new WeakMap<State,Map<Play,Unit>>();
-function matchTerminal(g:State){if(!g.match||g.players.every(p=>p.hp>0))return false;clearUltimateRound(g);clearBatch2RoundState(g);clearSuppressedKeywords(g);chronicleUnits.delete(g);return endMatch(g);}
+function matchTerminal(g:State){if(!g.match||g.players.every(p=>p.hp>0))return false;clearUltimateRound(g);clearBatch2RoundState(g);clearBatch3RoundState(g);clearSuppressedKeywords(g);chronicleUnits.delete(g);return endMatch(g);}
 type GuessEvidence={s:Side;uid:number;playUid?:number;hit:boolean;guessedUid?:number;
   guessResult:"hit"|"miss";effectOutcome?:"sourceAbsent"|"noTarget"|"redundant"|"resolved"|"noEffect"};
 const effectState=(g:State)=>JSON.stringify(g.players.map(p=>({board:p.board,hp:p.hp,heroShield:p.heroShield,hand:p.hand,words:p.words})));
@@ -42,7 +54,7 @@ function unitPhase(g:State,hook:"roundStart"|"afterCombat"|"roundEnd"){
   }
 }
 export function startRound(g:State,energy:number) {
-  g.round++;if(g.round>1)g.first=other(g.first);phase(g,"roundStart");g.priority=[];g.budget=[[],[]];g.snapshot=undefined;clearBatch2RoundState(g);
+  g.round++;if(g.round>1)g.first=other(g.first);phase(g,"roundStart");g.priority=[];g.budget=[[],[]];g.snapshot=undefined;clearBatch2RoundState(g);clearBatch3RoundState(g);
   const start=g.players.map(p=>({hp:p.hp,count:p.board.filter(Boolean).length}));
   log(g,"round-start-snapshot",start);
   for(const s of order(g)){const p=g.players[s],a=start[s],b=start[other(s)];
@@ -59,6 +71,7 @@ export function startRound(g:State,energy:number) {
     for(const s of order(g)){const a=start[s],b=start[other(s)],p=g.players[s];retryReturns(g,s);matchDraw(g,s,'round-1');matchDraw(g,s,'round-2');if(g.match.backwater&&a.hp<=b.hp-6&&a.count<=b.count){matchDraw(g,s,'backwater');word(g,s,random(g,['n','v','a'] as const)!);log(g,'backwater-word',{s});}if(p.upgrades?.includes('shoucang')&&!p.words.length){word(g,s,random(g,['n','v','a'] as const)!);log(g,'collector-word',{s});}}
   }
   unitPhase(g,"roundStart");
+  captureRoundStartDonors(g);
   for(const s of order(g)){const p=g.players[s];delete p.planningMove;delete p.moveLocked;if(has(g,s,"zh27"))p.moveAvailable=true;else delete p.moveAvailable;}
   phase(g,"planning");
 }
@@ -71,6 +84,8 @@ export function resolve(g:State) {
     if(m){if(legalPlanningMove(g,s,m))move(g,s,m.uid,m.dest);else log(g,"no-target",{s,id:"zh27",uid:m.uid});}
     delete p.planningMove;delete p.moveAvailable;delete p.moveLocked;
   }
+  // Realize locked French elision/contraction donor costs strictly once before any placements.
+  realizeFrenchCostsBeforePlacement(g,order(g));
   for(const s of order(g)){
     const p=g.players[s];const arrivals=p.futures.filter(x=>x.round===g.round);p.futures=p.futures.filter(x=>x.round!==g.round);
     let firstNative=true;
@@ -79,13 +94,15 @@ export function resolve(g:State) {
     for(const x of plays[s]){
       if(def(x.card.id).type!=="minion")continue;
       let i=x.choice.slot!;
-      if(!open(g,s,i)){
+      if(!open(g,s,i)||isLaneSealed(g,s,i)){
         const otherSlots=new Set(plays[s].filter(y=>y!==x&&def(y.card.id).type==="minion").map(y=>y.choice.slot));
-        const fallback=[1,2,3,4,5,6].filter(j=>open(g,s,j)&&!at(g,s,j)&&!otherSlots.has(j)&&!reserved(g,s,j)).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)||a-b)[0];
+        const fallback=[1,2,3,4,5,6].filter(j=>open(g,s,j)&&!isLaneSealed(g,s,j)&&!at(g,s,j)&&!otherSlots.has(j)&&!reserved(g,s,j)).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)||a-b)[0];
         if(fallback===undefined){returnPaid(g,s,x);continue;}i=fallback;
       }
       const u=unit(g,x),old=at(g,s,i);
-      if(old&&def(x.card.id).mechanics.includes("merge")){merge(u,old);markPlayMerged(g,playIdentity(x));}
+      const merged=!!old&&def(x.card.id).mechanics.includes("merge");
+      if(merged){merge(u,old);markPlayMerged(g,playIdentity(x));revokeDonorEligibility(g,s,old.uid,"merged");revokeDonorEligibility(g,s,u.uid,"merged");}
+      else if(!isNonNativeCard(g,x.card.uid)&&getRecordedPaidCost(g,x)>0){markNativePaidUnit(g,s,u.uid);}
       p.board[i-1]=u;trimWords(g,s);x.unitUid=u.uid;x.choice.slot=i;
       if(!x.arrival)chronicles.set(x,u);
       if(x.arrival&&has(g,s,"en15"))grant(u,"shield");
@@ -141,6 +158,10 @@ export function resolve(g:State) {
       log(g,"effect-result",{s,uid:p.card.uid,boards:g.players.map(p=>p.board),heroes:g.players.map(p=>p.hp)});
     }
   }
+  for(const s of order(g))for(const p of plays[s])if(active(s,p)&&getHandler(p.card.id)?.lateOrdinary){
+    getHandler(p.card.id)!.lateOrdinary!(ctx(s,p));
+  }
+  runStep3LateCallbacks(g);
   phase(g,"4-yomi-decide");
   const effectContexts:Context[]=[];
   const evidence=new Map<Context,GuessEvidence>();
@@ -207,6 +228,7 @@ export function finishRound(g:State){
     resolveTempSwaps(g);
     unitPhase(g,"afterCombat");
     runAfterCombatCallbacks(g);
+    resolveAspectClaims(g,(cardId,aspectCtx)=>{getHandler(cardId)?.aspect?.(aspectCtx);});
     for(const mark of g.delayedMarks??[])if(mark.due===g.round){
       const s=other(mark.side),applied=destroy(g,s,mark.slot,mark.uid);
       log(g,"en26-due",{...mark,applied});if(!applied)log(g,"no-target",{s:mark.side,id:"en26",uid:mark.uid,slot:mark.slot,reason:"marked-uid-gone"});
@@ -226,6 +248,7 @@ export function finishRound(g:State){
   clearSuppressedKeywords(g);
   expireHandMarks(g);
   clearBatch2RoundState(g);
+  clearBatch3RoundState(g);
   clearUltimateRound(g);
   const chronicles=chronicleUnits.get(g);
   if(chronicles){

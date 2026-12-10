@@ -6,6 +6,7 @@ import {isFuture,at,other,findUnit,grant,ownKeyword,def,empty,summon,locate,move
 import {damage,hero,destroy} from "../combat";
 import {adjacent,legalEnemy,select,directionalSlot} from "../targeting";
 import {self,bonus,type Handler,type Context,type PlanContext} from "../handler-api";
+import {effectiveHealCap} from "../batch3-rules";
 
 const slots=[1,2,3,4,5,6] as const;
 const opposite=(i:number)=>i>=1&&i<=5&&i!==3?6-i:undefined;
@@ -165,7 +166,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   }},
   zh18:{}, // Live symmetric source, queried by shared state/combat.
   zh19:{...bonus("shield"),afterCombat:({g,side:s,unit:u,slot:i})=>{
-    const j=opposite(i);if(j!==undefined&&at(g,s,j))u.hp=Math.min(u.maxHp,u.hp+2);
+    const j=opposite(i);if(j!==undefined&&at(g,s,j)){const cap=effectiveHealCap(g,u);u.hp=Math.max(u.hp,Math.min(cap,u.hp+2));}
   }},
   zh20:{ordinary:c=>{const {g,side:s,play:p}=c,b=g.players[s].board;
     [b[0],b[4]]=[b[4],b[0]];[b[1],b[3]]=[b[3],b[1]];

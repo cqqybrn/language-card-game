@@ -4,6 +4,7 @@ import { at, def, exists, findUnit, grant, has, keyword, log, open, other, ownKe
 import { adjacent, directionalSlot, legalEnemy, select } from "./targeting";
 import type { Context } from "./handler-api";
 import { isExecutingRe } from "./budget";
+import { effectiveHealCap, recordOrdinaryPositiveTempAtk } from "./batch3-rules";
 
 export type ActionWager = "heavy_minion" | "heavy_spell";
 export type ActionWagerResult = ActionWager | "none";
@@ -187,7 +188,12 @@ export function isFirstBatchFrozen91Match(g: State): boolean {
   if (!g.match) return false;
   if (g.players[0].nativeProfessionHistory || g.players[1].nativeProfessionHistory) return false;
   for (const p of g.players) {
-    if (p.ultimate && (p.ultimate.id === "sakiyomi" || p.ultimate.id === "uke")) return false;
+    if (
+      p.ultimate &&
+      !["yizi", "simian", "duilian", "once", "tobe", "wordcraft", "yohaku"].includes(p.ultimate.id)
+    ) {
+      return false;
+    }
     for (const c of [...p.hand, ...p.deck, ...p.plans.map(x => x.card)]) {
       if (!isFirstBatchCard(c.id)) return false;
     }
@@ -850,9 +856,10 @@ export function healHero(g: State, side: Side, amount: number): number {
 
 export function healUnit(g: State, side: Side, u: Unit | null, amount: number): number {
   if (!u || amount <= 0) return 0;
-  const actual = Math.max(0, Math.min(amount, u.maxHp - u.hp));
+  const cap = effectiveHealCap(g, u);
+  const actual = Math.max(0, Math.min(amount, cap - u.hp));
   u.hp += actual;
-  if (actual > 0) log(g, "unit-heal", { s: side, uid: u.uid, requested: amount, actual, hp: u.hp });
+  if (actual > 0) log(g, "unit-heal", { s: side, uid: u.uid, requested: amount, actual, hp: u.hp, ...(cap < u.maxHp ? { healCap: cap } : {}) });
   return actual;
 }
 
@@ -928,6 +935,9 @@ export function applyFirstAttackModifier(
   }
 
   if (!fromUltimate) {
+    if (appliedBonus > 0) {
+      recordOrdinaryPositiveTempAtk(g, ownerSide, target.uid);
+    }
     log(g, "first-attack-grant", {
       s: execSide,
       targetSide: ownerSide,

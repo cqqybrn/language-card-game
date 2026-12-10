@@ -6,6 +6,7 @@ import { AFFIX_IDS } from './affix';
 import type { Profession } from './generation';
 import { ULTIMATE_CLASSES, type UltimateId } from './ultimate';
 import {borrowReasons} from './subclass-rules';
+import {ALL_SIX_PROFESSIONS} from './batch3-rules';
 
 /** Local development inventory, not a statement of account ownership. */
 export type MatchDeck = {version:1;profile:'first-batch';name:string;profession:Profession;subClass?:Profession|null;ultimate:UltimateId;cards:DesignId[]};
@@ -17,10 +18,10 @@ export function inspectMatchDeck(raw:unknown,owned?:Readonly<Record<string,numbe
   if (!raw || typeof raw!=='object' || Array.isArray(raw)){add('not_object','需要卡组对象');return result();}
   const d=raw as Partial<MatchDeck>;
   if(d.version!==1||d.profile!=='first-batch'||typeof d.name!=='string'||!d.name.trim())add('identity','卡组名称、版本或配置标识无效');
-  if(!['zh','en','ja'].includes(d.profession??''))add('profession','主职业必须为已开放职业');
+  if(!ALL_SIX_PROFESSIONS.includes(d.profession as Profession))add('profession','主职业必须为已开放职业');
   if(!d.ultimate||!Object.hasOwn(ULTIMATE_CLASSES,d.ultimate)||ULTIMATE_CLASSES[d.ultimate]!==d.profession)add('ultimate','必须恰选1个主职合法大招');
   if(!Array.isArray(d.cards)||d.cards.length!==20)add('size','整套卡组必须恰好20张');
-  if(d.subClass!=null&&(!['zh','en','ja'].includes(d.subClass)||d.subClass===d.profession))add('sub_class','副职必须为另一已开放职业');
+  if(d.subClass!=null&&(!ALL_SIX_PROFESSIONS.includes(d.subClass as Profession)||d.subClass===d.profession))add('sub_class','副职必须为另一已开放职业');
   const counts=new Map<string,number>(),idCounts=new Map<string,number>(),borrowed=new Set<string>();let legends=0,affixes=0;
   for(const [slot,id] of (Array.isArray(d.cards)?d.cards:[]).entries()){
     const c=getCard(id);
@@ -30,7 +31,7 @@ export function inspectMatchDeck(raw:unknown,owned?:Readonly<Record<string,numbe
     else {
       sub++;borrowed.add(id);
       if(c.cls!==d.subClass)add('wrong_class:'+id,'不属于指定副职',slot);
-      if(d.profession&&['zh','en','ja'].includes(d.profession))for(const reason of borrowReasons(d.profession,id))add('sub_forbidden:'+id,reason,slot);
+      if(d.profession&&ALL_SIX_PROFESSIONS.includes(d.profession as Profession))for(const reason of borrowReasons(d.profession,id))add('sub_forbidden:'+id,reason,slot);
       if(sub>4)add('sub_limit','副职最多4张',slot);
       if(borrowed.size>2)add('sub_distinct_limit','副职最多2种牌号',slot);
     }

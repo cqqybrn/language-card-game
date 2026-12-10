@@ -2,19 +2,21 @@ import { checkAnswer } from '../question-session';
 import type { MidQ } from '../quiz';
 import type { Side } from './state';
 import type { UltimateId, UltimateOutcome } from './ultimate';
+import type { Profession } from './generation';
 
 export const MID_LIMIT_MS = 5000;
 export type MidLanguage = 'zh' | 'en' | 'ja';
+export type MidWindowLanguage = Profession;
 export type MidSeal = {file:string;commit:string;sealSHA256:string};
 export type SealedMid = {q:MidQ & {meta:NonNullable<MidQ['meta']>}; seal:MidSeal};
-export type DefenseGift = {cls:'n'|'v'|'a';word:string;gloss:string;questionId:string;lang:MidLanguage;
+export type DefenseGift = {cls:'n'|'v'|'a';word:string;gloss:string;questionId:string;lang:MidWindowLanguage;
   sourceRef:string;license:string;seal:MidSeal;lemma:string};
 /** Trusted, already committed and prevalidated release. No selection after reveal. */
 export type Release = {attacker:Side;id:UltimateId;name:string;target:string;expected:Record<UltimateOutcome,string>};
 export type WindowInfo = Release & {windowId:string;round:number;start:number;deadline:number};
-export type MidQuestionView = {windowId:string;requestId:string;role:'attack'|'defend';lang:MidLanguage;
+export type MidQuestionView = {windowId:string;requestId:string;role:'attack'|'defend';lang:MidWindowLanguage;
   rank:'D1';tier:'mid';prompt:string;options:string[];start:number;deadline:number};
-export type MidFeedback = {windowId:string;requestId:string;questionId:string;role:'attack'|'defend';lang:MidLanguage;
+export type MidFeedback = {windowId:string;requestId:string;questionId:string;role:'attack'|'defend';lang:MidWindowLanguage;
   correct:boolean;answer:number|null;reason:'answer'|'expired';feedbackAt:number;remainMs:number;
   correctIndex:number;correctAnswer:string;explanation:string;glossLang:string;sourceRef:string;license:string;seal:MidSeal};
 export type MidResult = {window:WindowInfo;outcome:UltimateOutcome;closedAt:number;processedAt:number};
@@ -24,7 +26,9 @@ export type MidView = {window:WindowInfo|null;question:MidQuestionView|null;feed
 export type MidEndpoint = Readonly<{view:()=>MidView;send:(raw:unknown)=>{feedback:MidFeedback;view:MidView}}>;
 export type MidCommand = {op:'answer';windowId:string;requestId:string;answer:number};
 export type MidDependencies = {
-  gameId:string; languages:readonly [MidLanguage,MidLanguage];
+  gameId:string; languages:readonly [MidWindowLanguage,MidWindowLanguage];
+  /** STRICTLY TEST-ONLY opt-in allowing unsigned ko/es/fr mechanical fixtures; production D1 MUST omit. */
+  testOnlyUnsignedLanguages?:true;
   issue:(side:Side)=>SealedMid;
   /** Must consume/reserve a real, globally shared short slot BEFORE revealing the word. */
   gift:(side:Side,windowId:string)=>DefenseGift;
@@ -46,7 +50,14 @@ export type MidEvent = {kind:'begin';round:number;at:number;releases:Release[]} 
   {kind:'close';result:MidResult} | {kind:'gift';event:GiftEvent} |
   {kind:'end';round:number;at:number;terminal:boolean};
 const sides=[0,1] as const;
-const classes={yizi:'zh',simian:'zh',duilian:'zh',once:'en',tobe:'en',wordcraft:'en',yohaku:'ja',sakiyomi:'ja',uke:'ja'} as const;
+const classes:Readonly<Record<UltimateId,MidWindowLanguage>>={
+  yizi:'zh',simian:'zh',duilian:'zh',
+  once:'en',tobe:'en',wordcraft:'en',
+  yohaku:'ja',sakiyomi:'ja',uke:'ja',
+  'ko-gogae':'ko','ko-buchae':'ko','ko-deungdae':'ko',
+  'es-paso':'es','es-compas':'es','es-guardia':'es',
+  'fr-elan':'fr','fr-revers':'fr','fr-digue':'fr',
+};
 const other=(s:Side):Side=>s===0?1:0;
 const clone=structuredClone;
 function parse(raw:unknown):MidCommand {
@@ -77,7 +88,8 @@ export class MidWindowHost {
   #fault?:string;
   #phase=false;
   constructor(deps:MidDependencies){
-    if(!deps.gameId||deps.languages.length!==2||deps.languages.some(l=>!['zh','en','ja'].includes(l)))throw Error('invalid-mid-config');
+    const allowed:readonly string[]=deps.testOnlyUnsignedLanguages?['zh','en','ja','ko','es','fr']:['zh','en','ja'];
+    if(!deps.gameId||deps.languages.length!==2||deps.languages.some(l=>!allowed.includes(l)))throw Error('invalid-mid-config');
     this.#deps={...deps,languages:[...deps.languages]};
     this.#clock=deps.clock??(()=>Math.floor(performance.timeOrigin+performance.now()));
   }

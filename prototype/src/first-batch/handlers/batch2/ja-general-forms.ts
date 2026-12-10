@@ -2,6 +2,7 @@ import { at, exists, grant, other } from "../../state";
 import { adjacent, directionalSlot, select } from "../../targeting";
 import { self, type Handler } from "../../handler-api";
 import { healUnit } from "../../batch2-rules";
+import { isHealableUnit } from "../../batch3-rules";
 import { buffFirstAttack, grantTempShield, noTarget } from "./shared";
 
 /** Batch 2 Group 3: Japanese General / Forms handlers (ja32–ja36) */
@@ -18,10 +19,7 @@ export const BATCH2_JA_GENERAL_FORMS_HANDLERS: Readonly<Partial<Record<string, H
       const u = self(c);
       if (!u) return;
       const lane = g.players[s].board.indexOf(u) + 1;
-      const pool = adjacent(lane).filter(j => {
-        const v = at(g, s, j);
-        return !!v && v.hp < v.maxHp;
-      });
+      const pool = adjacent(lane).filter(j => isHealableUnit(g, at(g, s, j)));
       const pref = p.correct ? directionalSlot(lane, p.choice.direction) : undefined;
       const j = select(g, pool, pref);
       if (j !== undefined) healUnit(g, s, at(g, s, j), 2);
@@ -54,10 +52,7 @@ export const BATCH2_JA_GENERAL_FORMS_HANDLERS: Readonly<Partial<Record<string, H
         if (p.correct) buffFirstAttack(c, u, 1);
       } else {
         const lane = g.players[s].board.indexOf(u) + 1;
-        const pool = adjacent(lane).filter(j => {
-          const v = at(g, s, j);
-          return !!v && v.hp < v.maxHp;
-        });
+        const pool = adjacent(lane).filter(j => isHealableUnit(g, at(g, s, j)));
         const pref = p.correct ? directionalSlot(lane, p.choice.direction) : undefined;
         const j = select(g, pool, pref);
         if (j !== undefined) healUnit(g, s, at(g, s, j), 2);
