@@ -2,7 +2,7 @@ import {AFFIX_IDS,structuralAttach,attachNativeFree} from "../affix";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {generationPool,generated,legalDefinition,deckPool,evolveFromDeck} from "../generation";
 import {extra,budgetAvailable} from "../budget";
-import { at, exists, other, grant, def, has, nearest, random, log, uid, isFuture, playIdentity, type State, type Side, type Play, type Unit, type Player, type Card } from "../state";
+import { at, exists, other, grant, def, has, nearest, random, log, uid, isFuture, playIdentity, deathDefinition, exactUnit, type State, type Side, type Play, type Unit, type Player, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
 import { self, bonus, type Handler } from "../handler-api";
@@ -88,9 +88,18 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     if(legalEnemy(g,s,i))damage(g,other(s),i,2);
     if(p.correct){const j=select(g,adjacent(i).filter(k=>legalEnemy(g,s,k)),p.choice.bonusTarget);if(j!==undefined)damage(g,other(s),j,1);}
   }},
+  en26:{validate:c=>c.choice.target===undefined||!exists(c.g,other(c.side),c.choice.target)?"illegal-enemy-slot":undefined,
+    ordinary:c=>{const {g,side:s,play:p}=c,i=p.choice.target!;
+      if(p.correct)grant(self(c),"stealth",g.round);
+      const target=at(g,other(s),i);
+      if(!target||!legalEnemy(g,s,i)){log(g,"no-target",{s,id:p.card.id});return;}
+      const mark={side:s,slot:i,uid:target.uid,due:g.round+1,sourceUid:p.card.uid,playUid:playIdentity(p)};
+      (g.delayedMarks??=[]).push(mark);log(g,"en26-mark",mark);
+    }
+  },
   en24:{roundEnd:({g,side:s,unit:u})=>{
     if(u.token)return;
-    const cost=def("en24").cost+1;
+    const primary=deathDefinition(u);if(!primary)return;const cost=primary.cost+1;
     const eligible=(x:Play["card"])=>def(x.id).type==="minion"&&def(x.id).cost===cost;
     const pick=random(g,deckPool(g,s,eligible,g.players[s].profession??"en"));
     if(pick)evolveFromDeck(g,s,u,pick.uid,eligible,g.players[s].profession??"en");
@@ -114,7 +123,12 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     log(g,"summon",{s,i,u:creation});
   }},
   en27:{},
-  en29:{ordinary:c=>{if(c.play.correct)grant(self(c),"shield",c.g.round);},
+  en29:{ordinary:c=>{
+    const {g,side:s,play:p}=c,u=exactUnit(g,s,p.unitUid);
+    if(!p.correct||!u||u.keywords.includes("shield"))return;
+    grant(u,"shield",g.round);
+    log(g,"en29-shield",{s,uid:u.uid,sourceUid:p.card.uid,playUid:playIdentity(p),until:g.round});
+  },
     afterCombat:({g,side:s,unit:u,slot})=>{
       const entry=g.players[s].allHistory.find(r=>r.card.id==="en29"&&u.origins.includes(r.card.uid));
       if(entry&&legalEnemy(g,s,slot))damage(g,other(s),slot,g.round-entry.round+1);

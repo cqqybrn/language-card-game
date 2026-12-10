@@ -339,7 +339,7 @@ test("real signed D1 storyteller: paid closed-six failure, same card returned, n
   assert.equal(nativeRecord(s,origin,true),undefined);assert.equal(c[0].view().own.asked,2);assert.equal(c[0].view().own.right,2);
   assert.equal(c[0].view().own.words.length,2);
   const stories=s.trace.filter(t=>t.event==="zh09-choice");assert.equal(stories.length,1);
-  assert.deepEqual(stories[0].data,{s:0,sourceUid:origin,sourceUnitUid:origin,unitUid:origin,preference:"right",candidates:[5],actualSlot:5});
+  assert.deepEqual(stories[0].data,{s:0,sourceUid:origin,playUid:playIdentity(plan),sourceUnitUid:origin,unitUid:origin,preference:"right",candidates:[5],actualSlot:5});
   // Enemy Melville's later after-combat hit may kill it; the actual summon
   // is in the same authoritative round trace, not a synthetic token.
   assert.ok(s.trace.some(t=>t.round===3&&t.event==="summon"&&t.phase==="7-afterCombat"&&(t.data as {u:{id:string}}).u.id==="first-batch/token/ink"));

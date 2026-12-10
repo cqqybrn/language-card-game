@@ -1,4 +1,4 @@
-import {at,other,exists,def,keyword,grant,random,log,handHasSpace,affixHandHasSpace,isFuture,consumeComposition,type State,type Side,type Unit} from "./state";
+import {at,other,exists,def,ownKeyword,grant,random,log,handHasSpace,affixHandHasSpace,isFuture,consumeComposition,type State,type Side,type Unit} from "./state";
 import {legalEnemy} from "./targeting";
 import {damage} from "./combat";
 import {freezeStructuralAffixes,structuralAffixHosts} from "./affix";
@@ -104,7 +104,7 @@ export function resolveUltimatePhase(g:State){
   log(g,g.players.some(p=>p.hp<=0)?"ultimate-terminal":"ultimate-unbound");return false;
 }
 function shield(g:State,s:Side,i:number|undefined){
-  const u=i===undefined?null:at(g,s,i);if(!u||keyword(g,u,"shield"))return false;
+  const u=i===undefined?null:at(g,s,i);if(!u||ownKeyword(g.round,u,"shield"))return false;
   grant(u,"shield",g.round);log(g,"ultimate-shield",{s,i,uid:u.uid});return true;
 }
 function mod(g:State,s:Side,u:Unit,m:Omit<AttackModifier,"side">){
@@ -150,9 +150,9 @@ export function settleUltimate(g:State,result:MidResult){
       break;}
     case "duilian":{
       const slots=plan.slots!.filter(j=>!!at(g,s,j));if(!slots.length){no("absent");break;}
-      const free=slots.filter(j=>!keyword(g,at(g,s,j)!,"shield"));
+      const free=slots.filter(j=>!ownKeyword(g.round,at(g,s,j)!,"shield"));
       const applied=o==="blocked"?shield(g,s,random(g,free)):free.map(j=>shield(g,s,j)).some(Boolean);
-      const first=o==="full"?[plan.first!,...slots.filter(j=>j!==plan.first)].find(j=>attackable(at(g,s,j))&&!keyword(g,at(g,s,j)!,"firstStrike")):undefined;
+      const first=o==="full"?[plan.first!,...slots.filter(j=>j!==plan.first)].find(j=>attackable(at(g,s,j))&&!ownKeyword(g.round,at(g,s,j)!,"firstStrike")):undefined;
       if(first!==undefined)mod(g,s,at(g,s,first)!,{bonus:0,firstStrike:true});else if(!applied)redundant("already_shielded_or_firstStrike");
       break;}
     case "once":{
@@ -171,7 +171,7 @@ export function settleUltimate(g:State,result:MidResult){
       if(reason){
         component("generationDenied",{reason,legal:pool});
         const target=plan.backup===undefined?null:at(g,s,plan.backup);
-        if(target&&keyword(g,target,"shield"))redundant("already_shielded");
+        if(target&&ownKeyword(g.round,target,"shield"))redundant("already_shielded");
         else backup(reason);
         break;
       }
@@ -210,7 +210,7 @@ export function settleUltimate(g:State,result:MidResult){
         const shieldApplied=shield(g,s,i);applied||=shieldApplied;already||=!shieldApplied;
         component(shieldApplied?"shieldApplied":"shieldRedundant",{uid,slot:i});
         if(attackable(a)){
-          const redundantFirst=first&&keyword(g,a,"firstStrike");
+          const redundantFirst=first&&ownKeyword(g.round,a,"firstStrike");
           if(first){
             component(redundantFirst?"firstStrikeRedundant":"firstStrikeApplied",{uid,slot:i});
             applied||=!redundantFirst;already||=redundantFirst;

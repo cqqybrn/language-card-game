@@ -1,5 +1,5 @@
 import {FIRST_BATCH_CARDS,type DesignId,type CardClass} from "../content/first-batch";
-import {card,def,log,canReceive,components,realComponent,resetPermanentKeywords,trimWords,type State,type Side,type Card,type Unit} from "./state";
+import {card,def,log,canReceive,components,realComponent,resetPermanentKeywords,clearTemporary,trimWords,type State,type Side,type Card,type Unit} from "./state";
 export type Profession=Exclude<CardClass,"neutral">;
 /** The blueprint class is the profession boundary. Mixed legacy fixtures are
  * supported without inferring a profession from an enemy's cards. */
@@ -31,7 +31,7 @@ export function evolveFromDeck(g:State,s:Side,u:Unit,deckUid:number,legal:(c:Car
   const [c]=p.deck.splice(i,1),d=def(c.id),f=d.forms?.[0],hurt=u.maxHp-u.hp;
   const origin=components(u).find(realComponent)?.playUid;
   u.components=[{uid:u.uid,id:c.id,kind:"evolved",...(origin!==undefined?{playUid:origin}:{}),...(d.forms?{form:0 as const}:{})}];
-  u.id=c.id;u.ids=[c.id];u.atk=f?.atk??d.atk!;u.maxHp=f?.hp??d.hp!;u.hp=Math.max(1,u.maxHp-hurt);
-  resetPermanentKeywords(u,f?.keywords??d.keywords);u.temporary={};u.extra=false;u.form=d.forms?0:undefined;trimWords(g,s);
+  u.id=c.id;u.ids=[c.id];u.origins=[u.uid];delete u.copied;u.atk=f?.atk??d.atk!;u.maxHp=f?.hp??d.hp!;u.hp=Math.max(1,u.maxHp-hurt);
+  resetPermanentKeywords(u,f?.keywords??d.keywords);for(const k of Object.keys(u.temporary))clearTemporary(u,k as keyof Unit["temporary"]);u.extra=false;u.form=d.forms?0:undefined;trimWords(g,s);
   log(g,"evolved",{s,uid:u.uid,deckUid,id:c.id});return true;
 }

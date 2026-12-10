@@ -1,5 +1,5 @@
 import { resolveSelection, type CandidateContext, type CandidateValue } from "../candidates";
-import { isFuture,at, other, grant, keyword, def, has, exists, flip, log, random, type Unit, type Card } from "../state";
+import { isFuture,at, other, grant, keyword, ownKeyword, def, has, exists, flip, log, random, type Unit, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy } from "../targeting";
 import { self, type Context, type Handler } from "../handler-api";
@@ -16,7 +16,7 @@ const noTarget=(c:Context)=>log(c.g,"no-target",{s:c.side,id:c.play.card.id,uid:
 const redundant=(c:Context)=>log(c.g,"redundant",{s:c.side,id:c.play.card.id,uid:c.play.card.uid});
 function give(c:Context,u:Unit|null,k:"shield"|"stealth",temp=false){
   if(!u){noTarget(c);return;}
-  if(u.keywords.includes(k)||(temp&&keyword(c.g,u,k))){redundant(c);return;}
+  if(u.keywords.includes(k)||(temp&&ownKeyword(c.g.round,u,k))){redundant(c);return;}
   grant(u,k,temp?c.g.round:undefined);
 }
 // Zeami is a live aura, not an additional native play or a guessed card.
@@ -122,9 +122,9 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
         const neighbors=adjacent(anchor).flatMap(i=>board[i-1]?[board[i-1]!]:[]);
         const preferred=c.play.correct?c.play.selection?.[0]:undefined;
         const pick=preferred?.kind==="direction"?at(c.g,c.side,adjacentSlot(anchor,preferred.direction)):null;
-        const pool=neighbors.filter(v=>!keyword(c.g,v,"shield"));
+        const pool=neighbors.filter(v=>!ownKeyword(c.g.round,v,"shield"));
         const target=pick??random(c.g,pool)??(!neighbors.length?u:null);
-        if(!target||keyword(c.g,target,"shield"))redundant(c);
+        if(!target||ownKeyword(c.g.round,target,"shield"))redundant(c);
         else give(c,target,"shield");
       }
       missShield(c);
@@ -196,7 +196,7 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       if(!u){noTarget(c);return;}
       log(g,"flip-target",{s,uid:p.card.uid,targetUid:u.uid,lockedUid:uid,actualUid:actual,fallback:!locked});
       if(!flip(u)){
-        if(keyword(g,u,"shield"))redundant(c);
+        if(ownKeyword(g.round,u,"shield"))redundant(c);
         else give(c,u,"shield");
       }
       if(p.correct)grant(u,"firstStrike",g.round);

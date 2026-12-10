@@ -797,3 +797,309 @@ Independent reviewer must perform actual merge/revert on its own temp
 tree and compare restored tree to this first parent, running all gates
 on merged and restored states. No main merge, push, reset, dependency
 installation or D: modification in this candidate.
+
+
+## 101 stage 2B ? live shared words, private opening move, exact target marks
+
+Authority: handoff item 101; frozen boundaries f52a1c9 sections IV?VI,
+IX?XII and dc1e695 section XIV (ME01?05). Candidate first parent:
+`5a93d8b78e077d78e198d242bd768f2640713e44`. This stage binds zh18, zh27,
+zh30, en26 and nu12, closes the en24 merged-identity issue and verifies
+en29 ordinary shield timing; existing zh28 behavior remains unchanged.
+Champollion's priority pool has the separately authorized minimal
+effective shield/concealment query; its remove/damage and selection semantics
+remain unchanged. zh09 retains its existing sourceUid and adds playUid only
+on a new paid retry. No card/preset/bank/legacy/economy/UI/ultimate effect
+changes. The seven frozen keywords remain the same seven (no new taunt).
+
+### Actual APIs for clients and 101-2C
+
+- `keyword(g,u,k)` is the live effective query, including actual board
+  relation 1?5 and 2?4. `ownKeyword(round,u,k)` reads only the entity's own
+  current word; `boardKeyword(round,board,u,k)` reads a real board with
+  the same relation. Wang Wei's source is a live real constituent, not
+  a copied aura, and never obtains a second independent source merely
+  from a mirror. Use `verifiedPermanentKeywords(u)` for legitimate
+  own permanent provenance, not the effective query when copying or
+  recording a new source. Temporary extra-only grants are likewise not
+  shareable; ordinary expiry is separately tracked and cleared with
+  `clearTemporary`. No shared word is written onto the beneficiary.
+  `consumeKeyword(g,u,k)` consumes one actual live word source (own
+  temporary, then own permanent, then eligible mirror's actual
+  source); damage and reborn use it, with sourceUid appended only for
+  a shared-source consumption. `remove(u,k)` removes own words only.
+  `sharedWords(round,board)` returns a read-only projection of
+  uid/sourceUid/effective shared keywords, including on both actual
+  public board views, never part of the underlying unit word arrays.
+  The internally frozen enemy candidate view projects only public
+  effective targeting words (shield/concealment); this is not a
+  persisted grant and cannot re-propagate. Nu11 chooses from actual
+  effective priority candidates, removes the selected unit's own
+  shield/concealment, then ordinary damage can consume a still-legal
+  mirror shield. Existing permanent provenance and copy rules remain.
+- D1 player command `{op:"plan-move",move:{uid:<actual entity UID>,dest:<adjacent slot>}}`
+  or `{op:"plan-move",move:null}` (retract). The side-bound existing
+  endpoint validates exact fields. At actual opening of planning,
+  at least one Sun Wu gives `own.moveAvailable:true`; a selected
+  private `own.planningMove` retains the physical from/uid/dest.
+  `own.board` remains actual; `own.previewBoard` and
+  `own.previewSharedWords` show the locally projected board. No
+  extra question/energy/use count; reselect replaces one pending plan.
+  The opposite capability sees only actual board/share data and the
+  old committed signal, never this move or preview, including after
+  one side locks. Pending quiz, committed side and final Wordcraft
+  lock all use the preexisting action gate. Plan validation/candidates
+  use only one's own preview plus opponent actual public board;
+  ultimate planning validation can use this same preview without
+  changing ultimate effects. A minion/future/explicit planned summon
+  cannot take the reserved move destination; origin is vacated for
+  one's next own paid plan. At step 1, both sides recheck the exact
+  entity, original adjacent physical slots, source presence, legal
+  open unreserved empty destination and paid conflicts, and apply
+  both moves before any natural arrival, placement, merge or snapshot.
+  Failure is a single zh27 no-target, not another move, fee or answer.
+- `State.delayedMarks` contains en26 mark side, target uid, physical
+  slot, due round and source/play UIDs. Both views expose only already
+  established marks (without the server playUid), never pending choices.
+  Build during ordinary en26
+  using the original chosen physically existing enemy slot and its
+  currently legally targetable entity; empty/hidden has no mark.
+  Correct own temporary concealment is independent. At due round
+  step 7 after normal afterCombat unit hooks, consume each queued mark
+  once in its original insertion order; `destroy(g,enemy,slot,uid)`
+  checks exact UID/slot, bypasses shield and resolves reborn/death once.
+  No follow-up targeting, even if the original source died or the
+  target later gained concealment. Movement back and same-UID evolution
+  qualify. No due marks survive terminal settlement.
+- zh30 uses original preselected `choice.target` destination (if
+  supplied), own projected/public board legality when paying, actual
+  destination pool at ordinary. Capture current actual opponent
+  UID at own actual slot; a missing physical opponent lane is not
+  a valid empty one. Actual empty grants ordinary self shield; hidden
+  is no-target. A destination must be enemy open/unreserved/empty with
+  actual own occupant on that same line; correct preferred legal slot
+  wins, otherwise select with existing 0/1 RNG rule, or exact destruction
+  if none. No target transfer to a later occupant.
+- `summon(g,s,slot,"treasure-ship",2,2)` is nu12's actual ordinary
+  derivative, not a hand card/history entry or copied unit. Both
+  immediate neighbours are independently checked for open/unreserved
+  empty; correct grants permanent shield to each newly created ship.
+- en24 `evolveFromDeck` consumes one actual eligible deck instance
+  at original printed primary definition cost+1; preserves physical
+  UID and missing HP (minimum resulting HP 1), replaces panel,
+  ids, actual component list and stale absorbed-origin aliases,
+  resets old words/extra, does not run new entry/future reservation,
+  retains stable real original play provenance for existing budget.
+  Old absorbed IDs no longer resolve via locate; target marks still
+  match same exact physical UID. Death reads one evolved primary.
+- en29 ?XIV: **ordinary, not early**. Correct native record grants
+  a temporary shield only while its exact original entity UID lives
+  and no existing ordinary permanent shield is present; log
+  en29-shield with sourceUid/playUid/until. ME01/02/03 prove both
+  initiative and player-side permutations (8 real D1 sequences):
+  enemy en25 first -> 5 HP plus temporary shield at step end;
+  Melville first -> 7 HP after shield consumed; wrong -> 5 HP
+  regardless. ME04 consumes only first of two damage packets, or
+  expires unused at round end before actual next-round damage.
+  ME05 retains independent ordinary nu04 shield and shows four
+  en25 hits killing original, then nu12 generating a replacement
+  in the same lane; replacement not granted shield. All real D1
+  sequences replay exactly. Existing afterCombat damage remains.
+  zh28 oldest four including w and hidden-no-hero verified
+  via actual signed D1; en27 2A gates retained.
+
+### Evidence boundaries and rollback contract
+
+New `tests/first-batch-101-stage2b.test.ts` contains signed D1 paths
+with trusted host issue/answer/selection/commit and full replayD1,
+including actual Wordcraft private confirmation, both sides' Sun Wu
+move, actual mid window/replay, mirror source and beneficiary moves,
+ordinary/temporary shields, firstStrike, Un/Champollion direct-removal
+source vs shared-only target, Bi Sheng no laundering, Poe target
+moved-away/back via nu07 and Sun Wu, same-UID Darwin, source dead
+and later hidden target, Yu Gong move/fallback/missing lane/destroy
+shielded reborn token, treasure ship space/reservation, ME01?05.
+
+Explicit non-natural/fixed-core cases are separately named: artificial
+dual-self temporary+permanent precedence and extra-only provenance
+on detached actual Wang Wei units, forced source disappearance
+between private plan and application (no intervening public mutation
+can normally do this), due mark replacement/move/reborn state variants,
+mixed-profession Darwin merge and mixed-profession Sun Wu + English
+future reservation. These are component or fixed core paths, not
+claimed as single-profession signed D1; no fabricated signed quiz
+or replay object.
+
+No 2C bindings here: en14/en30 history frozen cutoff, nu16 expanded
+component whitelist, en05 pre-RNG budget, ja11 target-only UID/guess
+recording remain open. Use existing `playIdentity`, `effectiveOrigins`,
+`exactUnit`, `keyword`, `verifiedPermanentKeywords`, `destroy`,
+`wordCap`, `trimWords`, `isFuture` and `planningState`; no failed
+native play should be counted as actual history.
+
+Gate commands (from prototype):
+```powershell
+node --import tsx --test tests/*.test.ts src/*.test.ts
+npm run check
+npm run build
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --final
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --replay tests/first-batch-ultimate-replay.jsonl
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --replay tests/first-batch-ultimate-final-replay.jsonl
+node node_modules/tsx/dist/cli.mjs src/first-batch/fixture-entry.ts --fixed
+node node_modules/tsx/dist/cli.mjs src/first-batch/mid-fixture-entry.ts --fixed
+```
+Old 2?100 and CLI24 digest checks remain their unchanged existing
+tests. Regenerate JSONL into temporary files, compare every parsed
+object and embedded SHA plus normalized BOM/newline UTF-8 bytes;
+replay the original two files, do not overwrite or reseal.
+
+Actual main before merge is
+`5a93d8b78e077d78e198d242bd768f2640713e44`; actual merge SHA is
+**to be recorded by coordinator after independent review**.
+Only `git revert -m 1 <actual merge SHA>` rolls back this stage;
+not reset/rewrite. Independent reviewer must actually merge on its
+own temporary tree, rerun gates and actually revert that merge,
+compare tree to the pre-merge first parent, and rerun original gates
+on restored tree (baseline 303 tests). Candidate does not merge main,
+push, reset, install dependencies or write D:; coordinator records
+the independent merge/revert evidence and actual merge SHA before
+closing the handoff.
+
+
+Candidate gate executed: 303 baseline + 29 new = **332/332 PASS**,
+0 failed / 0 TODO; 24 signed-D1 test cases (many multi-branch actual
+fixtures), 3 detached component tests, 2 mixed fixed-core tests.
+`npm run check`, `npm run build`, old 2?100 and CLI24 unmodified
+digest tests PASS. Old 32/32 and final 27/27 regenerated parsed
+objects, embedded SHA and normalized UTF-8 bytes exactly equal;
+both original JSONL files independently replayed all 59 deepEqual.
+No natural old replay difference and no expected hash edited. Fixed
+D1 hashes (in existing order):
+`7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9`,
+`42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2`,
+`98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf`;
+mid normalized stdout SHA
+`be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0`,
+all unchanged. Earlier sections are historical gate records;
+the binding status and contract above supersede their open 2B items.
+
+
+### 2B review correction ? distinct own grant queries and ?XV movement dependencies
+
+The first candidate `437f3c8228f21a5869979f64282daaed59ab9d5c` did
+**not** pass independent rules review despite the mechanically green
+332 gate and rollback. Neon reproduced five real signed D1 failures
+and the Sun Wu dependency flag; do not merge that candidate.
+The follow-up remains one 2B rollback unit with first parent
+`5a93d8b78e077d78e198d242bd768f2640713e44`, not a separate main
+merge. It also implements the subsequent authoritative e942599 ?XV
+SM01?04. No 2C effect or UID/guess/replay whitelist is advanced.
+
+**Call-site audit, not global substitution.** Use `keyword(g,u,k)`
+for live combat (cleave, pierce, double, firstStrike), enemy legality
+(targeting.ts, Japanese random damage and freeze), and public candidate
+visibility projection. nu11's real priority pool remains boardKeyword
+and the detached already-projected candidate pool remains ownKeyword;
+its target-only remove + normal damage is unchanged. Own grants,
+grant redundancy and candidate useful-own-word tests must *not* use
+the effective combat predicate. The correction has these precise
+call-site changes:
+
+| File / component | Predicate and reason |
+| --- | --- |
+| zh.ts zh04 | Own active shield only; retain the prior rule that an actual unspent own temporary shield isn't prolonged into permanent. |
+| zh.ts zh20, zh21 | Own active words only; selected UID and frozen legal own-keyword selection stay valid despite a borrowed mirror. Existing planned keyword prediction includes own temporary words as before. |
+| nu.ts nu04, nu14 fallback | Own active shield only; nu14's actual source and available permanent-word set retain the existing own permanent arrays, not effective aura. nu11 intentionally unchanged apart from the first candidate's authorized effective pool. |
+| affix.ts -er full-board fallback | Own active shield only; Pre-/Over- direct own grants already correct and unchanged. |
+| budget.ts reShieldTargets/baseComponent | Own active shield only when judging the existing Re/Once/borrow/replay shield component. No new component, cost, budget timing or Re pre-RNG rule. |
+| ja.ts give, ja05, ja11 | Temporary grants check own active word, permanent give helper keeps its prior own permanent check; existing active-own shield redundancy in ja05/11 remains; ja14 and enemy freeze/damage use effective stealth. No ja11 target normalization or guess accounting. |
+| ultimate.ts shared shield helper, duilian free slots/firstStrike, Wordcraft fallback, yohaku firstStrike | Own active words only for these actual own grants and redundant modifiers; all quantities, RNG selection rules, effects and modifier scope unchanged. Enemy legality remains effective. |
+
+Actual revised signed D1 tests prove both duilian slot orders award
+two real independently consumed shield sources; zh21 seed-3 displayed
+stealth is honored and survives source movement, zh04 correct merge
+has its own true permanent shield, zh20 keeps explicit preselected UID
+after reversal, and nu04 does grant an independent permanent shield.
+The latter three survive actual Wang Wei replacement. Also real nu14
+permanent pool and empty-pool temporary mirror cases, actual ja14
+enemy visibility, own temporary shield not falsely upgraded, and
+existing nu11/Un/source/expiry/ME01?05 tests. Additional cross-prof
+fixed-core tests cover Pre/Over/Re, -er, ja05/11/01 (these cannot
+coexist with Chinese Wang Wei in a legitimate single-profession
+D1 deck); detached components use actual sealed mid results from
+the preexisting fixtures and an actual fixed-core mirror board to
+isolate the English/Japanese shield/firstStrike cases, not claimed
+as legal cross-profession signed matches.
+
+**?XV private dependency contract.** `own.moveLocked:true` is
+present only on a private plan used by a submitted action; it clears
+at reveal/start, never appears in the opposite view. Rejection code
+`move-used-by-action` means "??????????". No accepted
+command/feedback/quiz/energy/word/selection/token or opponent-visible
+state is mutated by a rejected movement.
+
+During planning, a side with opening move availability saves a
+private legality-only snapshot of each successful native action's
+paid-plan prefix, original card/choice, relevant prior lane occupant
+for placement, and any frozen displayed candidate values/cardinality
+or paid pool. At answer time (including wrong grade or waiting
+selection), or successful no-question payment, compare its original
+legal submission with the same prefix but no move. A minion whose
+intended empty site would be a replacement, a move-dependent own
+target/adjacent pair, or an original frozen candidate failing
+legality locks the whole original UID/from/dest. No extra quiz,
+payment, candidate draw, combat RNG, opponent private plan or
+simulated reveal; pure existing plan validator and candidate pool
+queries on the frozen prefix only, and already-displayed values
+are checked rather than sampled again. Board objects remain those
+actual at planning start so provenance is not cloned away; own
+paid prefix, hand/resources are detached, opponent private
+move/plans/hand/deck/futures/ultimate removed. A new proposed move
+(or retract) is checked against all saved prefixes, including actions
+submitted with no original move. Unrelated actions do not lock;
+frozen Wordcraft remains its own stronger existing lock, and mutable
+ultimate drafts retain their established draft semantics. Pending
+answer/selection continues to use original input gate.
+
+SM01 actual D1 right/wrong and both sides, two rejected retracts
+vs identical accepted control audit: one answer/2 energy/1 or 0 word,
+A moves to 3 and ink actually spawns at 2 with expected correct
+firstStrike. SM02 denies destination/UID changes after dependency,
+allows no-dependency retraction/amendment, rejects later move into
+paid vacancy. SM03 actual zh16 and zh02 moved ally/adjacency with
+unrelated paid minion preceding them. SM04 answered pending frozen
+selection locks while preserving request/token, no-answer pending
+cannot edit, unrelated selected candidate allows later edits with
+no reroll, real opponent Wordcraft freeze does not lock Sun Wu,
+and commit stays locked. Also actual no-quiz minion placement into
+vacated source locks (replacement is not considered the same
+submission); adding later movement cannot invalidate an originally
+paid ally choice.
+
+**Independent probes and revised gates.** The two Neon probe source
+files were read-only; their exact code was rerun in temporary
+copies changing only the absolute imported worktree path. On the
+corrected tree, the original whole adversarial probe and duilian
+probe execute and replay successfully:
+- duilian actualShieldCount = 2 / expected 2;
+- P1 seed 3 own keywords = [stealth];
+- P2a shieldGranted=true, own [firstStrike,shield];
+- P2b original bUID receives [shield], Su Shi own [];
+- P2c redundantCount=0, own [shield];
+- P4a retractAllowedAfterDependentPaid=false, zh11NoTargetCount=0,
+  aSlot=3, asked=1.
+
+Final candidate: baseline 303 + 46 stage-2B tests = **349/349**,
+0 fail / 0 TODO. Of 46 stage-2B tests, 37 signed D1, 4 detached
+components and 5 mixed fixed-core. check/build (TEMP outDir) PASS,
+old frozen two 100-game digests and CLI24 PASS. Original 32 and 27
+JSONL independently regenerated, every parsed object, embedded SHA
+and normalized UTF-8 byte unchanged; all 59 original replays
+deepEqual, three fixed D1 and fixed-mid stdout hashes unchanged
+from above. No digest or old JSONL changed. Independent reviewer
+must repeat actual full merge/revert from 5a93d8b, compare merged
+tree to new candidate and restored tree to the pre-merge first
+parent (303 gates), and perform actual rule probes before main
+merge. Main post-merge SHA remains pending; only
+`git revert -m 1 <actual merge SHA>` reverts the entire 2B unit.

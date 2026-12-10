@@ -31,7 +31,10 @@ export type Play = { card: Card; choice: Choice; correct: boolean; round: number
 export const playIdentity=(p:Play)=>p.playUid??p.card.uid;
 export type PendingReturn={card:Card;playUid:number;reason:"closed-slot"};
 export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; questionId?: string };
+export type PlanningMove={uid:number;from:number;dest:number};
+export type DelayedMark={side:Side;slot:number;uid:number;due:number;sourceUid:number;playUid:number};
 export type Player = {
+  moveAvailable?:true; planningMove?:PlanningMove; moveLocked?:true;
   profession?: Profession; hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
   words: Word[]; streak: number; asked: number; right: number;
   plans: Play[]; futures: Play[]; history: Play[]; lastHistory: Play[];
@@ -43,7 +46,7 @@ export type Player = {
 };
 export type Snapshot = readonly [readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[], readonly (Readonly<{uid:number; fresh:boolean; ids: readonly DesignId[]}> | null)[]];
 export type Trace = {round:number; phase:string; event:string; data:unknown};
-export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]] };
+export type State = { seed:number; rng:number; nextUid:number; round:number; first:Side; phase:string; players:[Player,Player]; trace:Trace[]; priority:{side:Side;slot:number;correct:boolean}[]; snapshot?:Snapshot; snapshotSix?:[boolean,boolean]; budget:[number[],number[]]; attackModifiers?:Record<number,AttackModifier>; delayedMarks?:DelayedMark[]; zh13Sources?:[{uid:number;origins:number[]}[],{uid:number;origins:number[]}[]] };
 export const uid = (g:State) => g.nextUid++;
 export const card = (g:State,id:DesignId, cost=def(id).cost):Card => ({uid:uid(g),id,cost,affixes:[]});
 export function log(g:State,event:string,data:unknown={}) { g.trace.push({round:g.round,phase:g.phase,event,data:structuredClone(data)}); }
@@ -114,22 +117,75 @@ export function resetPermanentKeywords(u:Unit,keys:readonly Keyword[]){
   u.keywords=[...keys];delete u.verifiedPermanent;
   permanentEvidence.set(u,new Set(keys));
 }
+// A temporary extra grant remains a real defensive word on its recipient,
+// but is not an independent Wang Wei source. Track the ordinary expiry
+// separately if the two durations differ. No extra layer is created.
+const temporaryEvidence=new WeakMap<Unit,Partial<Record<Keyword,number>>>();
+function ordinaryExpiry(u:Unit,k:Keyword){
+  const evidence=temporaryEvidence.get(u);
+  return evidence&&Object.hasOwn(evidence,k)?evidence[k]??0:u.temporary[k]??0;
+}
+export function clearTemporary(u:Unit,k:Keyword){delete u.temporary[k];const evidence=temporaryEvidence.get(u);if(evidence)delete evidence[k];}
 export function grant(u:Unit|null,k:Keyword,until?:number,origin:"ordinary"|"extra"="ordinary") {
   if(!u)return;
   if(until!==undefined){
-    if(!u.keywords.includes(k))u.temporary[k]=Math.max(u.temporary[k]??0,until);
+    if(!u.keywords.includes(k)){
+      const previous=ordinaryExpiry(u,k);
+      if(origin==="extra"||temporaryEvidence.get(u)?.[k]!==undefined){
+        let evidence=temporaryEvidence.get(u);if(!evidence)temporaryEvidence.set(u,evidence={});
+        evidence[k]=origin==="ordinary"?Math.max(previous,until):previous;
+      }
+      u.temporary[k]=Math.max(u.temporary[k]??0,until);
+    }
     return;
   }
   // A separate normal attribution can be established even if an extra
   // source already gave the same permanent word. No extra combat layer.
   const previous=verifiedPermanentKeywords(u);
-  if(!u.keywords.includes(k)){u.keywords.push(k);delete u.temporary[k];}
+  if(!u.keywords.includes(k)){u.keywords.push(k);clearTemporary(u,k);}
   storeEvidence(u,origin==="ordinary"?[...previous,k]:previous);
 }
-export function keyword(g:State,u:Unit,k:Keyword) {const until=u.temporary[k];return u.keywords.includes(k)||until!==undefined&&until>0&&until>=g.round;}
+export function ownKeyword(round:number,u:Unit,k:Keyword) {
+  const until=u.temporary[k];return u.keywords.includes(k)||until!==undefined&&until>0&&until>=round;
+}
+export function symmetricSource(board:readonly (Unit|null)[],u:Unit){
+  const i=board.indexOf(u);
+  if(i<0||i===2||i>=5)return null;
+  const source=board[4-i];
+  return source&&components(source).some(c=>realComponent(c)&&c.id==="zh18")?source:null;
+}
+/** Borrowed/copied permanent grants are not independent real sources. */
+export function sharedKeyword(round:number,source:Unit,k:Keyword){
+  const expiry=ordinaryExpiry(source,k);
+  return verifiedPermanentKeywords(source).includes(k)||expiry>0&&expiry>=round&&ownKeyword(round,source,k);
+}
+export function boardKeyword(round:number,board:readonly (Unit|null)[],u:Unit,k:Keyword){
+  const source=symmetricSource(board,u);return ownKeyword(round,u,k)||!!source&&sharedKeyword(round,source,k);
+}
+/** Public read-only provenance: sources are actual board objects, never
+ * derived properties stored back onto the beneficiaries. */
+export function sharedWords(round:number,board:readonly (Unit|null)[]){
+  return board.flatMap(u=>{
+    const source=u&&symmetricSource(board,u);
+    if(!u||!source)return [];
+    const words=KEYWORDS.filter(k=>sharedKeyword(round,source,k));
+    return words.length?[{uid:u.uid,sourceUid:source.uid,keywords:words}]:[];
+  });
+}
+export function keyword(g:State,u:Unit,k:Keyword) {
+  return ownKeyword(g.round,u,k)||g.players.some(p=>boardKeyword(g.round,p.board,u,k));
+}
+/** Damage/reborn spends exactly one live source; removal effects still only
+ * remove the targeted entity's own words. Never materialize shared words. */
+export function consumeKeyword(g:State,u:Unit,k:Keyword){
+  const consume=(v:Unit)=>{if(v.temporary[k]!==undefined&&v.temporary[k]!>0&&v.temporary[k]!>=g.round)clearTemporary(v,k);else remove(v,k);};
+  if(ownKeyword(g.round,u,k)){consume(u);return u;}
+  for(const p of g.players){const source=symmetricSource(p.board,u);if(source&&sharedKeyword(g.round,source,k)){consume(source);return source;}}
+  return null;
+}
 export function remove(u:Unit,k:Keyword){
   const previous=verifiedPermanentKeywords(u);
-  u.keywords=u.keywords.filter(x=>x!==k);delete u.temporary[k];
+  u.keywords=u.keywords.filter(x=>x!==k);clearTemporary(u,k);
   storeEvidence(u,previous.filter(x=>x!==k));
 }
 export function unit(g:State,p:Play):Unit {
@@ -147,14 +203,33 @@ export function merge(a:Unit,b:Unit) {
   if(parts.every(c=>!realComponent(c)))a.token=true;
   else if(a.token) a.token=false;
   a.origins.push(...b.origins);a.ids.push(...b.ids);a.atk+=b.atk;a.hp+=b.hp;a.maxHp+=b.maxHp;a.frozen||=b.frozen;a.extra||=b.extra;
-  for(const k of b.keywords)if(!a.keywords.includes(k)){a.keywords.push(k);delete a.temporary[k];}
+  for(const k of b.keywords)if(!a.keywords.includes(k)){a.keywords.push(k);clearTemporary(a,k);}
   storeEvidence(a,verified,parts.some(c=>c.kind==="copy")&&parts.some(c=>c.kind!=="copy"));
-  for(const [k,t] of Object.entries(b.temporary))grant(a,k as Keyword,t);
+  for(const [k,t] of Object.entries(b.temporary)){
+    const key=k as Keyword,own=ordinaryExpiry(b,key);
+    if(own>0)grant(a,key,own);
+    if(t>own)grant(a,key,t,"extra");
+  }
 }
 export function reserved(g:State,s:Side,i:number){return g.players[s].futures.some(p=>p.choice.slot===i&&isFuture(p.card)&&def(p.card.id).type==="minion");}
 export function empty(g:State,s:Side,i:number){return open(g,s,i)&&!at(g,s,i)&&!reserved(g,s,i);}
+export function plannedOccupies(p:Player,i:number){return p.plans.some(q=>
+  def(q.card.id).type==="minion"&&q.choice.slot===i||q.card.id==="zh11"&&q.choice.target===i||q.card.id==="zh14"&&q.choice.targets?.includes(i));}
+export function legalPlanningMove(g:State,s:Side,m:PlanningMove){
+  const u=at(g,s,m.from);return g.players[s].moveAvailable===true&&has(g,s,"zh27")&&u?.uid===m.uid&&Math.abs(m.from-m.dest)===1&&empty(g,s,m.dest)&&!plannedOccupies(g.players[s],m.dest);
+}
+export function planningBoard(p:Player){
+  const board=[...p.board],m=p.planningMove;
+  if(m){board[m.dest-1]=board[m.from-1];board[m.from-1]=null;}
+  return board;
+}
+export function planningState(g:State,s:Side):State{
+  if(!g.players[s].planningMove)return g;
+  const players=[...g.players] as State["players"];
+  players[s]={...players[s],board:planningBoard(players[s])};return {...g,players};
+}
 export function nearest(g:State,s:Side,from:number) {return [1,2,3,4,5,6].filter(i=>empty(g,s,i)).sort((a,b)=>Math.abs(a-from)-Math.abs(b-from)||a-b)[0];}
-export function summon(g:State,s:Side,i:number,kind:"ink"|"tiger"|"walker",atk:number,hp:number){
+export function summon(g:State,s:Side,i:number,kind:"ink"|"tiger"|"walker"|"treasure-ship",atk:number,hp:number){
   if(!empty(g,s,i))return null;
   const id=uid(g),u:Unit={uid:id,origins:[id],ids:[],id:`first-batch/token/${kind}`,atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:false,token:true};
   g.players[s].board[i-1]=u;log(g,"summon",{s,i,u});return u;

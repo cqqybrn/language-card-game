@@ -1,4 +1,4 @@
-import {def, random, type State, type Side, type Choice, type Player, type Card, type Unit, type WC} from "./state";
+import {def, random, keyword, ownKeyword, type State, type Side, type Choice, type Player, type Card, type Unit, type WC} from "./state";
 import type {DesignId, Keyword} from "../content/first-batch";
 
 /** A value, not executable code. Instance picks distinguish identical cards. */
@@ -22,7 +22,14 @@ function freeze<T>(x:T):T{
   return x;
 }
 export function candidateContext(g:State,s:Side,card:Card,choice:Choice):CandidateContext{
-  return freeze(structuredClone({side:s,round:g.round,own:g.players[s],enemyBoard:g.players[s===0?1:0].board,card,choice}));
+  const enemyBoard=g.players[s===0?1:0].board.map(u=>{
+    if(!u)return null;
+    // Candidate readers receive effective public targeting visibility, not
+    // a private enemy plan or a grant to the authoritative entity.
+    const shared=(["stealth","shield"] as const).filter(k=>keyword(g,u,k)&&!ownKeyword(g.round,u,k));
+    return shared.length?{...u,temporary:{...u.temporary,...Object.fromEntries(shared.map(k=>[k,g.round]))}}:u;
+  });
+  return freeze(structuredClone({side:s,round:g.round,own:g.players[s],enemyBoard,card,choice}));
 }
 export function makeSelection(g:State,s:Side,uid:number,serial:number,spec:CandidateSpec):CandidateSelection{
   if(!Number.isSafeInteger(spec.count)||spec.count<0||spec.sample!==undefined&&(!Number.isSafeInteger(spec.sample)||spec.sample<0))throw Error("invalid-candidate-spec");

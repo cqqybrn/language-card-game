@@ -1,14 +1,14 @@
-import { at, other, keyword, remove, log, exists, deathDefinition, trimWords, type State, type Side, type Unit } from "./state";
+import { at, other, keyword, consumeKeyword, log, exists, deathDefinition, trimWords, type State, type Side, type Unit } from "./state";
 export function hero(g:State,s:Side,n:number){if(n<=0)return;const p=g.players[s];if(p.heroShield){p.heroShield=false;log(g,"hero-shield",{s,n});return;}p.hp-=n;log(g,"hero-damage",{s,n,hp:p.hp});}
 export function damage(g:State,s:Side,i:number,n:number):number {
   const u=at(g,s,i);if(!u||n<=0)return 0;
-  if(keyword(g,u,"shield")){remove(u,"shield");log(g,"shield",{s,i,uid:u.uid,n});return 0;}
+  const shield=consumeKeyword(g,u,"shield");if(shield){log(g,"shield",{s,i,uid:u.uid,n,...(shield!==u?{sourceUid:shield.uid}:{})});return 0;}
   const over=Math.max(0,n-u.hp);u.hp-=n;log(g,"unit-damage",{s,i,uid:u.uid,n,hp:u.hp});
   if(u.hp<=0)return lethal(g,s,i,u)?over:0;
   return 0;
 }
 function lethal(g:State,s:Side,i:number,u:Unit){
-  if(keyword(g,u,"reborn")){remove(u,"reborn");u.hp=1;log(g,"reborn",{s,i,uid:u.uid});return false;}
+  const reborn=consumeKeyword(g,u,"reborn");if(reborn){u.hp=1;log(g,"reborn",{s,i,uid:u.uid,...(reborn!==u?{sourceUid:reborn.uid}:{})});return false;}
   const d=deathDefinition(u);if(d)g.players[s].dead.push({uid:u.uid,...d});
   g.players[s].board[i-1]=null;trimWords(g,s);log(g,"death",{s,i,uid:u.uid});return true;
 }
