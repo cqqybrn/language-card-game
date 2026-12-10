@@ -1,7 +1,7 @@
 import {FullMatch,type MatchAudit,type MatchSource} from './match';
 import {playAI,respondAI,synthAI} from './match-ai';
 import {seedRandom,gameSeed} from '../sim-rng';
-import {tutorialStage} from './tutorial';
+import {tutorialStage,tutorialRewardPreview} from './tutorial';
 import type {Side} from './state';
 export async function runFullMatch(source:MatchSource,accuracy:[number,number]=[.7,.7]):Promise<MatchAudit>{
  let at=1000;const m=await FullMatch.create(source,()=>at),rng=[seedRandom(gameSeed(source.seed,83)),seedRandom(gameSeed(source.seed,84))] as const;
@@ -51,7 +51,7 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
  const opts=new Map<string,string>();for(let i=0;i<argv.length;i+=2){const k=argv[i],v=argv[i+1];if(!['--profile','--deck0','--deck1','--rank','--seed','--side','--clock','--acc','--acc0','--acc1','--games','--tutorial','--out','--replay'].includes(k)||!v||opts.has(k))throw Error('invalid-match-argument:'+k);opts.set(k,v);}
  if(opts.get('--rank')&&opts.get('--rank')!=='D1')throw Error('unsupported-rank');
  const file=opts.get('--out'),digest=(a:MatchAudit)=>createHash('sha256').update(JSON.stringify(a)).digest('hex');
- const write=(a:MatchAudit)=>{if(file)appendFileSync(file,JSON.stringify(a)+'\n','utf8');emit({kind:'end',digest:digest(a),...summarizeAudit(a)});};
+ const write=(a:MatchAudit)=>{if(file)appendFileSync(file,JSON.stringify(a)+'\n','utf8');emit({kind:'end',digest:digest(a),...summarizeAudit(a),...(a.source.schema==='first-batch-tutorial-v1'?{tutorialRewardPreview:{...tutorialRewardPreview(a.source.tutorial),passed:a.d1.game.state.result?.reason!=='aborted'&&a.d1.game.state.result?.winner===0}}:{})});};
  if(opts.has('--replay')){const rows=readFileSync(opts.get('--replay')!,'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/);for(const row of rows){const audit=JSON.parse(row) as MatchAudit,actual=await replayMatch(audit);if(JSON.stringify(actual)!==JSON.stringify(audit))throw Error('replay-mismatch');emit({kind:'replay',digest:digest(actual),...summarizeAudit(actual)});}return;}
  const seed=Number(opts.get('--seed')??42),acc:[number,number]=[Number(opts.get('--acc0')??opts.get('--acc')??.7),Number(opts.get('--acc1')??opts.get('--acc')??.7)];
  if(acc.some(a=>!Number.isFinite(a)||a<0||a>1))throw Error('invalid-accuracy');
@@ -70,10 +70,14 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
  const botAcc=stage ? .5 : acc[e];
  const emittedFeedback=new Set<string>();
  const feedback=()=>{const v=ep.view();for(const f of [v.feedback,...(v.mid?.ownFeedback??[])])if(f&&!emittedFeedback.has(f.requestId)){emittedFeedback.add(f.requestId);emit({kind:'feedback',side:s,feedback:f});}};
- const finishInteractive=()=>{const a=m.audit(),v=ep.view();if(file)appendFileSync(file,JSON.stringify(a)+'\n','utf8');emit({kind:v.result?.reason==='aborted'?'aborted':'end',digest:digest(a),result:v.result,side:s,view:devView(ep)});};
+ const finishInteractive=()=>{const a=m.audit(),v=devView(ep);if(file)appendFileSync(file,JSON.stringify(a)+'\n','utf8');
+  // Actual answer feedback is emitted while the action is processed; the
+  // terminal presentation must not display a previous question as active.
+  const terminalView={...v,question:null,feedback:null,...(v.mid?{mid:{...v.mid,window:null,question:null,feedback:null,ownFeedback:[]}}:{})};
+  emit({kind:v.result?.reason==='aborted'?'aborted':'end',digest:digest(a),result:v.result,side:s,view:terminalView,...(stage?{tutorialRewardPreview:{...tutorialRewardPreview(stage.id),passed:v.result?.reason!=='aborted'&&v.result?.winner===s}}:{})});
+ };
  const advance=()=>{
-  let v=ep.view();if(v.result){finished=true;finishInteractive();rl.close();return;}
-  feedback();
+  let v=ep.view();feedback();if(v.result){finished=true;finishInteractive();rl.close();return;}
   if(v.phase==='setup'){
    if(ai.view().blessingOptions?.length&&!ai.view().blessingChoice)ai.send({op:'blessing',id:'pingzhang',uids:[]});
    if(!v.rules?.blessing||ep.view().own.blessing){if(!opened){m.openFirst();opened=true;}if(ai.view().question)respondAI(m,e,botAcc,rng);if(!ep.view().question){m.begin();v=ep.view();}}
@@ -84,9 +88,8 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
    if(!ai.view().own.synthDone&&(v.first===e||v.own.synthDone))synthAI(ai,stage);
    if(ep.view().own.synthDone&&ai.view().own.synthDone){m.begin();if(ep.view().phase==='planning')playAI(m,e,botAcc,rng,stage);}
   }
-  v=ep.view();if(v.result){finished=true;finishInteractive();rl.close();return;}
-  feedback();
-  emit({kind:'view',side:s,view:devView(ep)});
+  v=ep.view();feedback();if(v.result){finished=true;finishInteractive();rl.close();return;}
+  emit({kind:'view',side:s,view:devView(ep),...(v.phase==='setup'&&v.blessingOptions?.length&&!v.blessingChoice?{blessingPass:{label:'放弃选择，采用首项（重整0张）',command:{op:'pass-blessing'}}}:{})});
  };
  const timer=real?setInterval(()=>{try{if(!finished&&m.expireDue())advance();}catch(err){emit({kind:'error',reason:String(err)});}},75):undefined;
  rl.on('line',line=>{if(finished)return;try{const cmd=JSON.parse(line);if(cmd.op==='quit'){m.abort();advance();return;}if(cmd.op==='inspect'){emit({kind:'view',side:s,view:devView(ep)});return;}if(!real)at+=50;ep.send(cmd);feedback();advance();}catch(err){emit({kind:'error',reason:String(err),view:devView(ep)});}});

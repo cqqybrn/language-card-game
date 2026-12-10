@@ -15,7 +15,7 @@ export type D1Config = Config & { languages: [D1Language, D1Language]; rank: "D1
 export const SHORT_LIMIT_MS = 3000;
 const SIDES = [0, 1] as const;
 type SideCommand = Extract<Command, {side: Side}>;
-export type PlayerCommand = {op:'blessing';id:BlessingId;uids:number[]}|{op:'freeze-upgrade';uids:number[];wordClass?:WC}|{op:'select-upgrade';token:string;id:UpgradeId}|{op:'cancel-upgrade';token:string}|{op:'end-synth'}|{op:"plan-move";move:{uid:number;dest:number}|null} | {op:"prepare";uid:number;choice:Choice} |
+export type PlayerCommand = {op:'blessing';id:BlessingId;uids:number[]}|{op:'pass-blessing'}|{op:'freeze-upgrade';uids:number[];wordClass?:WC}|{op:'select-upgrade';token:string;id:UpgradeId}|{op:'cancel-upgrade';token:string}|{op:'end-synth'}|{op:"plan-move";move:{uid:number;dest:number}|null} | {op:"prepare";uid:number;choice:Choice} |
   {op:"attach";uid:number;host:number} | {op:"exchange";uid:number} | {op:"commit"} |
   {op:"answer";requestId:string;answer:number} | {op:"select";token:string;ids:string[]} |
   {op:"cancel";token:string}|{op:"compose";uids:number[]}|{op:"freeze-wordcraft"}|{op:"plan-ultimate";plan:UltimatePlan|null}|{op:"mid-answer";windowId:string;requestId:string;answer:number};
@@ -99,6 +99,7 @@ function parse(raw:unknown):PlayerCommand {
   const c=record(raw);
   switch(c.op){
     case 'blessing':exact(c,['op','id','uids']);if(!MATCH_BLESSINGS.includes(c.id as BlessingId))throw Error('illegal-blessing');return {op:c.op,id:c.id as BlessingId,uids:list(c.uids,x=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0,'illegal-mulligan') as number[]};
+    case 'pass-blessing':exact(c,['op']);return {op:c.op};
     case 'freeze-upgrade':{const explicit=Object.hasOwn(c,'wordClass');exact(c,explicit?['op','uids','wordClass']:['op','uids']);if(explicit&&!['n','v','a'].includes(c.wordClass as string))throw Error('illegal-synthesis-class');return {op:c.op,uids:list(c.uids,x=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0,'illegal-composition') as number[],...(explicit?{wordClass:c.wordClass as WC}:{})};}
     case 'select-upgrade':exact(c,['op','token','id']);if(typeof c.token!=='string'||typeof c.id!=='string'||!Object.hasOwn(MATCH_UPGRADES,c.id))throw Error('illegal-upgrade');return {op:c.op,token:c.token,id:c.id as UpgradeId};
     case 'cancel-upgrade':exact(c,['op','token']);if(typeof c.token!=='string')throw Error('invalid-upgrade-token');return {op:c.op,token:c.token};
@@ -251,7 +252,8 @@ export class D1Host {
   }
   #send(s:Side,raw:unknown):View {
     const c=parse(raw),at=this.#time();
-    if(!this.#config.match&&['blessing','freeze-upgrade','select-upgrade','cancel-upgrade','end-synth'].includes(c.op))throw Error('invalid-player-operation');
+    if(!this.#config.match&&['blessing','pass-blessing','freeze-upgrade','select-upgrade','cancel-upgrade','end-synth'].includes(c.op))throw Error('invalid-player-operation');
+    if(c.op==='pass-blessing'&&this.#game.alreadyPassedBlessing(s))return this.#view(s);
     const event:Extract<Event,{kind:"player"}>={kind:"player",side:s,at,command:c};
     this.#midAt=at;
     if(c.op==="mid-answer"){

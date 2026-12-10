@@ -10,7 +10,7 @@ import {FirstBatchGame,MATCH_UPGRADES} from '../src/first-batch/game';
 import {startRound,finishRound} from '../src/first-batch/round';
 import {card,def,type State,type Side,type Word,wordCap,keyword,grant,summon,unit,verifiedPermanentKeywords,word} from '../src/first-batch/state';
 import {hero,combat} from '../src/first-batch/combat';
-import {tutorialStages} from '../src/first-batch/tutorial';
+import {tutorialStages,tutorialConfig,tutorialStage,tutorialRewardPreview,type TutorialId} from '../src/first-batch/tutorial';
 import {languageNote,NOTE_SOURCE_SHA256} from '../src/first-batch/learn-notes';
 import {FIRST_BATCH_CARDS,type DesignId} from '../src/content/first-batch';
 const spec=(seed=42,id0='zh-gift-starter',id1='en-gift-starter'):MatchSpec=>({schema:'first-batch-match-v1',seed,rank:'D1',decks:[presetDeck(id0),presetDeck(id1)]});
@@ -195,4 +195,49 @@ test('§16 shiru live owner aura does not expose private answer-driven threshold
 
 test('wordcraft custom profession ultimate runs on real ordinary full-match D1 entry and replays',async()=>{
  const en={...presetDeck('en-affix'),name:'wordcraft-check',ultimate:'wordcraft' as const};const audit=await runFullMatch({...spec(42,'en-affix','zh-merge'),decks:[en,presetDeck('zh-merge')]},[1,.7]);assert.ok(audit.d1.game.state.trace.some(t=>t.event==='ultimate-release'&&(t.data as {id:string}).id==='wordcraft'));await auditCheck(audit);
+});
+
+// Independent literal transcription of 第一批-教学局设计.md §§6–8, source
+// SHA256 adf7a8777d51d4b25ebfdc44a5d2b72895c48bb5425eeedc3f993ccd6816b54f.
+// ja-t3's placeholder is resolved to yohaku by the signed ultimate table.
+// Do NOT derive expected values from tutorialStages or the implementation.
+const signedTutorial = [
+ ['zh-t1','zh01 zh01 nu03 zh23','nu03 zh01 nu06 zh23 nu03 zh01 nu06 zh23 nu03 nu06','nu03 nu06 nu03 nu06','nu03 nu06 nu03 nu06','nu03:3;nu06:2;nu03:4;nu06:1',false,false,false,false,'','zh01',null,'zh08','nu12',false],
+ ['zh-t2','zh01 zh04 zh22 zh03','nu04 zh01 zh22 zh04 zh03 nu04 zh01 zh22 zh04 zh03','nu03 nu06 nu04 nu03','nu06 nu03 nu04 nu06 nu03 nu06','nu03:3;nu06:2;nu04:4;nu03:1,nu06:5',true,true,true,false,'firstStrike shield','',null,'zh26 zh29','nu13',false],
+ ['zh-t3','zh09 zh10 zh11 zh14','zh09 zh12 zh10 zh11 zh14 zh09 zh12 zh10 zh11 zh14','nu03 nu06 nu03 nu04','nu06 nu03 nu06 nu04 nu03 nu06','nu03:3;nu06:2;nu03:4,nu04:1;nu06:5',true,true,true,false,'firstStrike shield','','simian','zh15 zh20','nu16',true],
+ ['en-t1','en06 en23 en19 nu03','en23 en06 nu06 en19 nu03 en06 en23 en19 nu03 nu06','nu03 nu06 nu03 nu06','nu03 nu06 nu03 nu06','nu03:3;nu06:2;nu03:4;nu06:1',false,false,false,false,'','en06 en19',null,'en09','nu12',false],
+ ['en-t2','en01 en22 en23 nu04','en06 en22 en01 en23 nu04 en06 en22 en01 en23 nu04','nu03 nu06 nu04 nu03','nu06 nu03 nu04 nu06 nu03 nu06','nu03:3;nu06:2;nu04:4;nu03:1,nu06:5',true,true,true,true,'firstStrike shield','',null,'en27','nu13',false],
+ ['en-t3','en22 en11 en12 en13','en23 en22 en12 en13 en11 en23 en22 en12 en13 en11','nu03 nu06 nu03 nu04','nu06 nu03 nu06 nu04 nu03 nu06','nu03:3;nu06:2;nu04:4;nu06:5',true,true,true,false,'firstStrike shield','','tobe','en16 en17 en30','nu16',true],
+ ['ja-t1','ja10 nu03 nu06 ja10','nu03 ja10 nu06 nu03 ja10 nu06 nu03 nu06','nu03 nu06 nu03 nu06','nu03 nu06 nu03 nu06','nu03:3;nu06:2;nu03:4;nu06:1',false,false,false,false,'','',null,'','nu12',false],
+ ['ja-t2','ja09 ja11 ja10 nu04','ja09 nu03 ja10 ja11 ja09 nu04 ja10 ja11 ja09 nu03','nu03 nu06 nu04 nu03','nu06 nu03 nu04 nu06 nu03 nu06','nu03:3;nu06:2;nu04:4;nu03:1,nu06:5',true,true,true,false,'firstStrike shield','',null,'ja07','nu13',false],
+ ['ja-t3','ja01 ja03 ja04 ja05','ja10 ja01 ja03 ja05 ja04 ja10 ja01 ja03 ja04 ja05','nu03 nu06 nu03 nu04','nu06 nu03 nu06 nu04 nu03 nu06','nu03:3;nu06:2;nu04:4;nu06:1',true,true,true,false,'firstStrike shield','','yohaku','ja08','nu16',true],
+] as const;
+test('F1 independent §6–8 signed literals: both hands, draws, scripts, switches, ults and preview for all nine stages',async()=>{
+ const ids=signedTutorial.map(x=>x[0]);assert.deepEqual(tutorialStages.map(t=>t.id),ids);
+ const split=(s:string)=>s?s.split(' '):[];
+ for(const [id,hand,drawOrder,enemyHand,enemyDraw,script,drop,synth,replace,affix,kw,quizOff,ult,rewards,shared,book] of signedTutorial){
+  const t=tutorialStage(id),c=tutorialConfig(id,42),expectedHands=[split(hand),split(enemyHand)],expectedDraw=[split(drawOrder),split(enemyDraw)];
+  assert.deepEqual([t.hand,t.enemyHand],expectedHands,id);assert.deepEqual([t.draw,t.enemyDraw],expectedDraw,id);
+  assert.deepEqual(c.hands,expectedHands,id);assert.deepEqual(c.decks,expectedDraw,id);
+  assert.deepEqual(t.script,script.split(';').map(r=>r.split(',').map(x=>({id:x.split(':')[0],slot:Number(x.split(':')[1])}))),id);
+  assert.equal(c.hp,20);assert.equal(c.energy,0);assert.equal(c.first,0);assert.equal(c.rank,'D1');assert.deepEqual(c.languages,[id.slice(0,2),id.slice(0,2)]);assert.deepEqual(c.classes,c.languages);assert.deepEqual(c.ultimates,[ult,ult]);
+  assert.deepEqual(c.match,{kind:'tutorial',fatigue:false,backwater:false,shuffle:false,firstQuiz:false,wordDrop:drop,wordSynth:synth,allowedKw:split(kw),allowReplace:replace,allowAffixSwap:affix,disableQuizCardIds:split(quizOff),...(ult?{tutorialWordOrder:['n','v','a']}: {})},id);
+  assert.deepEqual(tutorialRewardPreview(id),{professionCardIds:split(rewards),firstSharedCardId:shared,firstBook:book,granted:false},id);
+  const m=await FullMatch.create({schema:'first-batch-tutorial-v1',tutorial:id,seed:42,rank:'D1'},()=>1000);
+  for(const s of sides){assert.deepEqual(m.forSide(s).view().own.hand.map(x=>x.id),expectedHands[s],id);assert.equal(m.forSide(s).view().own.deckCount,expectedDraw[s].length);assert.deepEqual(m.forSide(s).view().blessingOptions,[]);}
+  m.begin();for(const s of sides)assert.deepEqual(m.forSide(s).view().own.hand.map(x=>x.id),[...expectedHands[s],...expectedDraw[s].slice(0,2)],id);
+ }
+});
+
+test('G1 pass blessing freezes first item, no mulligan or deadline; reconnect, privacy, opposite barrier, retries and replay',async()=>{
+ let now=1000;const m=await FullMatch.create(spec(5,'zh-merge','en-affix'),()=>now),a=m.forSide(0),b=m.forSide(1);const beforeA=a.view(),beforeB=b.view();
+ assert.deepEqual(beforeA.blessingOptions,['chongzheng','pingzhang','shibei']);assert.deepEqual(beforeB.blessingOptions,beforeA.blessingOptions);assert.equal(beforeA.own.hand.length,4);
+ const initial=m.audit();a.send({op:'pass-blessing'});const locked=m.audit();assert.deepEqual(a.view().blessingChoice,{id:'chongzheng',uids:[]});assert.deepEqual(a.view().own.hand,beforeA.own.hand);assert.deepEqual(b.view(),beforeB);assert.equal(b.view().enemyBlessing,undefined);
+ now+=120000;assert.equal(m.expireDue(),0);const reconnect=m.forSide(0);assert.deepEqual(reconnect.view().blessingChoice,{id:'chongzheng',uids:[]});assert.deepEqual(reconnect.view().blessingOptions,beforeA.blessingOptions);assert.deepEqual(m.forSide(1).view(),beforeB);
+ reconnect.send({op:'pass-blessing'});assert.deepEqual(m.audit(),locked);assert.throws(()=>reconnect.send({op:'blessing',id:'pingzhang',uids:[]}),/blessing-locked/);assert.deepEqual(m.audit(),locked);
+ b.send({op:'blessing',id:'pingzhang',uids:[]});assert.equal(a.view().own.blessing,'chongzheng');assert.equal(a.view().enemyBlessing,'pingzhang');assert.equal(b.view().own.startingBarrier,true);assert.deepEqual(a.view().own.hand,beforeA.own.hand);
+ const committed=m.audit();assert.equal(committed.d1.game.state.rng,initial.d1.game.state.rng);assert.equal(committed.d1.game.state.trace.filter(x=>x.event==='blessing-lock').length,2);assert.equal(committed.d1.game.state.trace.filter(x=>x.event==='blessing-reveal').length,2);assert.equal(committed.d1.game.state.trace.filter(x=>x.event==='draw-attempt').length,initial.d1.game.state.trace.filter(x=>x.event==='draw-attempt').length);
+ m.openFirst();const question=a.view().question;assert.ok(question);assert.equal(question.deadline-question.issuedAt,3000);const opened=m.audit();a.send({op:'pass-blessing'});assert.deepEqual(m.audit(),opened);assert.deepEqual(a.view().question,question);
+ for(const s of sides){const ep=m.forSide(s),q=ep.view().question!;ep.send({op:'answer',requestId:q.requestId,answer:0});}m.begin();const begun=m.audit();a.send({op:'pass-blessing'});assert.deepEqual(m.audit(),begun);assert.equal(a.view().phase,'planning');m.abort();await auditCheck(m.audit());
+ const tutorial=await FullMatch.create({schema:'first-batch-tutorial-v1',tutorial:'en-t3',seed:42,rank:'D1'},()=>1000);const old=tutorial.audit();assert.throws(()=>tutorial.forSide(0).send({op:'pass-blessing'}),/illegal-blessing/);assert.deepEqual(tutorial.audit(),old);
 });

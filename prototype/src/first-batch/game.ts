@@ -14,7 +14,7 @@ export type Question = {id:string; prompt:string; options:readonly string[]; cls
 /** Trusted server adapter. Client receives only Question, never correct choice. */
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
 export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null];match?:MatchRules};
-export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]}|{op:"plan-move";side:Side;move:{uid:number;dest:number}|null}|{op:'blessing';side:Side;id:BlessingId;uids:number[]}|{op:'freeze-upgrade';side:Side;uids:number[];wordClass?:WC}|{op:'select-upgrade';side:Side;token:string;id:UpgradeId}|{op:'cancel-upgrade';side:Side;token:string}|{op:'end-synth';side:Side};
+export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]}|{op:"plan-move";side:Side;move:{uid:number;dest:number}|null}|{op:'blessing';side:Side;id:BlessingId;uids:number[]}|{op:'pass-blessing';side:Side}|{op:'freeze-upgrade';side:Side;uids:number[];wordClass?:WC}|{op:'select-upgrade';side:Side;token:string;id:UpgradeId}|{op:'cancel-upgrade';side:Side;token:string}|{op:'end-synth';side:Side};
 /** Planning-only structural snapshot captured at successful answer/payment.
  * Actual standing board objects stay stable until both sides reveal; preserve
  * their live source provenance. Copy the paid prefix and resource/hand inputs
@@ -29,6 +29,7 @@ export const MATCH_UPGRADES:Readonly<Record<UpgradeId,{cls:WC;weight:number;tuto
 };
 export class FirstBatchGame {
   #g:State; #pending:[Pending|null,Pending|null]=[null,null]; #commands:Command[]=[]; #serial:[number,number]=[0,0]; #moveConstraints:[MoveConstraint[],MoveConstraint[]]=[[],[]];
+  #blessPasses:[boolean,boolean]=[false,false];
   #blessChoices:[{id:BlessingId;uids:number[]}|null,{id:BlessingId;uids:number[]}|null]=[null,null];
   // The combat aura is live for its owner, but a covered opposing plan must
   // not reveal private answer correctness through a change to a board badge.
@@ -54,6 +55,7 @@ export class FirstBatchGame {
     const pending=this.#pending[s],candidateCosts=pending?.selection?.options.flatMap(o=>{const v=o.value;if(!('id' in v))return [];const instance=v.kind==='hand'?p.hand.find(x=>x.uid===v.uid):v.kind==='deck'?deck.find(x=>x.uid===v.uid):undefined;const free=p.hand.find(x=>x.uid===pending.uid)?.id==='en09'&&v.kind==='definition'&&def(v.id).type==='affix';return [{id:o.id,cost:free?0:instance?.cost??def(v.id).cost}];})??[];
     const effectiveKeywords=[...p.board,...e.board].flatMap(u=>u?[{uid:u.uid,keywords:KEYWORDS.filter(k=>g.phase==='planning'&&e.board.includes(u)&&k==='firstStrike'?boardKeyword(g.round,e.board,u,k)||this.#publicShiru[s===0?1:0]:keyword(g,u,k))}]:[]);
     return structuredClone({round:g.round,phase:g.phase,...(g.match?{first:g.first,result:g.result??null,costs:p.hand.map(x=>({uid:x.uid,cost:def(x.id).type==='affix'?attachCost(g,s,x):this.#cost(s,x)})),candidateCosts,effectiveKeywords,rules:g.match,blessingOptions:g.phase==='setup'&&g.match.blessing&&!p.blessing?MATCH_BLESSINGS.filter(id=>id!=='shibei'||empty(g,s,3)):[],blessingChoice:g.phase==='setup'?this.#blessChoices[s]:null,enemyBlessing:e.blessing,enemyUpgrades:e.upgrades??[],enemySynthDone:!!e.synthDone}:{}),...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:pending?.selection??null,enemy:{hp:e.hp,board:e.board,...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
+  alreadyPassedBlessing(s:Side){return this.#blessPasses[s];}
   blessingsComplete(){return !this.#g.match?.blessing||this.#g.players.every(p=>p.blessing);}
   #chooseBlessing(s:Side,id:BlessingId,uids:number[]){
     const g=this.#g,p=g.players[s],previous=this.#blessChoices[s];
@@ -223,6 +225,7 @@ export class FirstBatchGame {
     switch(cmd.op){
       case "begin":if(!["setup","settled"].includes(this.#g.phase)||this.#g.players.some(p=>p.hp<=0)||!this.blessingsComplete()||this.#g.match&&this.#g.phase==='settled'&&!this.#g.players.every(p=>p.synthDone))throw Error("cannot-begin");this.#moveConstraints=[[],[]];startRound(this.#g,this.cfg.energy);if(this.#g.match)this.#publicShiru=this.#g.players.map(p=>!!p.upgrades?.includes('shiru')&&p.streak>=5) as [boolean,boolean];break;
       case 'blessing':this.#chooseBlessing(cmd.side,cmd.id,cmd.uids);break;
+      case 'pass-blessing':{const s=cmd.side;if(this.#blessPasses[s])return;if(this.#blessChoices[s])throw Error('blessing-locked');const first=this.view(s).blessingOptions?.[0];if(!first)throw Error('illegal-blessing');this.#chooseBlessing(s,first,[]);this.#blessPasses[s]=true;break;}
       case 'freeze-upgrade':this.#freezeUpgrade(cmd.side,cmd.uids,cmd.wordClass);break;
       case 'select-upgrade':this.#selectUpgrade(cmd.side,cmd.token,cmd.id);break;
       case 'cancel-upgrade':{const p=this.#checkSynth(cmd.side);if(p.upgradeSelection?.token!==cmd.token)throw Error('invalid-upgrade-token');break;}
