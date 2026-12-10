@@ -1,40 +1,84 @@
 import {def,isFuture,type Card,type Choice,type Side,type Word,type WC} from './state';
-import type {MatchEndpoint,PlayerCommand} from './d1-adapter';
+import type {PlayerCommand} from './d1-adapter';
+import type {TrialEndpoint,TrialMatchLike,TrialView} from './trial-noquiz';
 import type {UltimatePlan} from './ultimate';
 import {MATCH_UPGRADES} from './game';
 import type {CandidateValue} from './candidates';
-import type {FullMatch} from './match';
 import type {ScriptPlay,TutorialStage} from './tutorial';
-export type MatchView=ReturnType<MatchEndpoint['view']>;
+export type MatchView=TrialView;
 export type PlayAction=Extract<PlayerCommand,{op:'prepare'|'attach'|'exchange'}>;
 const slots=[1,2,3,4,5,6];
 const ownSlot=(v:MatchView,i:number)=> (v.own.previewBoard??v.own.board)[i-1] || v.own.plans.find(p=>p.choice.slot===i&&def(p.card.id).type==='minion'&&!isFuture(p.card)) || v.own.futures.find(p=>p.round===v.round&&p.choice.slot===i&&def(p.card.id).type==='minion');
+function isBatch3Or4(id:string):boolean{
+ if(/^(ko|es|fr)\d+$/.test(id))return true;
+ const m=/^(zh|en|ja|nu)(\d+)$/.exec(id);
+ if(!m)return false;
+ const n=Number(m[2]);
+ return m[1]==='nu'?n>=49:n>=37;
+}
+const BATCH34_PAIR_SPELLS=new Set(['ko23','fr06','fr12','fr14','nu56','nu58','nu63','nu67','nu78','zh41','nu100','nu104','nu111','nu114','nu119','nu126','nu127','nu128','nu132','nu148','nu149','nu152','nu153','nu156']);
+const BATCH34_MODE_SPELLS=new Set(['es06','es22','es32','nu53','nu133','nu135','nu144','nu149','nu152','nu156']);
 /** Construct explicit choices from the signed card choice fields. The core
  * validates each option without issuing a question, paying or reading enemy plans. */
 function choices(v:MatchView,c:Card):Choice[]{
  const d=def(c.id), out:Choice[]=[];
  const anchors:Choice[]=d.type==='minion'?slots.flatMap(slot=>d.forms?[{slot,form:0},{slot,form:1}]:[{slot}]):[{}];
  for(const b of anchors){let variants:Choice[]=[b];
-  const required=['zh11','zh12','zh16','zh21','zh23','en12','en19','en25','en26','ja02','ja11',
-    'ja18','ja19','ja22','ja25','ja27','ja30','ja33','zh35','en34','en35','nu20','nu21','nu23','nu25','nu27','nu28','nu37','nu40','nu43'];
-  const optional=['zh10','zh28','zh30','ja13','ja14','nu07','nu11',
-    'ja17','zh32','zh33','zh34','zh36','nu22','nu34','nu36','nu38','nu41','nu44','nu45','nu47'];
-  if(required.includes(c.id)||optional.includes(c.id))variants=[...(optional.includes(c.id)?[b]:[]),...slots.map(target=>({...b,target}))];
-  if(['zh02','nu30','nu32','nu46'].includes(c.id))variants=slots.flatMap(target=>(['left','right'] as const).map(direction=>({target,direction})));
-  if(['zh09','zh24','zh25','ja05','ja21','ja28','ja32','ja34','nu29','nu33','nu39'].includes(c.id))variants=[b,...(['left','right'] as const).map(direction=>({...b,direction}))];
-  if(['ja19','ja27'].includes(c.id))variants=variants.flatMap(x=>[x,...(['left','right'] as const).map(direction=>({...x,direction}))]);
-  if(['ja22','ja25'].includes(c.id))variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)<=1).map(bonusTarget=>({...x,bonusTarget}))]);
-  if(c.id==='ja23')variants=slots.slice(0,-1).flatMap(i=>[{...b,targets:[i,i+1]},{...b,targets:[i,i+1],bonusTarget:i},{...b,targets:[i,i+1],bonusTarget:i+1}]);
-  if(c.id==='nu35')variants=slots.flatMap(i=>slots.filter(j=>j!==i).map(j=>({...b,targets:[i,j]})));
-  if(c.id==='nu48'){
-   const allies=slots.filter(i=>!!ownSlot(v,i));
-   variants=[
-    ...allies.map(i=>({...b,targets:[i]})),
-    ...allies.flatMap(i=>allies.filter(j=>j!==i).map(j=>({...b,targets:[i,j]}))),
-    ...allies.flatMap(i=>allies.filter(j=>j!==i).flatMap(j=>allies.filter(k=>k!==i&&k!==j).map(k=>({...b,targets:[i,j,k]})))),
-   ];
+  if(isBatch3Or4(c.id)){
+   if(d.type==='minion'){
+    if(c.id==='nu50')variants=slots.map(target=>({...b,target}));
+    else if(c.id==='nu64')variants=slots.flatMap(i=>slots.filter(j=>j!==i).flatMap(j=>[{...b,targets:[i,j]},{...b,targets:[i,j],mode:1}]));
+    else if(c.id==='zh40')variants=[b,{...b,mode:1}];
+   }else{
+    if(c.id==='zh37')variants=[1,2,3,4].flatMap(i=>[{targets:[i,i+1,i+2]},{targets:[i,i+1,i+2],mode:1 as const,direction:'left' as const},{targets:[i,i+1,i+2],mode:1 as const,direction:'right' as const}]);
+    else if(c.id==='zh38')variants=slots.flatMap(target=>((['left','right'] as const).map(direction=>({target,direction}))));
+    else if(c.id==='en41')variants=slots.flatMap(target=>[{target,mode:0 as const},{target,mode:1 as const}]);
+    else if(c.id==='ja41')variants=[...slots.map(target=>({target,mode:0 as const})),{target:3,mode:1 as const}];
+    else if(c.id==='fr42')variants=slots.flatMap(target=>slots.filter(sub=>sub!==target).map(bonusTarget=>({target,bonusTarget})));
+    else if(c.id==='nu124'){
+     const allies=slots.filter(i=>!!ownSlot(v,i));
+     variants=[
+      ...allies.map(i=>({targets:[i]})),
+      ...allies.flatMap(i=>allies.filter(j=>j!==i).map(j=>({targets:[i,j]}))),
+      ...allies.flatMap(i=>allies.filter(j=>j!==i).flatMap(j=>allies.filter(k=>k!==i&&k!==j).map(k=>({targets:[i,j,k]})))),
+     ];
+    }else if(c.id==='nu130'){
+     const allies=slots.filter(i=>!!ownSlot(v,i));
+     variants=[...allies.map(target=>({target})),...allies.flatMap(i=>allies.filter(j=>Math.abs(j-i)>=2).map(j=>({targets:[i,j]})))];
+    }else if(BATCH34_PAIR_SPELLS.has(c.id)){
+     const adj=slots.slice(0,-1).flatMap(i=>[{targets:[i,i+1]},{targets:[i+1,i]}]);
+     const allies=slots.filter(i=>!!ownSlot(v,i));
+     const nonAdj=allies.flatMap(i=>allies.filter(j=>j>i+1).map(j=>({targets:[i,j]})));
+     const raw=[...slots.map(target=>({target})),...adj,...nonAdj];
+     variants=BATCH34_MODE_SPELLS.has(c.id)?raw.flatMap(x=>[{...x,mode:0 as const},{...x,mode:1 as const}]):raw;
+    }else if(BATCH34_MODE_SPELLS.has(c.id)){
+     variants=[...slots.flatMap(target=>[{target,mode:0 as const},{target,mode:1 as const}]),{mode:0 as const},{mode:1 as const}];
+    }else{
+     variants=[b,...slots.map(target=>({...b,target}))];
+    }
+   }
+  }else{
+   const required=['zh11','zh12','zh16','zh21','zh23','en12','en19','en25','en26','ja02','ja11',
+     'ja18','ja19','ja22','ja25','ja27','ja30','ja33','zh35','en34','en35','nu20','nu21','nu23','nu25','nu27','nu28','nu37','nu40','nu43'];
+   const optional=['zh10','zh28','zh30','ja13','ja14','nu07','nu11',
+     'ja17','zh32','zh33','zh34','zh36','nu22','nu34','nu36','nu38','nu41','nu44','nu45','nu47'];
+   if(required.includes(c.id)||optional.includes(c.id))variants=[...(optional.includes(c.id)?[b]:[]),...slots.map(target=>({...b,target}))];
+   if(['zh02','nu30','nu32','nu46'].includes(c.id))variants=slots.flatMap(target=>(['left','right'] as const).map(direction=>({target,direction})));
+   if(['zh09','zh24','zh25','ja05','ja21','ja28','ja32','ja34','nu29','nu33','nu39'].includes(c.id))variants=[b,...(['left','right'] as const).map(direction=>({...b,direction}))];
+   if(['ja19','ja27'].includes(c.id))variants=variants.flatMap(x=>[x,...(['left','right'] as const).map(direction=>({...x,direction}))]);
+   if(['ja22','ja25'].includes(c.id))variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)<=1).map(bonusTarget=>({...x,bonusTarget}))]);
+   if(c.id==='ja23')variants=slots.slice(0,-1).flatMap(i=>[{...b,targets:[i,i+1]},{...b,targets:[i,i+1],bonusTarget:i},{...b,targets:[i,i+1],bonusTarget:i+1}]);
+   if(c.id==='nu35')variants=slots.flatMap(i=>slots.filter(j=>j!==i).map(j=>({...b,targets:[i,j]})));
+   if(c.id==='nu48'){
+    const allies=slots.filter(i=>!!ownSlot(v,i));
+    variants=[
+     ...allies.map(i=>({...b,targets:[i]})),
+     ...allies.flatMap(i=>allies.filter(j=>j!==i).map(j=>({...b,targets:[i,j]}))),
+     ...allies.flatMap(i=>allies.filter(j=>j!==i).flatMap(j=>allies.filter(k=>k!==i&&k!==j).map(k=>({...b,targets:[i,j,k]})))),
+    ];
+   }
+   if(c.id==='en32')variants=[b,...v.own.hand.filter(h=>h.uid!==c.uid&&def(h.id).type==='minion').map(h=>({...b,targetUid:h.uid}))];
   }
-  if(c.id==='en32')variants=[b,...v.own.hand.filter(h=>h.uid!==c.uid&&def(h.id).type==='minion').map(h=>({...b,targetUid:h.uid}))];
   if(d.mechanics.includes('wagerAction'))variants=variants.flatMap(x=>[{...x,wagerAction:'heavy_minion' as const},{...x,wagerAction:'heavy_spell' as const}]);
   if(d.mechanics.includes('stance'))variants=variants.flatMap(x=>[{...x,stance:'brace_heavy' as const},{...x,stance:'guard_trick' as const}]);
   if(d.mechanics.includes('tailExtend'))variants=variants.flatMap(x=>[x,{...x,tailMode:'extend' as const}]);
@@ -47,13 +91,15 @@ function choices(v:MatchView,c:Card):Choice[]{
    }
    if(donorChoices.length)variants=variants.flatMap(x=>[x,...donorChoices.map(dc=>({...x,...dc}))]);
   }
-  if(c.id==='nu13')variants=[b,...v.own.words.flatMap(w=>(['n','v','a'] as const).filter(cls=>cls!==w.resourceClass).map(wordClass=>({...b,wordUid:w.uid,wordClass})))];
-  if(c.id==='en23')variants=[b,...slots.filter(i=>Math.abs(i-b.slot!)===1).map(bonusTarget=>({...b,bonusTarget}))];
-  if(c.id==='en25'||c.id==='en12')variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)===1).map(bonusTarget=>({...x,bonusTarget}))]);
-  if(c.id==='zh14')variants=[b,...slots.filter(i=>i!==b.slot&&!ownSlot(v,i)).map(i=>({...b,targets:[i]})),...slots.flatMap(i=>slots.filter(j=>j>i&&i!==b.slot&&j!==b.slot&&!ownSlot(v,i)&&!ownSlot(v,j)).map(j=>({...b,targets:[i,j]})))];
-  if(c.id==='en16')variants=[b,{...b,historyType:'minion'},{...b,historyType:'spell'}];
-  if(c.id==='en10')variants=[b,...v.own.lastHistory.map(p=>({...b,historyUid:p.playUid??p.card.uid}))];
-  if(c.id==='zh20')variants=[b,...(v.own.previewBoard??v.own.board).flatMap(u=>u?[{...b,targetUid:u.uid}]:[])];
+  if(!isBatch3Or4(c.id)){
+   if(c.id==='nu13')variants=[b,...v.own.words.flatMap(w=>(['n','v','a'] as const).filter(cls=>cls!==w.resourceClass).map(wordClass=>({...b,wordUid:w.uid,wordClass})))];
+   if(c.id==='en23')variants=[b,...slots.filter(i=>Math.abs(i-b.slot!)===1).map(bonusTarget=>({...b,bonusTarget}))];
+   if(c.id==='en25'||c.id==='en12')variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)===1).map(bonusTarget=>({...x,bonusTarget}))]);
+   if(c.id==='zh14')variants=[b,...slots.filter(i=>i!==b.slot&&!ownSlot(v,i)).map(i=>({...b,targets:[i]})),...slots.flatMap(i=>slots.filter(j=>j>i&&i!==b.slot&&j!==b.slot&&!ownSlot(v,i)&&!ownSlot(v,j)).map(j=>({...b,targets:[i,j]})))];
+   if(c.id==='en16')variants=[b,{...b,historyType:'minion'},{...b,historyType:'spell'}];
+   if(c.id==='en10')variants=[b,...v.own.lastHistory.map(p=>({...b,historyUid:p.playUid??p.card.uid}))];
+   if(c.id==='zh20')variants=[b,...(v.own.previewBoard??v.own.board).flatMap(u=>u?[{...b,targetUid:u.uid}]:[])];
+  }
   // These preselected affix targets are optional. Keep the original base choice as well.
   if(c.affixes.some(a=>a.id==='en02'&&a.correct))variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-(x.slot??x.target??0))===1).map(affixTarget=>({...x,affixTarget}))]);
   if(c.affixes.some(a=>a.id==='en05'&&a.correct))variants=variants.flatMap(x=>[x,...slots.map(repeatTarget=>({...x,repeatTarget}))]);
@@ -61,7 +107,7 @@ function choices(v:MatchView,c:Card):Choice[]{
  }
  return out;
 }
-export function legalActions(ep:MatchEndpoint,uid?:number):PlayAction[]{
+export function legalActions(ep:TrialEndpoint,uid?:number):PlayAction[]{
  const v=ep.view();if(v.phase!=='planning'||v.own.committed||v.question||v.selection||v.own.ultimate?.affixCandidates!==undefined)return [];
  const out:PlayAction[]=[];
  for(const c of v.own.hand.filter(c=>uid===undefined||c.uid===uid)){
@@ -95,12 +141,12 @@ function score(v:MatchView,a:PlayAction):number{
  if(c.id==='nu04'&&slot&&[slot-1,slot+1].some(i=>ownSlot(v,i)))n+=1.2;
  return n;
 }
-export function bestPlay(ep:MatchEndpoint,rng:()=>number):PlayAction|undefined{
+export function bestPlay(ep:TrialEndpoint,rng:()=>number):PlayAction|undefined{
  const v=ep.view();let best:PlayAction|undefined,n=-Infinity;
  for(const a of legalActions(ep)){const s=score(v,a)+rng()*.02;if(s>n){n=s;best=a;}}
  return n>=0?best:best?.op==='exchange'?best:legalActions(ep).find(a=>a.op==='exchange');
 }
-export function scriptedPlay(ep:MatchEndpoint,p:ScriptPlay):PlayAction|undefined{
+export function scriptedPlay(ep:TrialEndpoint,p:ScriptPlay):PlayAction|undefined{
  const v=ep.view(),c=v.own.hand.find(c=>c.id===p.id);if(!c)return;
  const as=legalActions(ep,c.uid).filter((a):a is Extract<PlayAction,{op:'prepare'}>=>a.op==='prepare'&&a.choice.slot!==undefined&&!ownSlot(v,a.choice.slot));
  return as.find(a=>a.choice.slot===p.slot)??as.sort((a,b)=>a.choice.slot!-b.choice.slot!)[0];
@@ -147,15 +193,15 @@ export function ultimatePlans(v:MatchView):UltimatePlan[]{
   case 'fr-digue':return sorted.flatMap(slot=>own.map(backup=>({slot,backup})));
  }
 }
-export function planAIUltimate(ep:MatchEndpoint){
+export function planAIUltimate(ep:TrialEndpoint){
  const v=ep.view(),u=v.own.ultimate;if(!u||u.readyRound===undefined||u.readyRound>v.round)return;
  if(u.id==='wordcraft'&&u.affixCandidates===undefined)ep.send({op:'freeze-wordcraft'});
  for(const plan of ultimatePlans(ep.view()))if(ep.canPlanUltimate(plan)){ep.send({op:'plan-ultimate',plan});return;}
 }
-export function moveOptions(ep:MatchEndpoint){const v=ep.view();if(!v.own.moveAvailable||v.own.moveLocked)return [];return v.own.board.flatMap((u,i)=>u?[i,i+2].map(dest=>({uid:u.uid,dest})).filter(m=>ep.canPlanMove(m)):[]);}
+export function moveOptions(ep:TrialEndpoint){const v=ep.view();if(!v.own.moveAvailable||v.own.moveLocked)return [];return v.own.board.flatMap((u,i)=>u?[i,i+2].map(dest=>({uid:u.uid,dest})).filter(m=>ep.canPlanMove(m)):[]);}
 function candidateScore(v:CandidateValue){return 'id' in v?def(v.id).cost:0;}
 export function candidateDefault(v:MatchView){return v.selection?.options.slice().sort((a,b)=>candidateScore(b.value)-candidateScore(a.value)).slice(0,v.selection.count).map(x=>x.id)??[];}
-export function respondAI(match:FullMatch,s:Side,accuracy:number,rng:()=>number){
+export function respondAI(match:TrialMatchLike,s:Side,accuracy:number,rng:()=>number){
  const ep=match.forSide(s),v=ep.view();
  if(v.question){ep.send({op:'answer',requestId:v.question.requestId,answer:match.simulatedAnswer(s,accuracy,rng)});return true;}
  if(v.mid?.question){const q=v.mid.question;ep.send({op:'mid-answer',windowId:q.windowId,requestId:q.requestId,answer:match.simulatedAnswer(s,accuracy,rng)});return true;}
@@ -164,7 +210,7 @@ export function respondAI(match:FullMatch,s:Side,accuracy:number,rng:()=>number)
 }
 /** AI operates via one side-bound endpoint exclusively; scoring never accesses
  * host audit or signed answers. Simulated correctness is a separate trusted service. */
-export function playAI(match:FullMatch,s:Side,accuracy:number,rng:()=>number,stage?:TutorialStage){
+export function playAI(match:TrialMatchLike,s:Side,accuracy:number,rng:()=>number,stage?:TutorialStage){
  const ep=match.forSide(s);let iterations=0;
  const script=stage?.script[ep.view().round-1];if(stage){
   if(script){for(const p of script){const action=scriptedPlay(ep,p)??stage.script.slice(ep.view().round).flat().map(next=>scriptedPlay(ep,next)).find(a=>a!==undefined);if(action){ep.send(action);while(respondAI(match,s,accuracy,rng)){} }}}
@@ -176,7 +222,7 @@ export function playAI(match:FullMatch,s:Side,accuracy:number,rng:()=>number,sta
  }
  ep.send({op:'commit'});
 }
-export function synthAI(ep:MatchEndpoint,stage?:TutorialStage){
+export function synthAI(ep:TrialEndpoint,stage?:TutorialStage){
  if(!stage){for(let i=0;i<8;i++){
   const v=ep.view();if(v.own.ultimate&&v.own.ultimate.readyRound===undefined){const uids=composition(v);if(uids){ep.send({op:'compose',uids});continue;}}
   const pair=upgradePairs(v)[0];if(!pair)break;
