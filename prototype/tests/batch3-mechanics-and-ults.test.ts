@@ -246,11 +246,11 @@ test("3A registry: 300 cards, 18 ultimates, 4 empty handler slots, 20 Batch 3 su
   assert.equal(Object.keys(HANDLERS).length, 85);
   assert.equal(Object.keys(SUB_ALLOWED).length, 17);
 
-  // Zero-conflict 3B placeholder files exist and start cleanly empty
-  assert.equal(Object.keys(KO_HANDLERS).length, 0);
-  assert.equal(Object.keys(ES_HANDLERS).length, 0);
-  assert.equal(Object.keys(FR_HANDLERS).length, 0);
-  assert.equal(Object.keys(NEUTRAL_B3_HANDLERS).length, 0);
+  // Zero-conflict 3B handler files are now populated with all 144 Batch 3 cards (36 each)
+  assert.equal(Object.keys(KO_HANDLERS).length, 36);
+  assert.equal(Object.keys(ES_HANDLERS).length, 36);
+  assert.equal(Object.keys(FR_HANDLERS).length, 36);
+  assert.equal(Object.keys(NEUTRAL_B3_HANDLERS).length, 36);
 
   // All 18 ultimates registered across all 6 professions (3 each)
   assert.equal(Object.keys(ULTIMATE_CLASSES).length, 18);
