@@ -4,8 +4,33 @@ import {extra,reHost,reShieldTargets,budgetAvailable} from "./budget";
 import {makeSelection} from "./candidates";
 import {KEYWORDS,type DesignId} from "../content/first-batch";
 import {recordNativePayment} from './profession-history';
-const prefixes=["en01","en02","en04","en05"];
+import {recordLineDesignation} from "./batch2-rules";
+export const PREFIX_AFFIX_IDS=["en01","en02","en04","en05"] as const;
+export const SUFFIX_AFFIX_IDS=["en03","en06"] as const;
+const prefixes:readonly string[]=PREFIX_AFFIX_IDS;
 export const AFFIX_IDS=["en01","en02","en03","en04","en05","en06"] as const;
+export function hasPrefixAffix(c:Pick<Card,"affixes">){return c.affixes.some(a=>prefixes.includes(a.id));}
+export function hasSuffixAffix(c:Pick<Card,"affixes">){return c.affixes.some(a=>(SUFFIX_AFFIX_IDS as readonly string[]).includes(a.id));}
+/** Actual paid positive-energy affix check (en31/en34). Free attachments (en07 Austen,
+ * en21 Byron, 0-cost affixes) remain legal attachments but do not satisfy paid-positive. */
+export function paidPositiveAffixCount(g:State,s:Side,host:Pick<Card,"uid"|"affixes">):number{
+  if(!host.affixes.length)return 0;
+  let explicit=0,hasExplicit=false;
+  for(const a of host.affixes){
+    if(a.paidCost!==undefined){hasExplicit=true;if(a.paidCost>0)explicit++;}
+  }
+  if(hasExplicit)return explicit;
+  let count=0;
+  for(const t of g.trace){
+    if(t.event!=="attached")continue;
+    const d=t.data as {s?:Side;host?:number;cost?:number};
+    if(d.s===s&&d.host===host.uid&&typeof d.cost==="number"&&d.cost>0)count++;
+  }
+  return Math.min(count,host.affixes.length);
+}
+export function hasPaidPositiveAffix(g:State,s:Side,host:Pick<Card,"uid"|"affixes">):boolean{
+  return paidPositiveAffixCount(g,s,host)>0;
+}
 export function attachCost(g:State,s:Side,a:Card) {return a.cost>0&&has(g,s,"en07")&&!g.players[s].freeAffix?0:a.cost;}
 /** Structural eligibility independent of this round's quota/cost. */
 export function structuralAttach(a:Pick<Card,"id">,h:Card){
@@ -62,7 +87,7 @@ export function affixBefore(g:State,s:Side,p:Play){
   for(const a of p.card.affixes)if(a.id==="en02"){
     const anchor=(def(p.card.id).type==="minion"?p.choice.slot:p.choice.target)!;
     const chosen=a.correct&&p.choice.affixTarget!==undefined&&adjacent(anchor).includes(p.choice.affixTarget)&&legalEnemy(g,s,p.choice.affixTarget)?p.choice.affixTarget:anchor;
-    if(legalEnemy(g,s,chosen)){const u=at(g,other(s),chosen)!;for(const k of KEYWORDS)remove(u,k);}
+    if(legalEnemy(g,s,chosen)){const u=at(g,other(s),chosen)!;for(const k of KEYWORDS)remove(u,k);recordLineDesignation(g,{actorSide:s,lane:chosen,sourceUid:p.card.uid,cardId:a.id,targetSide:other(s),targetUid:u.uid,reason:"affix-en02"});}
     else log(g,"affix-no-target",{s,id:a.id});
   }
 }
@@ -90,13 +115,13 @@ export function affixAfter(g:State,s:Side,p:Play){
       if(p.card.id==="en19"){
         const candidates=[2,3,4,5,6].filter(i=>i!==p.choice.target&&priorityUseful(g,s,i));
         const i=repeat(candidates);
-        if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"priority",slot:i});
+        if(i!==undefined&&extra(g,s,playIdentity(p),"re",{type:"priority",slot:i}))recordLineDesignation(g,{actorSide:s,lane:i,sourceUid:p.card.uid,cardId:a.id,targetSide:s,reason:"affix-en05"});
       }else if(p.card.id==="nu04"){
         const i=repeat(reShieldTargets(g,s,p));
-        if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"shield",slot:i});
+        if(i!==undefined&&extra(g,s,playIdentity(p),"re",{type:"shield",slot:i}))recordLineDesignation(g,{actorSide:s,lane:i,sourceUid:p.card.uid,cardId:a.id,targetSide:s,reason:"affix-en05"});
       }else if(p.card.id==="en25"||p.card.id==="en12"||p.card.id==="en23"){
         const i=repeat([1,2,3,4,5,6].filter(i=>legalEnemy(g,s,i)));
-        if(i!==undefined)extra(g,s,playIdentity(p),"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:p.card.id==="en23"?1:5});
+        if(i!==undefined&&extra(g,s,playIdentity(p),"re",{type:"damage",slot:i,amount:p.card.id==="en25"?2:p.card.id==="en23"?1:5}))recordLineDesignation(g,{actorSide:s,lane:i,sourceUid:p.card.uid,cardId:a.id,targetSide:other(s),reason:"affix-en05"});
       }
     }
   }

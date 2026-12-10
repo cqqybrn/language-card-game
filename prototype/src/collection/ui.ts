@@ -12,7 +12,7 @@ import type { TutorialId } from '../first-batch/tutorial';
 import type { Account } from './types';
 import type { Strategy } from './packs';
 import {borrowReasons} from '../first-batch/subclass-rules';
-import {designUltimates} from '../content/deck-catalog';
+import {ULTIMATE_CLASSES} from '../first-batch/ultimate';
 import {ultimateName} from '../first-batch/match-view';
 import type {MatchDeck} from '../first-batch/deck-builder';
 import {replayMatch,type MatchAudit} from '../first-batch/match';
@@ -69,7 +69,7 @@ export function mountCollection(app:HTMLElement,profile:string|null){
   const unlocked=subclassUnlocked(s),selectedDeck=slots.find(x=>x.slotId===l.selectedSlot)?.deck;
   const deckText=draftText??JSON.stringify(editing?.deck??presetDeck(goals[s.language].starter_id),null,2);
   const deckBadge=(d:MatchDeck)=>`主 ${name(d.profession)} / 副 ${d.subClass?name(d.subClass):'纯职'}`;
-  const mainUltimates=Object.entries(designUltimates).filter(([,v])=>v.cls===s.language).map(([k])=>k);
+  const mainUltimates=Object.entries(ULTIMATE_CLASSES).filter(([,v])=>v===s.language).map(([k])=>k);
   const p=s.pending;
   const visitRequest=uuid();
   app.innerHTML=`<main class="fb-shell s3-shell">${head}

@@ -4,8 +4,10 @@ import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
 import {legalDefinition} from "./generation";
 
+import {applyFirstAttackModifier} from "./batch2-rules";
 export type ExtraKind="copy"|"replay"|"borrow"|"re"|"once";
-const executing=new WeakSet<State>();
+const executingKind=new WeakMap<State,ExtraKind>();
+export function isExecutingRe(g:State):boolean{return executingKind.get(g)==="re";}
 export type Component=
   | {type:"damage";slot:number;amount:number}
   | {type:"shield";slot:number;temporary?:boolean}
@@ -14,7 +16,9 @@ export type Component=
   | {type:"borrowWords";slot:number;pool:Keyword[]}
   | {type:"stripDamage";slot:number}
   | {type:"copy";source:Unit;slot:number;size:1|2}
-  | {type:"handCopy"};
+  | {type:"handCopy"}
+  | {type:"heroHeal";amount:number}
+  | {type:"firstAttack";slot:number;amount:number;targetSide?:Side;pierce?:boolean;firstStrike?:boolean};
 export type NativeRecord={side:Side;origin:number;play:Play;status:"actual"|"pending"|"arrived"};
 export function nativeRecords(g:State,s:Side,includePending=false):NativeRecord[]{
   const p=g.players[s];
@@ -25,7 +29,7 @@ export function nativeRecord(g:State,origin:number,includePending=false){
   return ([0,1] as const).flatMap(s=>nativeRecords(g,s,includePending)).find(x=>x.origin===origin);
 }
 export function budgetAvailable(g:State,s:Side,origin:number){
-  return !executing.has(g)&&g.budget[s].length<3&&!g.budget[s].includes(origin);
+  return !executingKind.has(g)&&g.budget[s].length<3&&!g.budget[s].includes(origin);
 }
 function priorOrdinary(g:State,s:Side,r:NativeRecord){
   return r.play.round<g.round&&g.trace.some(t=>t.round===r.play.round&&t.event==="ordinary"&&
@@ -41,7 +45,14 @@ export function reShieldTargets(g:State,s:Side,p:Play){
   const i=g.players[s].board.findIndex(u=>u?.origins.includes(p.card.uid))+1;
   return i?adjacent(i).filter(j=>!!at(g,s,j)&&!ownKeyword(g.round,at(g,s,j)!,"shield")):[];
 }
-export function reHost(id:string){return Object.hasOwn(DAMAGE,id)||id==="en19"||id==="nu04";}
+const extraReHosts = new Map<string, (g: State, s: Side, play: Play, component: Component) => boolean>();
+export function registerReHost(id: string, validator: (g: State, s: Side, play: Play, component: Component) => boolean): void {
+  extraReHosts.set(id, validator);
+}
+export function unregisterReHost(id: string): void {
+  extraReHosts.delete(id);
+}
+export function reHost(id:string){return Object.hasOwn(DAMAGE,id)||id==="en19"||id==="nu04"||extraReHosts.has(id);}
 /** Only reviewed components may be replayed. Original base slot, not the
  * corrected bonus target or a guessed new slot. Once uses cap and temporary
  * shield; this module does not execute an ultimate. */
@@ -117,7 +128,12 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
   if(kind==="re"){
     if(r.side!==s||r.play.round!==g.round||!r.play.card.affixes.some(a=>a.id==="en05")||!reHost(id))return false;
     if(g.players[s].nativeProfessionHistory&&!legalDefinition(id,g.players[s].profession))return false;
-    if(component.type==="damage"){
+    // Batch 2 global rule: en05 Re- extra execution strictly excludes hero healing.
+    if(component.type==="heroHeal"){log(g,"re-hero-heal-excluded",{s,origin,amount:component.amount});return false;}
+    const custom=extraReHosts.get(id);
+    if(custom){
+      if(!custom(g,s,r.play,component))return false;
+    }else if(component.type==="damage"){
       if(DAMAGE[id]!==component.amount||!legalEnemy(g,s,component.slot))return false;
     }else if(component.type==="shield"){
       if(id!=="nu04"||!reShieldTargets(g,s,r.play).includes(component.slot)||component.temporary)return false;
@@ -153,7 +169,7 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
     if(expected.type==="borrowWords"&&component.type==="borrowWords"&&(expected.slot!==component.slot||JSON.stringify(expected.pool)!==JSON.stringify(component.pool)))return false;
   }
   if(!budgetAvailable(g,s,origin)){log(g,"extra-denied",{s,origin,kind});return false;}
-  g.budget[s].push(origin);executing.add(g);try{
+  g.budget[s].push(origin);executingKind.set(g,kind);try{
     log(g,"extra",{s,origin,kind,component});
     switch(component.type){
       case "damage":damage(g,other(s),component.slot,component.amount);break;
@@ -170,8 +186,14 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
       }
       case "handCopy":{const c=card(g,id);g.players[s].hand.push(c);log(g,"hand-copy",{s,origin,uid:c.uid,id});break;}
       case "copy":{const original=component.source,id=uid(g);g.players[s].board[component.slot-1]={uid:id,origins:[id],ids:[],id:original.id,atk:component.size,hp:component.size,maxHp:component.size,keywords:verifiedPermanentKeywords(original),temporary:{},extra:false,frozen:false,newThisRound:false,form:original.form,token:true,...(original.id.startsWith("first-batch/token/")?{copied:true as const}:{})};break;}
+      case "firstAttack":{
+        const tSide=component.targetSide??s;
+        const target=at(g,tSide,component.slot);
+        applyFirstAttackModifier(g,{execSide:s,originCardUid:origin,target,targetSide:tSide,bonus:component.amount,pierce:component.pierce,firstStrike:component.firstStrike});
+        break;
+      }
     }
-  }finally{executing.delete(g);}return true;
+  }finally{executingKind.delete(g);}return true;
 }
 /** Callers cannot run arbitrary Handler hooks. No nested or generated records. */
 export function replayBase(g:State,s:Side,origin:number,kind:"replay"|"borrow"|"once",cap=Infinity){

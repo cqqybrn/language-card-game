@@ -106,6 +106,8 @@ export function ultimatePlans(v:MatchView):UltimatePlan[]{
   case 'once':{const origins=v.own.lastHistory.filter(p=>['en12','en23','en25','nu04'].includes(p.card.id)&&p.baseTargetSlot!==undefined).slice(-2).map(p=>p.playUid??p.card.uid);return [{origins,...(own.length?{backup:own[0]}:{})},{origins:[],...(own.length?{backup:own[0]}:{})}];}
   case 'tobe':return sorted.map(slot=>({slot}));
   case 'yohaku':return own.filter(i=>enemy.includes(i)).flatMap(slot=>[{slot,prediction:'empty'},{slot,prediction:'come'}]);
+  case 'sakiyomi':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));const pairs=ownOpen.slice(0,-1).map((a,idx)=>[a,ownOpen[idx+1]]).filter(([a,b])=>b-a===1&&(own.includes(a)||own.includes(b)));return pairs.flatMap(pair=>pair.flatMap(first=>(['heavy_minion','heavy_spell'] as const).map(actionWager=>({slots:pair,first,actionWager}))));}
+  case 'uke':{const ownOpen=slots.filter(i=>i<=5||v.own.board[5]||v.own.upgrades?.includes('diliuge')||v.own.board.some(u=>u?.ids.includes('zh26')));return own.filter(i=>enemy.includes(i)).flatMap(slot=>((['left','right'] as const).filter(d=>ownOpen.includes(slot+(d==='left'?-1:1)))).flatMap(direction=>((['brace_heavy','guard_trick'] as const).map(stance=>({slot,stance,direction})))));}
   case 'wordcraft':return u.affixCandidates===undefined?[]:(u.affixCandidates.length?u.affixCandidates:[undefined]).map(affix=>({...affix?{affix}:{},backup:own[0]??1}));
  }
 }

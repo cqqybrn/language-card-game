@@ -3,6 +3,7 @@ import { isFuture,at, other, grant, keyword, ownKeyword, def, has, exists, flip,
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy } from "../targeting";
 import { self, type Context, type Handler } from "../handler-api";
+import { triggerZeamiMissShield } from "../batch2-rules";
 
 const slots=[1,2,3,4,5,6];
 const directions=["left","right"] as const;
@@ -20,10 +21,9 @@ function give(c:Context,u:Unit|null,k:"shield"|"stealth",temp=false){
   grant(u,k,temp?c.g.round:undefined);
 }
 // Zeami is a live aura, not an additional native play or a guessed card.
-// A nonexistent opposing sixth lane is not a failed guess.
+// Batch 2 rule: shields only the first missed native yomi minion per side per round (non-stacking).
 function missShield(c:Context){
-  const i=c.play.choice.slot!;
-  if(!c.hit&&has(c.g,c.side,"ja07")&&(i!==6||c.g.snapshotSix?.[other(c.side)]))give(c,self(c),"shield",true);
+  triggerZeamiMissShield(c);
 }
 function guessed(c:Context){
   // Do not retarget a changed cell or an origin which is now a different unit.

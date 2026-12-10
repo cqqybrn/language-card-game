@@ -4,5 +4,21 @@ import { JA_HANDLERS } from "./handlers/ja";
 import { NU_HANDLERS } from "./handlers/nu";
 import type { Handler } from "./handler-api";
 export type {Context,Handler} from "./handler-api";
+/** Frozen 85 first-batch native handlers (kept intact for batch-1 audits). */
 export const HANDLERS:Readonly<Partial<Record<string,Handler>>> = Object.freeze({...ZH_HANDLERS,...EN_HANDLERS,...JA_HANDLERS,...NU_HANDLERS});
-export function bound(id:string){return Object.hasOwn(HANDLERS,id);}
+const extraHandlers = new Map<string, Handler>();
+/** Register Batch 2+ card handlers without mutating the frozen first-batch HANDLERS map. */
+export function registerHandlers(map: Readonly<Partial<Record<string, Handler>>>): void {
+  for (const [id, handler] of Object.entries(map)) {
+    if (!handler) continue;
+    if (Object.hasOwn(HANDLERS, id)) throw Error(`cannot-overwrite-first-batch-handler:${id}`);
+    extraHandlers.set(id, handler);
+  }
+}
+export function unregisterHandlers(ids: readonly string[]): void {
+  for (const id of ids) extraHandlers.delete(id);
+}
+export function getHandler(id: string): Handler | undefined {
+  return extraHandlers.get(id) ?? (Object.hasOwn(HANDLERS, id) ? HANDLERS[id] : undefined);
+}
+export function bound(id:string){return Object.hasOwn(HANDLERS,id)||extraHandlers.has(id);}
