@@ -1,6 +1,6 @@
 import type { DesignId, Keyword } from "../content/first-batch";
 import { isFirstBatchCard } from "./card-registry";
-import { at, def, exists, findUnit, grant, has, log, open, other, ownKeyword, playIdentity, type Play, type Side, type State, type Unit } from "./state";
+import { at, def, exists, findUnit, grant, has, keyword, log, open, other, ownKeyword, playIdentity, type Play, type Side, type State, type Unit } from "./state";
 import { adjacent, directionalSlot, legalEnemy, select } from "./targeting";
 import type { Context } from "./handler-api";
 import { isExecutingRe } from "./budget";
@@ -107,6 +107,9 @@ type RoundExtra = {
   deflectGuards: DeflectGuard[];
   tempAtkUsed: Map<string, number>;
   ukeGuards: UkeGuard[];
+  step2FirstStrikeUids: Set<number>;
+  mergedPlayUids: Set<number>;
+  afterCombatCallbacks: [(() => void)[], (() => void)[]];
 };
 
 const roundExtras = new WeakMap<State, RoundExtra>();
@@ -124,10 +127,54 @@ function getRoundExtra(g: State): RoundExtra {
       deflectGuards: [],
       tempAtkUsed: new Map(),
       ukeGuards: [],
+      step2FirstStrikeUids: new Set(),
+      mergedPlayUids: new Set(),
+      afterCombatCallbacks: [[], []],
     };
     roundExtras.set(g, e);
   }
   return e;
+}
+
+export function captureStep2FirstStrike(g: State): void {
+  const set = getRoundExtra(g).step2FirstStrikeUids;
+  set.clear();
+  for (const p of g.players) {
+    for (const u of p.board) {
+      if (u && keyword(g, u, "firstStrike")) {
+        set.add(u.uid);
+      }
+    }
+  }
+}
+
+export function hadFirstStrikeAtSnapshot(g: State, unitUid: number): boolean {
+  return !!roundExtras.get(g)?.step2FirstStrikeUids.has(unitUid);
+}
+
+export function markPlayMerged(g: State, playUid: number): void {
+  getRoundExtra(g).mergedPlayUids.add(playUid);
+}
+
+export function didPlayMerge(g: State, playUid: number): boolean {
+  return !!roundExtras.get(g)?.mergedPlayUids.has(playUid);
+}
+
+export function registerAfterCombatCallback(g: State, side: Side, fn: () => void): void {
+  getRoundExtra(g).afterCombatCallbacks[side].push(fn);
+}
+
+export function runAfterCombatCallbacks(g: State): void {
+  const extra = roundExtras.get(g);
+  if (!extra) return;
+  const order: Side[] = [g.first, other(g.first)];
+  for (const s of order) {
+    const list = extra.afterCombatCallbacks[s].splice(0);
+    for (const fn of list) {
+      if (g.players.some(p => p.hp <= 0)) return;
+      fn();
+    }
+  }
 }
 
 export function clearBatch2RoundState(g: State): void {
@@ -471,6 +518,18 @@ export function recordStep3Designations(g: State, s: Side, p: Play, beforeTraceL
     default: {
       // Generic fallback for Batch 2+ cards that executed Step 3 ordinary with explicit slot target(s)
       if (!isFirstBatchCard(id)) {
+        if (id === "zh35" && p.choice.target !== undefined) {
+          add(p.choice.target, e, "spell-target");
+          if (p.choice.target >= 1 && p.choice.target <= 5 && p.choice.target !== 3) {
+            add(6 - p.choice.target, e, "spell-target");
+          }
+          return;
+        }
+        if ((id === "nu30" || id === "nu32" || id === "nu46") && p.choice.target !== undefined) {
+          add(p.choice.target, s, "spell-target");
+          add(directionalSlot(p.choice.target, p.choice.direction), s, "spell-target");
+          return;
+        }
         if (p.choice.target !== undefined) {
           add(p.choice.target, e, def(id).type === "spell" ? "spell-target" : "entry-target");
         }

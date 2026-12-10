@@ -7,6 +7,7 @@ import {resolveUltimatePhase, clearUltimateRound} from "./ultimate";
 import {matchDraw,endMatch,empty,summon} from './state';
 import {hero} from './combat';
 import {
+  captureStep2FirstStrike,
   clearBatch2RoundState,
   clearSuppressedKeywords,
   consumeHandFirstStrikeMark,
@@ -17,8 +18,10 @@ import {
   isOriginalYomiCard,
   isStanceCard,
   lockStance,
+  markPlayMerged,
   recordStep3Designations,
   resolveTempSwaps,
+  runAfterCombatCallbacks,
 } from "./batch2-rules";
 const order=(g:State):Side[]=>[g.first,other(g.first)];
 const phase=(g:State,p:string)=>{g.phase=p;log(g,"phase",{rng:g.rng});};
@@ -82,7 +85,7 @@ export function resolve(g:State) {
         if(fallback===undefined){returnPaid(g,s,x);continue;}i=fallback;
       }
       const u=unit(g,x),old=at(g,s,i);
-      if(old&&def(x.card.id).mechanics.includes("merge"))merge(u,old);
+      if(old&&def(x.card.id).mechanics.includes("merge")){merge(u,old);markPlayMerged(g,playIdentity(x));}
       p.board[i-1]=u;trimWords(g,s);x.unitUid=u.uid;x.choice.slot=i;
       if(!x.arrival)chronicles.set(x,u);
       if(x.arrival&&has(g,s,"en15"))grant(u,"shield");
@@ -93,7 +96,7 @@ export function resolve(g:State) {
       log(g,"placed",{s,slot:i,uid:u.uid,origins:u.origins,arrival:x.arrival});
     }
   }
-  phase(g,"2-snapshot");g.snapshot=snapshot(g);
+  phase(g,"2-snapshot");g.snapshot=snapshot(g);captureStep2FirstStrike(g);
   const zh13Sources=([0,1] as const).map(s=>g.snapshot![s].filter(Boolean).length===4?
     g.players[s].board.flatMap(u=>u?effectiveOrigins(u,"zh13").length?[{uid:u.uid,origins:effectiveOrigins(u,"zh13")}]:[]:[]):[]);
   if(zh13Sources.some(a=>a.length))g.zh13Sources=zh13Sources as State["zh13Sources"];else delete g.zh13Sources;
@@ -203,6 +206,7 @@ export function finishRound(g:State){
   phase(g,"7-afterCombat");if(g.players.every(p=>p.hp>0)){
     resolveTempSwaps(g);
     unitPhase(g,"afterCombat");
+    runAfterCombatCallbacks(g);
     for(const mark of g.delayedMarks??[])if(mark.due===g.round){
       const s=other(mark.side),applied=destroy(g,s,mark.slot,mark.uid);
       log(g,"en26-due",{...mark,applied});if(!applied)log(g,"no-target",{s:mark.side,id:"en26",uid:mark.uid,slot:mark.slot,reason:"marked-uid-gone"});

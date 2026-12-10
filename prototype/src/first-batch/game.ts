@@ -3,6 +3,7 @@ import {candidateContext,makeSelection,selectionValues,key as candidateKey,type 
 import {legalDefinition,type Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
 import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFuture, planningState, planningBoard, legalPlanningMove, sharedWords, type PlanningMove, uid as allocateUid, type Play, type State, type Side, type Player, type Choice, type WC } from "./state";
+import { isFirstBatchCard } from "./card-registry";
 import { bound, getHandler } from "./handlers";
 import { evaluatePivot, initHeroMaxHp } from "./batch2-rules";
 import { planUltimate, freezeWordcraft, composeUltimate, releaseQueue, openUltimate, settleUltimate, type UltimateId, type UltimatePlan } from "./ultimate";
@@ -149,7 +150,7 @@ export class FirstBatchGame {
     if(["en12","en25","ja02"].includes(x.id)&&(!c.target||!exists(g,e,c.target)))throw Error("illegal-enemy-slot");
     if(["zh10","ja14"].includes(x.id)&&c.target!==undefined&&!exists(g,e,c.target))throw Error("illegal-enemy-slot");
     if(x.id==="zh20"&&c.targetUid!==undefined&&!p.board.some(u=>u?.origins.includes(c.targetUid!))&&!p.plans.some(y=>y.card.uid===c.targetUid&&def(y.card.id).type==="minion")&&x.uid!==c.targetUid)throw Error("illegal-ally-uid");
-    if(c.bonusTarget!==undefined&&x.id!=="en23"&&(!c.target||Math.abs(c.target-c.bonusTarget)!==1||!exists(g,e,c.bonusTarget)))throw Error("illegal-neighbor");
+    if(c.bonusTarget!==undefined&&isFirstBatchCard(x.id)&&x.id!=="en23"&&(!c.target||Math.abs(c.target-c.bonusTarget)!==1||!exists(g,e,c.bonusTarget)))throw Error("illegal-neighbor");
     if(c.affixTarget!==undefined){const anchor=d.type==="minion"?c.slot:c.target;if(!anchor||Math.abs(anchor-c.affixTarget)!==1||!exists(g,e,c.affixTarget)||!x.affixes.some(a=>a.id==="en02"&&a.correct))throw Error("illegal-affix-target");}
     if(c.repeatTarget!==undefined&&(!x.affixes.some(a=>a.id==="en05"&&a.correct)||!(x.id==="en19"?c.repeatTarget!==1&&c.repeatTarget!==c.target&&ally(c.repeatTarget)&&exists(g,e,c.repeatTarget):x.id==="nu04"?Math.abs(c.repeatTarget-c.slot!)===1&&ally(c.repeatTarget):exists(g,e,c.repeatTarget))))throw Error("illegal-repeat-target");
     if(p.planningMove&&(x.id==="zh11"&&c.target===p.planningMove.dest||x.id==="zh14"&&c.targets?.includes(p.planningMove.dest)))throw Error("planned-slot");

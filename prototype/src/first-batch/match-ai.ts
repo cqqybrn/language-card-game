@@ -15,11 +15,28 @@ function choices(v:MatchView,c:Card):Choice[]{
  const d=def(c.id), out:Choice[]=[];
  const anchors:Choice[]=d.type==='minion'?slots.flatMap(slot=>d.forms?[{slot,form:0},{slot,form:1}]:[{slot}]):[{}];
  for(const b of anchors){let variants:Choice[]=[b];
-  const required=['zh11','zh12','zh16','zh21','zh23','en12','en19','en25','en26','ja02','ja11'];
-  const optional=['zh10','zh28','zh30','ja13','ja14','nu07','nu11'];
+  const required=['zh11','zh12','zh16','zh21','zh23','en12','en19','en25','en26','ja02','ja11',
+    'ja18','ja19','ja22','ja25','ja27','ja30','ja33','zh35','en34','en35','nu20','nu21','nu23','nu25','nu27','nu28','nu37','nu40','nu43'];
+  const optional=['zh10','zh28','zh30','ja13','ja14','nu07','nu11',
+    'ja17','zh32','zh33','zh34','zh36','nu22','nu34','nu36','nu38','nu41','nu44','nu45','nu47'];
   if(required.includes(c.id)||optional.includes(c.id))variants=[...(optional.includes(c.id)?[b]:[]),...slots.map(target=>({...b,target}))];
-  if(c.id==='zh02')variants=slots.flatMap(target=>(['left','right'] as const).map(direction=>({target,direction})));
-  if(['zh09','zh24','zh25','ja05'].includes(c.id))variants=[b,...(['left','right'] as const).map(direction=>({...b,direction}))];
+  if(['zh02','nu30','nu32','nu46'].includes(c.id))variants=slots.flatMap(target=>(['left','right'] as const).map(direction=>({target,direction})));
+  if(['zh09','zh24','zh25','ja05','ja21','ja28','ja32','ja34','nu29','nu33','nu39'].includes(c.id))variants=[b,...(['left','right'] as const).map(direction=>({...b,direction}))];
+  if(['ja19','ja27'].includes(c.id))variants=variants.flatMap(x=>[x,...(['left','right'] as const).map(direction=>({...x,direction}))]);
+  if(['ja22','ja25'].includes(c.id))variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)<=1).map(bonusTarget=>({...x,bonusTarget}))]);
+  if(c.id==='ja23')variants=slots.slice(0,-1).flatMap(i=>[{...b,targets:[i,i+1]},{...b,targets:[i,i+1],bonusTarget:i},{...b,targets:[i,i+1],bonusTarget:i+1}]);
+  if(c.id==='nu35')variants=slots.flatMap(i=>slots.filter(j=>j!==i).map(j=>({...b,targets:[i,j]})));
+  if(c.id==='nu48'){
+   const allies=slots.filter(i=>!!ownSlot(v,i));
+   variants=[
+    ...allies.map(i=>({...b,targets:[i]})),
+    ...allies.flatMap(i=>allies.filter(j=>j!==i).map(j=>({...b,targets:[i,j]}))),
+    ...allies.flatMap(i=>allies.filter(j=>j!==i).flatMap(j=>allies.filter(k=>k!==i&&k!==j).map(k=>({...b,targets:[i,j,k]})))),
+   ];
+  }
+  if(c.id==='en32')variants=[b,...v.own.hand.filter(h=>h.uid!==c.uid&&def(h.id).type==='minion').map(h=>({...b,targetUid:h.uid}))];
+  if(d.mechanics.includes('wagerAction'))variants=variants.flatMap(x=>[{...x,wagerAction:'heavy_minion' as const},{...x,wagerAction:'heavy_spell' as const}]);
+  if(d.mechanics.includes('stance'))variants=variants.flatMap(x=>[{...x,stance:'brace_heavy' as const},{...x,stance:'guard_trick' as const}]);
   if(c.id==='nu13')variants=[b,...v.own.words.flatMap(w=>(['n','v','a'] as const).filter(cls=>cls!==w.resourceClass).map(wordClass=>({...b,wordUid:w.uid,wordClass})))];
   if(c.id==='en23')variants=[b,...slots.filter(i=>Math.abs(i-b.slot!)===1).map(bonusTarget=>({...b,bonusTarget}))];
   if(c.id==='en25'||c.id==='en12')variants=variants.flatMap(x=>[x,...slots.filter(i=>Math.abs(i-x.target!)===1).map(bonusTarget=>({...x,bonusTarget}))]);

@@ -1,4 +1,5 @@
 import { getCard } from './card-registry';
+import { BATCH2_SUB_ALLOWED, BATCH2_CLOSED_ACTIONS } from '../content/batch2';
 
 /** Positive permission table v1. Unreviewed definitions cannot be borrowed.
  * Six-class vocabulary is independent of the currently signed D1 languages. */
@@ -27,8 +28,8 @@ const CLOSED_ACTIONS:Readonly<Record<string,readonly ActionTag[]>>={
  zh16:['move'],zh20:['move'],zh21:['permanent-keyword'],zh25:['move'],zh27:['move'],zh30:['move'],
  en01:['permanent-keyword'],en05:['replay'],en07:['discount'],en10:['replay'],en12:['reservation','delay'],en13:['reservation','delay'],en14:['permanent-keyword'],en16:['discount','delay'],en17:['reservation','discount'],en20:['discount'],en21:['discount','false-cost'],en26:['delay'],en28:['revive'],en29:['delay'],en30:['replay'],
 };
-const extraAllowed = new Map<string, {sub_allowed: true; actions: readonly ActionTag[]}>();
-const extraClosed = new Map<string, readonly ActionTag[]>();
+const extraAllowed = new Map<string, {sub_allowed: true; actions: readonly ActionTag[]}>(Object.entries(BATCH2_SUB_ALLOWED));
+const extraClosed = new Map<string, readonly ActionTag[]>(Object.entries(BATCH2_CLOSED_ACTIONS));
 /** Register Batch 2+ subclass permissions and action tags without altering the frozen first-batch 17 table. */
 export function registerSubclassPermissions(
   allowed: Readonly<Record<string, {sub_allowed: true; actions: readonly ActionTag[]}>>,
