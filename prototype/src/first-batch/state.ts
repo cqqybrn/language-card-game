@@ -41,6 +41,8 @@ export type UpgradeId='zhuchao'|'shoucang'|'diliuge'|'qiangxian'|'chengsheng'|'s
 export type UpgradeSelection={token:string;uids:number[];wordClass:WC;options:UpgradeId[]};
 export type MatchResult={winner:Side|-1;reason:'hero'|'fatigue'|'round-limit'|'aborted';round:number;hp:[number,number]};
 export type Player = {
+  subClass?:Profession|null;
+  nativeProfessionHistory?:{mainPlays:number;playedSub:boolean;consecutiveMainPlays:number;confirmed:number[]};
   moveAvailable?:true; planningMove?:PlanningMove; moveLocked?:true;
   profession?: Profession; hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
   words: Word[]; streak: number; asked: number; right: number;

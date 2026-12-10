@@ -1,10 +1,11 @@
 import { canonicalHash,canonical,questionManifest,supplementApprovals } from '../content/registry';
-import { matchDeck,presetDeck } from '../first-batch/deck-builder';
+import { inspectMatchDeck,presetDeck } from '../first-batch/deck-builder';
 import { PROFILE,LANGUAGES,card,goals,language,target,tutorialRewards } from './catalog';
 import { createPackPlan } from './packs';
 import { clockDay } from './ledger';
 import { planVisit } from './visits';
 import { eligible } from './rewards';
+import {draftDeck,subclassUnlocked} from './deck-slots';
 import type { Account } from './types';
 
 type Obj=Record<string,unknown>;
@@ -55,7 +56,7 @@ function fact(x:unknown){
  num(f.winner,-1,1);one(f.reason,['hero','fatigue','round-limit','aborted']);num(f.rounds);num(f.issued);num(f.answered,0,f.issued as number);num(f.correct,0,f.answered as number);num(f.durationMs);
 }
 export function validateAccount(raw:unknown):Account{
- const a=exact(raw,'schema revision accountId strategy language createdAt timeZone day dailyInk credits totalGames economicSeed rng ink owned languages slots tutorials tutorialCompleted tickets pending receipts reviews journal');
+ const a=exact(raw,'schema revision accountId strategy language createdAt timeZone day dailyInk credits totalGames economicSeed rng ink owned languages slots tutorials tutorialCompleted tickets pending receipts reviews journal'+(Object.hasOwn(obj(raw),'subclassTutorial')?' subclassTutorial':''));
  one(a.schema,[PROFILE]);num(a.revision);uuid(a.accountId);strategy(a.strategy);const lang=language(a.language);date(a.createdAt);
  const day=num(a.day,clockDay(a.createdAt as number,str(a.timeZone)));num(a.dailyInk,0,60);
  const credits=arr(a.credits).map(x=>num(x,day-2,day));if(credits.length>30||credits.some((v,i)=>i>0&&v<credits[i-1])||credits.some(d=>credits.filter(x=>x===d).length>10))fail('credits');
@@ -69,12 +70,16 @@ export function validateAccount(raw:unknown):Account{
   num(x.positions);num(x.games);num(x.units,0,4);if(x.selectedSlot!==null)uuid(x.selectedSlot);
  }
  const account=raw as Account;
+ if(Object.hasOwn(a,'subclassTutorial')){one(a.subclassTutorial,['read','skipped']);if(!subclassUnlocked(account))fail('subclass-tutorial-locked');}
  if(!account.languages[lang].activated)fail('inactive-current-language');
  if(LANGUAGES.reduce((n,l)=>n+account.languages[l].games,0)!==a.totalGames)fail('games-total');
  const slots=arr(a.slots).map(x=>{
-  const s=exact(x,'slotId deck');uuid(s.slotId);
-  exact(s.deck,'version profile name profession ultimate cards');const deck=matchDeck(s.deck);
+  const s=exact(x,'slotId deck'+(Object.hasOwn(obj(x),'draft')?' draft':''));uuid(s.slotId);
+  if(Object.hasOwn(s,'draft')&&s.draft!==true)fail('invalid-draft-marker');
+  const planB=Object.hasOwn(obj(s.deck),'subClass');
+  exact(s.deck,'version profile name profession ultimate cards'+(planB?' subClass':''));const deck=draftDeck(s.deck);
   if(!account.languages[deck.profession].activated)fail('slot-language');
+  if((deck.subClass||inspectMatchDeck(deck).sub>0)&&!subclassUnlocked(account))fail('subclass-slot-locked');
   // Preserve structurally legal legacy custom/preset drafts even if their
   // inventory is incomplete. New saves, selection and live entry each check
   // possession separately; importing a deck never grants its cards.

@@ -1,6 +1,6 @@
 import {borrowSources,replayOrigins} from "./budget";
 import {candidateContext,makeSelection,selectionValues,key as candidateKey,type CandidateSelection,type CandidateValue} from "./candidates";
-import type {Profession} from "./generation";
+import {legalDefinition,type Profession} from "./generation";
 import {KEYWORDS} from "../content/first-batch";
 import { card, def, open, at, log, word, exists, empty, reserved, keyword, isFuture, planningState, planningBoard, legalPlanningMove, sharedWords, type PlanningMove, uid as allocateUid, type Play, type State, type Side, type Player, type Choice, type WC } from "./state";
 import { bound, HANDLERS } from "./handlers";
@@ -10,10 +10,12 @@ import { startRound, resolve, finishRound } from "./round";
 import {attach,attachCost,canAttach} from "./affix";
 import {matchDraw,shuffleMatchDeck,endMatch,random,summon,consumeComposition,boardKeyword, type MatchRules,type BlessingId,type UpgradeId,type Card} from './state';
 import type { DesignId } from "../content/first-batch";
+import {validateMatchDeck} from './deck-builder';
+import {recordNativePayment} from './profession-history';
 export type Question = {id:string; prompt:string; options:readonly string[]; cls:WC};
 /** Trusted server adapter. Client receives only Question, never correct choice. */
 export interface Questions { issue(side:Side):Question; grade(side:Side,id:string,answer:number):boolean }
-export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; ultimates?:[UltimateId|null,UltimateId|null];match?:MatchRules};
+export type Config={seed:number;first?:Side; hands:[DesignId[],DesignId[]]; decks?:[DesignId[],DesignId[]]; energy:number; hp?:number; classes?:[Profession,Profession]; subclasses?:[Profession|null,Profession|null]; ultimates?:[UltimateId|null,UltimateId|null];match?:MatchRules};
 export type Command={op:"begin"}|{op:"prepare";side:Side;uid:number;choice:Choice}|{op:"attach";side:Side;uid:number;host:number}|{op:"exchange";side:Side;uid:number}|{op:"answer";side:Side;id:string;answer:number}|{op:"commit";side:Side}|{op:"select";side:Side;token:string;ids:string[]}|{op:"cancel";side:Side;token:string}|{op:"freeze-wordcraft";side:Side}|{op:"plan-ultimate";side:Side;plan:UltimatePlan|null}|{op:"compose";side:Side;uids:number[]}|{op:"plan-move";side:Side;move:{uid:number;dest:number}|null}|{op:'blessing';side:Side;id:BlessingId;uids:number[]}|{op:'pass-blessing';side:Side}|{op:'freeze-upgrade';side:Side;uids:number[];wordClass?:WC}|{op:'select-upgrade';side:Side;token:string;id:UpgradeId}|{op:'cancel-upgrade';side:Side;token:string}|{op:'end-synth';side:Side};
 /** Planning-only structural snapshot captured at successful answer/payment.
  * Actual standing board objects stay stable until both sides reveal; preserve
@@ -41,7 +43,14 @@ export class FirstBatchGame {
     this.#g={seed:cfg.seed,rng:cfg.seed>>>0,nextUid:1,round:0,first:cfg.first??0,phase:"setup",players:[player(),player()],trace:[],priority:[],budget:[[],[]]};
     for(const s of [0,1] as const){const classes=[...new Set([...cfg.hands[s],...(cfg.decks?.[s]??[])].map(id=>def(id).cls).filter((c):c is Profession=>c!=="neutral"))];
       const profession=cfg.classes?.[s]??(classes.length===1?classes[0]:undefined);
-      if(cfg.classes&&(!["zh","en","ja"].includes(profession!)||classes.some(c=>c!==profession)))throw Error("wrong-profession");
+      if(cfg.subclasses){
+        if(!cfg.classes||!cfg.match||cfg.match.kind!=='ordinary'||!Array.isArray(cfg.subclasses)||cfg.subclasses.length!==2||!Object.hasOwn(cfg.subclasses,s))throw Error('invalid-subclass-config');
+        const subClass=cfg.subclasses[s];
+        const errors=validateMatchDeck({version:1,profile:'first-batch',name:'match',profession,subClass,ultimate:cfg.ultimates?.[s],cards:[...cfg.hands[s],...(cfg.decks?.[s]??[])]});
+        if(errors.length)throw Error('illegal-deck:'+errors.join(','));
+        this.#g.players[s].subClass=subClass;
+        this.#g.players[s].nativeProfessionHistory={mainPlays:0,playedSub:false,consecutiveMainPlays:0,confirmed:[]};
+      }else if(cfg.classes&&(!["zh","en","ja"].includes(profession!)||classes.some(c=>c!==profession)))throw Error("wrong-profession");
       if(profession)this.#g.players[s].profession=profession;
       const id=cfg.ultimates?.[s];if(id){if(!profession)throw Error("ultimate-profession-required");this.#g.players[s].ultimate={id};planUltimate(this.#g,s,null,true);}
       this.#g.players[s].hand=cfg.hands[s].map(id=>card(this.#g,id));this.#g.players[s].deck=(cfg.decks?.[s]??[]).map(id=>card(this.#g,id));}
@@ -54,7 +63,7 @@ export class FirstBatchGame {
     const ownShare=sharedWords(g.round,p.board),enemyShare=sharedWords(g.round,e.board),preview=p.planningMove?planningBoard(p):undefined;
     const pending=this.#pending[s],candidateCosts=pending?.selection?.options.flatMap(o=>{const v=o.value;if(!('id' in v))return [];const instance=v.kind==='hand'?p.hand.find(x=>x.uid===v.uid):v.kind==='deck'?deck.find(x=>x.uid===v.uid):undefined;const free=p.hand.find(x=>x.uid===pending.uid)?.id==='en09'&&v.kind==='definition'&&def(v.id).type==='affix';return [{id:o.id,cost:free?0:instance?.cost??def(v.id).cost}];})??[];
     const effectiveKeywords=[...p.board,...e.board].flatMap(u=>u?[{uid:u.uid,keywords:KEYWORDS.filter(k=>g.phase==='planning'&&e.board.includes(u)&&k==='firstStrike'?boardKeyword(g.round,e.board,u,k)||this.#publicShiru[s===0?1:0]:keyword(g,u,k))}]:[]);
-    return structuredClone({round:g.round,phase:g.phase,...(g.match?{first:g.first,result:g.result??null,costs:p.hand.map(x=>({uid:x.uid,cost:def(x.id).type==='affix'?attachCost(g,s,x):this.#cost(s,x)})),candidateCosts,effectiveKeywords,rules:g.match,blessingOptions:g.phase==='setup'&&g.match.blessing&&!p.blessing?MATCH_BLESSINGS.filter(id=>id!=='shibei'||empty(g,s,3)):[],blessingChoice:g.phase==='setup'?this.#blessChoices[s]:null,enemyBlessing:e.blessing,enemyUpgrades:e.upgrades??[],enemySynthDone:!!e.synthDone}:{}),...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:pending?.selection??null,enemy:{hp:e.hp,board:e.board,...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
+    return structuredClone({round:g.round,phase:g.phase,...(g.match?{first:g.first,result:g.result??null,costs:p.hand.map(x=>({uid:x.uid,cost:def(x.id).type==='affix'?attachCost(g,s,x):this.#cost(s,x)})),candidateCosts,effectiveKeywords,rules:g.match,blessingOptions:g.phase==='setup'&&g.match.blessing&&!p.blessing?MATCH_BLESSINGS.filter(id=>id!=='shibei'||empty(g,s,3)):[],blessingChoice:g.phase==='setup'?this.#blessChoices[s]:null,enemyBlessing:e.blessing,enemyUpgrades:e.upgrades??[],enemySynthDone:!!e.synthDone}:{}),...(g.delayedMarks?.length?{marks:g.delayedMarks.map(({playUid,...publicMark})=>publicMark)}:{}),own:{...own,deckCount:deck.length,...(ownShare.length?{sharedWords:ownShare}:{}),...(preview?{previewBoard:preview,previewSharedWords:sharedWords(g.round,preview)}:{})},selection:pending?.selection??null,enemy:{hp:e.hp,board:e.board,...(g.match?{profession:e.profession,subClass:e.subClass??null}:{}),...(enemyShare.length?{sharedWords:enemyShare}:{}),committed:e.committed,futureCount:e.futures.length,...(e.ultimate?{ultimate:{id:e.ultimate.id,ready:e.ultimate.readyRound!==undefined}}:{})}});}
   alreadyPassedBlessing(s:Side){return this.#blessPasses[s];}
   blessingsComplete(){return !this.#g.match?.blessing||this.#g.players.every(p=>p.blessing);}
   #chooseBlessing(s:Side,id:BlessingId,uids:number[]){
@@ -94,7 +103,7 @@ export class FirstBatchGame {
     return (!m||Number.isSafeInteger(m.uid)&&Number.isSafeInteger(m.dest)&&legalPlanningMove(g,s,m))&&this.#moveConstraints[s].every(r=>this.#preservesMoveConstraint(s,r,m));}catch{return false;}}
   #check(s:Side,allowFrozen=false){if(this.#g.phase!=="planning"||this.#g.players[s].committed)throw Error("not-planning");if(this.#pending[s])throw Error("question-pending");if(!allowFrozen&&this.#g.players[s].ultimate?.affixCandidates!==undefined)throw Error("wordcraft-plan-locked");}
   #cost(s:Side,x:ReturnType<typeof card>,g=this.#g){
-    const d=g.players[s].discount;return d&&d.round===g.round&&def(x.id).type===d.type&&x.cost>0?Math.max(1,x.cost-2):x.cost;
+    const p=g.players[s],d=p.discount;return d&&d.round===g.round&&def(x.id).type===d.type&&x.cost>0&&(!p.nativeProfessionHistory||legalDefinition(x.id,p.profession))?Math.max(1,x.cost-2):x.cost;
   }
   #validate(s:Side,uid:number,c:Choice,base=this.#g){
     if(!c||typeof c!=="object"||Array.isArray(c))throw Error("invalid-choice");
@@ -195,12 +204,12 @@ export class FirstBatchGame {
     const g=this.#g,p=g.players[s],x=this.#validate(s,uid,c),cost=this.#cost(s,x),handler=HANDLERS[x.id];
     const pool=paidPool??(handler?.paid?handler.candidates?.(candidateContext(planningState(g,s),s,x,c)).pool:undefined)??[];
     if(!this.#pending[s])this.#rememberMoveConstraint(s,x,c,undefined,handler?.paid?pool:undefined);
-    p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0)delete p.discount;
+    p.energy-=cost;if(p.discount?.round===g.round&&p.discount.type===def(x.id).type&&x.cost>0&&(!p.nativeProfessionHistory||legalDefinition(x.id,p.profession)))delete p.discount;
     p.hand.splice(p.hand.indexOf(x),1);
     const sources=x.id==="nu16"?borrowSources(g,s):undefined;
     const play:Play={card:x,choice:structuredClone(c),correct,round:g.round,arrival:false,...(sources?{publicOrigins:sources.map(x=>x.origin),publicSourceUids:sources.map(x=>x.uid)}:{}),
       ...(x.id==="en30"?{historyOrigins:replayOrigins(planningState(g,s),s)}:{}),...(selection?{selection}:{}),...(x.id==="en12"?{baseTargetSlot:c.target}:{}),...(isFuture(x)?{futureStatus:"pending" as const}:{}),...(p.failedPlays?.some(r=>r.card.uid===uid)?{playUid:allocateUid(g)}:{})};
-    p.plans.push(play);
+    p.plans.push(play);recordNativePayment(g,s,x);
     log(g,"paid",{s,uid,id:x.id,cost,energy:p.energy,correct,choice:c,...(play.playUid!==undefined?{playUid:play.playUid}:{})});
     handler?.paid?.(g,s,play,pool);
   }

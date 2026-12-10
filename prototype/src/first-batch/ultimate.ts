@@ -2,7 +2,7 @@ import {at,other,exists,def,ownKeyword,grant,random,log,handHasSpace,affixHandHa
 import {legalEnemy} from "./targeting";
 import {damage} from "./combat";
 import {freezeStructuralAffixes,structuralAffixHosts} from "./affix";
-import {generated} from "./generation";
+import {generated,legalDefinition} from "./generation";
 import type {DesignId} from "../content/first-batch";
 import {baseComponent,budgetAvailable,extra,nativeRecords} from "./budget";
 import type {Release,MidResult,WindowInfo} from "./mid-window";
@@ -42,7 +42,7 @@ function ownAttackPossible(g:State,s:Side,i:number){
   return attack>0;
 }
 function previous(g:State,s:Side){
-  return nativeRecords(g,s,true).filter(r=>["en12","en23","en25","nu04"].includes(r.play.card.id)&&r.play.baseTargetSlot!==undefined&&
+  return nativeRecords(g,s,true).filter(r=>legalDefinition(r.play.card.id,g.players[s].profession)&&["en12","en23","en25","nu04"].includes(r.play.card.id)&&r.play.baseTargetSlot!==undefined&&
     (r.status==="pending"?r.play.round===g.round:r.play.round===g.round-1&&!r.play.arrival||r.play.round===g.round&&r.play.arrival));
 }
 function validSlot(i:unknown):i is number{return typeof i==="number"&&Number.isInteger(i)&&i>=1&&i<=6;}

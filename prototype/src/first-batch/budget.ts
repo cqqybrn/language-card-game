@@ -76,6 +76,7 @@ export function baseComponent(g:State,s:Side,r:NativeRecord,kind:"replay"|"borro
   }
   if(i===undefined||status==="pending"&&kind!=="once"||cap!==Infinity&&(!Number.isSafeInteger(cap)||cap<=0))return;
   if(r.side!==s)return;
+  if(g.players[s].nativeProfessionHistory&&!legalDefinition(play.card.id,g.players[s].profession))return;
   if(kind==="replay"&&(g.players[s].profession==="zh"||!priorOrdinary(g,s,r)))return; // Chinese cannot replay effects; no non-native or current-round origin
   if(Object.hasOwn(DAMAGE,play.card.id)&&legalEnemy(g,s,i)){
     const amount=Math.min(DAMAGE[play.card.id],cap);
@@ -115,6 +116,7 @@ export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Comp
   const id=r.play.card.id;
   if(kind==="re"){
     if(r.side!==s||r.play.round!==g.round||!r.play.card.affixes.some(a=>a.id==="en05")||!reHost(id))return false;
+    if(g.players[s].nativeProfessionHistory&&!legalDefinition(id,g.players[s].profession))return false;
     if(component.type==="damage"){
       if(DAMAGE[id]!==component.amount||!legalEnemy(g,s,component.slot))return false;
     }else if(component.type==="shield"){
