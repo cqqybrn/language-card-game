@@ -252,3 +252,52 @@ current-form token copy. All use public dispatch and deterministic replay.
 | en23 | slot, bonusTarget (optional adjacent enemy slot), repeatTarget (only correct Re) | base anchors actual placed slot; adjacent correct choice must hit legal entity or fall back to base; Re never hits hero |
 | nu04 | slot, repeatTarget (only correct Re, adjacent ally) | normal base chooses one actual unshielded neighbor, correct adds the other; original base slot recorded |
 | nu16 | slot, historyUid (optional; targetUid alias) | only public neutral history origin from before reveal; safe component on its original physical target slot, else own shield |
+ 
+## 6.5 大招开发实战入口（基线 4c10048）
+
+本章覆盖上文旧的大招占位描述，仅显式配置 `D1Host.create({...config,
+ultimates:[id0,id1]})` 启动。无配置时普通第一批/历史回放保持原路径。
+资料只读：dac5452/3ca0ac6 大招表，a59de42 共窗，38bb805 补充规则；
+7b99cd6/b8bbc76 未绑定牌片及共享合体身份等仍由对应线程处理。
+
+- 每方从全局开局使用同一 D1MidShoe，原生付费短题和防对赠词共用
+  used/qid/lemma；赠词经共窗 close 后才进真实词堆，照原上限，不涨
+  asked/right/streak、不用学习奖励入口。各自中题、短题、赠词 RNG 独立。
+- 轮末 settled 阶段 `{op:"compose",uids:[nUID,vUID,aUID]}` 消耗真实不同词卡
+  UID（万能替不同缺类），置 next-round ready；持有时不能重复合成。
+  下一轮 planning `{op:"plan-ultimate",plan:{slot:1}}`（yizi/tobe）、
+  `{slots:[1,5],backup:2}`（simian）、`{slots:[1,5],first:1}`（duilian）、
+  `{origins:[originUID],backup:2}`（once，0-2记录）、`{slot:1,prediction:"come"}`
+  （yohaku，亦可 empty）。plan:null 撤选；commit锁定。对手只见ID/ready。
+- 6.5 暂停七步真实状态，按先后手依次开共窗；每窗双方共同 start/deadline
+  5秒；各自接口 `{op:"mid-answer",windowId,requestId,answer}`。正常主机
+  自动到期；传入测试时钟则显式 expireDue()。双交即推进，未交到期按错，
+  终局不出题，最新状态进入实战第7步。ready在开窗消耗；未开窗的终局清除。
+- yizi 首击增量独立于Unit关键词/面板，实际宣告消费；原穿透照旧，
+  仅新穿透溢伤封4，额外攻击锁，冻前无标记/冻后不攻/目标失效无退款。
+  simian、duilian、tobe、yohaku 按预选格、当前可命中目标或快照：
+  盾不叠、临时至轮末、押错仍盾，押来冻原快照UID与友方是否存活独立。
+  once 仅 en12/en23/en25/nu04 原生安全分量，沿 baseTargetSlot，
+  上轮原记录、至多1次、共用执行方+origin预算3/1；没有可用候选走备用盾。
+- 暂不绑定 wordcraft：当前独立第一批 core 尚未统一手牌容量与非当轮
+  附加配额的结构宿主筛选边界，未设计划结束冻结候选的独立选择入口；
+  配置直接拒绝，不把未绑定系统假装已开放。王羲之 zh02/其他未绑定牌
+  的合体/源身份、王维共享等不在本片冒充完成；不改四片handlers、牌面数值。
+  现有 yizi 真回放使用已绑定 zh01+zh12，仍需等 zh02 真合体后补9→13
+  夹具及完整先后/对位/牌组矩阵，非声称平衡验收。
+
+可信QA入口（固定服务器时间，仅真实签核题及真实玩家作答命令，非真人用时）：
+
+```powershell
+cd prototype
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts | Set-Content -Encoding utf8 tests/first-batch-ultimate-replay.jsonl
+node node_modules/tsx/dist/cli.mjs src/first-batch/ultimate-entry.ts --replay tests/first-batch-ultimate-replay.jsonl
+node node_modules/tsx/dist/cli.mjs --test tests/*.test.ts src/*.test.ts
+npm run check
+npm run build
+```
+
+已提交JSONL 28局，含 yizi 四档与双招换角色共窗、其他五招每档、
+yohaku押空错误仍盾、yizi冻结前/后、先被消灭。逐行SHA256及完整
+audit deepEqual；回放含真实题正确项，仅可信QA使用，不可交付玩家客户端。
+额外测试含真实zh29万能转词、共同截止及原生第三步终局阻止双方共窗。

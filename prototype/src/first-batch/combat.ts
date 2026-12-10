@@ -12,9 +12,11 @@ export function damage(g:State,s:Side,i:number,n:number):number {
 }
 type HeroAttack=(s:Side,i:number,u:Unit)=>void;
 function strike(g:State,s:Side,i:number,u:Unit,onHeroAttack:HeroAttack) {
-  const e=other(s), target=at(g,e,i);
-  if(target){const spill=damage(g,e,i,u.atk);if(keyword(g,u,"cleave"))for(const j of [i-1,i+1])damage(g,e,j,u.atk);if(keyword(g,u,"pierce"))hero(g,e,spill);}
-  else {hero(g,e,u.atk);onHeroAttack(s,i,u);}
+  const e=other(s), target=at(g,e,i),m=g.attackModifiers?.[u.uid];
+  const active=m&&!m.used, n=u.atk+(active?m.bonus:0);
+  if(active){m.used=true;log(g,"ultimate-first-attack",{s,i,uid:u.uid,base:u.atk,bonus:m.bonus,n});}
+  if(target){const spill=damage(g,e,i,n);if(keyword(g,u,"cleave"))for(const j of [i-1,i+1])damage(g,e,j,n);if(keyword(g,u,"pierce"))hero(g,e,spill);else if(active&&m.pierce)hero(g,e,Math.min(4,spill));}
+  else {hero(g,e,n);onHeroAttack(s,i,u);}
 }
 export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
   const marked=new Map<number,Set<Side>>();
@@ -24,13 +26,14 @@ export function combat(g:State,onHeroAttack:HeroAttack=()=>{}) {
     if(m.correct)marked.get(m.slot)!.add(m.side);
   }
   const order=[...marked.keys(),...[1,2,3,4,5,6].filter(i=>!marked.has(i))].filter(i=>at(g,0,i)||at(g,1,i));
-  for(const i of order){log(g,"battle-line",{slot:i});
+  for(const i of order){if(g.players.some(p=>p.ultimate)&&g.players.some(p=>p.hp<=0))break;log(g,"battle-line",{slot:i});
     for(let pass=0;pass<2;pass++){
+      if(g.players.some(p=>p.ultimate)&&g.players.some(p=>p.hp<=0))break;
       const a=at(g,0,i),b=at(g,1,i);
-      const can=(u:Unit|null)=>!!u&&u.atk>0&&!u.frozen&&(pass===0||u.extra||keyword(g,u,"double"));
-      const first=(s:Side,u:Unit|null)=>!!u&&(keyword(g,u,"firstStrike")||(pass===0&&!!marked.get(i)?.has(s)));
+      const can=(u:Unit|null)=>!!u&&u.atk>0&&!u.frozen&&!(pass>0&&g.attackModifiers?.[u.uid]?.lock)&&(pass===0||u.extra||keyword(g,u,"double"));
+      const first=(s:Side,u:Unit|null)=>!!u&&(keyword(g,u,"firstStrike")||(!g.attackModifiers?.[u.uid]?.used&&!!g.attackModifiers?.[u.uid]?.firstStrike)||(pass===0&&!!marked.get(i)?.has(s)));
       const f0=first(0,a),f1=first(1,b);
-      if(f0!==f1){const s:Side=f0?0:1;const x=at(g,s,i);if(x&&can(x))strike(g,s,i,x,onHeroAttack);const y=at(g,other(s),i);if(y&&can(y))strike(g,other(s),i,y,onHeroAttack);}
+      if(f0!==f1){const s:Side=f0?0:1;const x=at(g,s,i);if(x&&can(x))strike(g,s,i,x,onHeroAttack);const y=at(g,other(s),i);if(y&&can(y)&&(!g.players.some(p=>p.ultimate)||g.players.every(p=>p.hp>0)))strike(g,other(s),i,y,onHeroAttack);}
       else { // same speed attacks are simultaneous, even if the first hit kills.
         if(a&&can(a))strike(g,0,i,a,onHeroAttack);if(b&&can(b))strike(g,1,i,b,onHeroAttack);
       }

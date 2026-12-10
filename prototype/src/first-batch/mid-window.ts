@@ -1,4 +1,4 @@
-﻿import { checkAnswer } from '../question-session';
+import { checkAnswer } from '../question-session';
 import type { MidQ } from '../quiz';
 import type { Side } from './state';
 import type { UltimateId, UltimateOutcome } from './ultimate';
@@ -30,6 +30,8 @@ export type MidDependencies = {
   gift:(side:Side,windowId:string)=>DefenseGift;
   /** Synchronous trusted battle settlement, once per completed window. */
   resolve:(result:MidResult)=>void;
+  /** Optional trusted hook: consume the released ready token on reveal. */
+  opened?:(window:WindowInfo)=>void;
   /** Apply ONE resource (existing cap/overflow policy), not a short/learning reward. */
   grant:(event:GiftEvent)=>void;
   terminal:()=>boolean;
@@ -122,7 +124,7 @@ export class MidWindowHost {
     const info={...r,windowId,round:this.#round,start,deadline};
     const issued=sides.map(s=>({...items[s],view:{windowId,requestId:JSON.stringify([windowId,s]),role:s===r.attacker?'attack':'defend',
       lang:this.#deps.languages[s],rank:'D1',tier:'mid',prompt:items[s].q.prompt,options:[...items[s].q.options],start,deadline}})) as [Issued,Issued];
-    this.#active={info,issued,feedback:[null,null]};this.#record({kind:'open',window:info,issued});this.#schedule();
+    this.#active={info,issued,feedback:[null,null]};this.#record({kind:'open',window:info,issued});this.#deps.opened?.(clone(info));this.#schedule();
   }
   #feedbackFor(a:Active,s:Side,at:number,answer:number|null):MidFeedback {
     const {q,seal,view}=a.issued[s],m=q.meta;
