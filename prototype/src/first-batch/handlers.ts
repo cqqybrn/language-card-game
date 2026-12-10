@@ -7,6 +7,9 @@ import { KO_HANDLERS } from "./handlers/ko";
 import { ES_HANDLERS } from "./handlers/es";
 import { FR_HANDLERS } from "./handlers/fr";
 import { NEUTRAL_B3_HANDLERS } from "./handlers/neutral-b3";
+import { BATCH4_CLASS_HANDLERS } from "./handlers/batch4-classes";
+import { BATCH4_NU_A_HANDLERS } from "./handlers/batch4-nu-a";
+import { BATCH4_NU_B_HANDLERS } from "./handlers/batch4-nu-b";
 import type { Handler } from "./handler-api";
 export type {Context,Handler} from "./handler-api";
 /** Frozen 85 first-batch native handlers (kept intact for batch-1 audits). */
@@ -18,6 +21,9 @@ const extraHandlers = new Map<string, Handler>(
     ...ES_HANDLERS,
     ...FR_HANDLERS,
     ...NEUTRAL_B3_HANDLERS,
+    ...BATCH4_CLASS_HANDLERS,
+    ...BATCH4_NU_A_HANDLERS,
+    ...BATCH4_NU_B_HANDLERS,
   }).filter((entry): entry is [string, Handler] => entry[1] !== undefined),
 );
 /** Register Batch 2+ card handlers without mutating the frozen first-batch HANDLERS map. */

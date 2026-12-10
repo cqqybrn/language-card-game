@@ -22,11 +22,12 @@ export const CHANNELS = ["gift", "pack", "tutorial"] as const;
 export const TYPES = ["minion", "spell", "affix"] as const;
 export const KEYWORDS = ["firstStrike", "shield", "pierce", "cleave", "stealth", "reborn", "double"] as const;
 export const MECHANICS = [
-  "merge", "four", "affix", "future", "past", "yomiCome", "yomiEmpty", "forms",
+  "merge", "four", "symmetry", "affix", "future", "past", "yomiCome", "yomiEmpty", "forms",
   "wagerHeavyMinion", "wagerHeavySpell", "wagerAction", "stance", "pivot",
   "tailExtend", "tailSplit", "aspectPerfective", "aspectImperfective",
   "elision", "contraction",
   "adjacent", "emptyLane", "postCombat", "wordClass", "keywordSynergy", "multiSingle",
+  "costSpan", "orderChain",
 ] as const;
 export const TIMINGS = [
   "roundStart", "play", "attach",

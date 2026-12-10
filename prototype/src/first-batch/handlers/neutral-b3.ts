@@ -33,6 +33,7 @@ import {
   isHealableUnit,
   registerStep3LateCallback,
 } from "../batch3-rules";
+import { registerPrimaryDamageSurvivedCallback } from "../batch4-rules";
 import {
   buffFirstAttack,
   debuffFirstAttack,
@@ -1017,22 +1018,16 @@ export const NEUTRAL_B3_HANDLERS: Readonly<Partial<Record<string, Handler>>> = {
         }
         const uid1 = u1.uid;
         const uid2 = u2.uid;
-        const round = g.round;
-        registerAfterCombatCallback(g, s, () => {
-          // Find the first unit among (uid1, uid2) that suffered actual combat HP loss (not shield-blocked) and survived.
-          for (const t of g.trace) {
-            if (t.round !== round || t.phase !== "7-combat" || t.event !== "unit-damage") continue;
-            const d = t.data as { s?: Side; uid?: number; n?: number };
-            if (d.s !== s || (d.n ?? 0) <= 0) continue;
-            if (d.uid !== uid1 && d.uid !== uid2) continue;
-            if (!exactUnit(g, s, d.uid)) continue;
-            const otherUid = d.uid === uid1 ? uid2 : uid1;
-            const otherUnit = exactUnit(g, s, otherUid);
-            if (otherUnit) {
-              grantTempShield(g, otherUnit);
-              log(g, "nu79-mutual-shield", { s, triggeredByUid: d.uid, shieldedUid: otherUid });
-            }
-            return;
+        let triggered = false;
+        registerPrimaryDamageSurvivedCallback(g, s, ev => {
+          if (triggered) return;
+          if (ev.targetUid !== uid1 && ev.targetUid !== uid2) return;
+          triggered = true;
+          const otherUid = ev.targetUid === uid1 ? uid2 : uid1;
+          const otherUnit = exactUnit(g, s, otherUid);
+          if (otherUnit) {
+            grantTempShield(g, otherUnit);
+            log(g, "nu79-mutual-shield", { s, triggeredByUid: ev.targetUid, shieldedUid: otherUid });
           }
         });
         return;

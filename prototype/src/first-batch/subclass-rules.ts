@@ -1,6 +1,7 @@
 import { getCard } from './card-registry';
 import { BATCH2_SUB_ALLOWED, BATCH2_CLOSED_ACTIONS } from '../content/batch2';
 import { BATCH3_SUB_ALLOWED, BATCH3_HIGH_RISK_FORBIDDEN } from '../content/batch3';
+import { BATCH4_SUB_ALLOWED, BATCH4_CLOSED_ACTIONS } from '../content/batch4';
 
 /** Positive permission table v1. Unreviewed definitions cannot be borrowed.
  * Six-class vocabulary is independent of the currently signed D1 languages. */
@@ -32,8 +33,12 @@ const CLOSED_ACTIONS:Readonly<Record<string,readonly ActionTag[]>>={
 const extraAllowed = new Map<string, {sub_allowed: true; actions: readonly ActionTag[]}>([
   ...Object.entries(BATCH2_SUB_ALLOWED),
   ...Object.entries(BATCH3_SUB_ALLOWED),
+  ...Object.entries(BATCH4_SUB_ALLOWED),
 ]);
-const extraClosed = new Map<string, readonly ActionTag[]>(Object.entries(BATCH2_CLOSED_ACTIONS));
+const extraClosed = new Map<string, readonly ActionTag[]>([
+  ...Object.entries(BATCH2_CLOSED_ACTIONS),
+  ...Object.entries(BATCH4_CLOSED_ACTIONS),
+]);
 export const HIGH_RISK_FORBIDDEN = BATCH3_HIGH_RISK_FORBIDDEN;
 /** Register Batch 2+ subclass permissions and action tags without altering the frozen first-batch 17 table. */
 export function registerSubclassPermissions(
