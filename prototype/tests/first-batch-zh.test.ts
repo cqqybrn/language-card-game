@@ -679,7 +679,7 @@ test("101 ?11 real borrow ordinary shield remains usable but cannot propagate th
   assert.equal(x.result(translator).boards[0][1]?.uid,recipient);
   assert.deepEqual(x.result(translator).boards[0][1]?.verifiedPermanent,[]);
   assert.ok(x.result(bi).boards[0][3]?.token);assert.deepEqual(x.result(bi).boards[0][3]?.keywords,[]);
-  assert.ok(x.state().budget[0].includes(source));x.replay();
+  assert.deepEqual(x.state().budget[0],[source,recipient]);x.replay();
 });
 
 test("101 ?11 component boundary: unknown word, separate normal grant, removal and extra-only regrant",()=>{
