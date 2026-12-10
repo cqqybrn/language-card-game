@@ -287,17 +287,89 @@ test("component boundary only: simian both frozen, full/weak/chaos one secondary
   single.players[0].ultimate!.plan={slots:[1]};at(single,1,1)!.frozen=true;
   const start=single.trace.length;settleUltimate(single,fixture.result);
   assert.ok(!single.trace.slice(start).some(t=>t.event==="unit-damage"));
+  // Section 7.2 only: both slots selected; secondary absent OR hidden, only
+  // the already-frozen primary is legal for secondary damage.
+  for(const unavailable of ["absent","stealth"] as const)for(const outcome of outcomes){
+    const fallback=structuredClone(fixture.state);
+    at(fallback,1,1)!.frozen=true;
+    if(unavailable==="absent")fallback.players[1].board[4]=null;
+    else grant(at(fallback,1,5),"stealth");
+    const from=fallback.trace.length;
+    settleUltimate(fallback,{...fixture.result,outcome});
+    const events=fallback.trace.slice(from);
+    assert.ok(!events.some(t=>t.event==="ultimate-freeze"));
+    assert.deepEqual(events.filter(t=>t.event==="unit-damage").map(t=>[(t.data as {i:number}).i,(t.data as {n:number}).n]),outcome==="blocked"?[]:[[1,outcome==="full"?2:1]]);
+    if(outcome==="blocked")assert.equal(events.at(-1)?.event,"ultimate-redundant");
+  }
 });
-test("component boundary only: yohaku logs same shield, freeze and first-strike redundancies and ineligible attacks",async()=>{
+test("yohaku WB component summary and real n6 both release orders",async()=>{
   const f=await isolatedBoundary("yohaku");
   const a=at(f.state,0,1)!;a.frozen=true;grant(a,"shield");
   at(f.state,1,1)!.frozen=true;at(f.state,1,1)!.newThisRound=true;f.state.snapshot=snapshot(f.state);
   settleUltimate(f.state,f.result);
   const labels=f.state.trace.filter(t=>t.event==="ultimate-component").map(t=>(t.data as {status:string}).status);
   assert.deepEqual(labels,["freezeRedundant","shieldRedundant","attackModifierNoTarget"]);
+  assert.equal(f.state.trace.at(-1)?.event,"ultimate-redundant");
+  assert.equal((f.state.trace.at(-1)?.data as {reason:string}).reason,"all_effects_redundant");
+  const redundantOnly=await isolatedBoundary("yohaku");
+  at(redundantOnly.state,1,1)!.newThisRound=true;
+  redundantOnly.state.snapshot=snapshot(redundantOnly.state);
+  at(redundantOnly.state,1,1)!.frozen=true;
+  redundantOnly.state.players[0].board[0]=null;
+  settleUltimate(redundantOnly.state,redundantOnly.result);
+  assert.equal(redundantOnly.state.trace.at(-1)?.event,"ultimate-redundant");
+  const missing=await isolatedBoundary("yohaku","empty");
+  missing.state.players[1].board[0]=null;missing.state.snapshot=snapshot(missing.state);
+  missing.state.players[0].board[0]=null;
+  settleUltimate(missing.state,missing.result);
+  assert.equal(missing.state.trace.at(-1)?.event,"ultimate-noTarget");
+  assert.deepEqual(missing.state.trace.filter(t=>t.event==="ultimate-component").map(t=>(t.data as {status:string}).status),["shieldNoTarget","firstStrikeNoTarget","attackModifierNoTarget"]);
   const empty=await isolatedBoundary("yohaku","empty");
   empty.state.players[1].board[0]=null;empty.state.snapshot=snapshot(empty.state);
   grant(at(empty.state,0,1),"firstStrike");
   settleUltimate(empty.state,empty.result);
   assert.ok(empty.state.trace.some(t=>t.event==="ultimate-component"&&(t.data as {status:string}).status==="firstStrikeRedundant"));
+  const zero=await isolatedBoundary("yohaku","empty");
+  zero.state.players[1].board[0]=null;zero.state.snapshot=snapshot(zero.state);
+  grant(at(zero.state,0,1),"firstStrike");grant(at(zero.state,0,1),"shield");
+  settleUltimate(zero.state,{...zero.result,outcome:"blocked"});
+  assert.equal(zero.state.trace.at(-1)?.event,"ultimate-redundant");
+  // n6real: actual paid signed D1, no WB mutation. Opponent simian
+  // freezes yohaku before empty-hit; on swapped order firstStrike applies.
+  for(const first of [0,1] as const){
+    let now=1000;
+    const h=await D1Host.create({seed:77,hp:200,energy:30,rank:"D1",first,languages:["ja","zh"],
+      ultimates:["yohaku","simian"],hands:[Array(7).fill("ja10"),Array(9).fill("nu02")]},()=>now);
+    const c=[h.forSide(0),h.forSide(1)];
+    h.begin();
+    for(const s of [0,1] as const){
+      for(const slot of [1,2,3,4,5,1,2,3]){
+        const q=c[s].send({op:"prepare",uid:c[s].view().own.hand[0].uid,choice:{slot}}).question!;
+        const ev=h.audit().events.at(-1);assert.ok(ev?.kind==="player"&&ev.issued);
+        now+=100;c[s].send({op:"answer",requestId:q.requestId,answer:ev.issued.q.answer});
+        if(new Set(c[s].view().own.words.map(w=>w.resourceClass)).size===3)break;
+      }
+      c[s].send({op:"commit"});
+    }
+    for(const client of c){
+      const words=client.view().own.words;
+      client.send({op:"compose",uids:["n","v","a"].map(k=>words.find(w=>w.resourceClass===k)!.uid)});
+    }
+    h.begin();const v=c[0].view(),slot=[1,2,3,4,5].find(i=>v.own.board[i-1]&&!v.enemy.board[i-1]);assert.ok(slot);
+    c[0].send({op:"plan-ultimate",plan:{slot,prediction:"empty"}});
+    c[1].send({op:"plan-ultimate",plan:{slots:[slot]}});
+    for(const client of c)client.send({op:"commit"});
+    while(h.audit().mid?.active){
+      const active=h.audit().mid!.active!;
+      for(const s of [0,1] as const){
+        const q=c[s].view().mid!.question!;now+=100;
+        c[s].send({op:"mid-answer",requestId:q.requestId,windowId:q.windowId,answer:s===active.info.attacker?active.issued[s].q.answer:(active.issued[s].q.answer+1)%4});
+      }
+    }
+    const audit=h.audit(),trace=audit.game.state.trace.filter(t=>t.round===2&&t.phase==="6.5-ultimate");
+    const components=trace.filter(t=>t.event==="ultimate-component").map(t=>(t.data as {status:string}).status);
+    assert.deepEqual(components,first===0?["shieldApplied","firstStrikeNoTarget","attackModifierNoTarget"]:["shieldApplied","firstStrikeApplied","attackModifierApplied"]);
+    assert.ok(!trace.some(t=>t.event==="ultimate-noTarget"||t.event==="ultimate-redundant"));
+    assert.deepEqual(await replayD1(audit),audit);
+  }
 });

@@ -128,7 +128,10 @@ export function settleUltimate(g:State,result:MidResult){
       if(!slots.length){backup(plan.slots!.some(j=>at(g,e,j))?"ineligible":"absent");break;}
       const primary=choose?free[0]:random(g,free);
       if(primary!==undefined){at(g,e,primary)!.frozen=true;log(g,"ultimate-freeze",{s:e,slot:primary,uid:at(g,e,primary)!.uid});}
-      const secondary=primary===undefined?slots[1]:slots.find(j=>j!==primary);
+      // Section 7.2: if two slots were selected but neither surviving enemy can
+      // be frozen again, still deal the one secondary damage (secondary
+      // first, falling back to the primary). A single selection has none.
+      const secondary=primary===undefined?(plan.slots!.length===2?slots[1]??slots[0]:undefined):slots.find(j=>j!==primary);
       if(o!=="blocked"&&secondary!==undefined)damage(g,e,secondary,o==="full"?2:1);
       else if(primary===undefined)redundant("already_frozen");
       break;}
@@ -156,26 +159,43 @@ export function settleUltimate(g:State,result:MidResult){
       const snap=g.snapshot?.[e][i-1],legal=i<=5||g.snapshotSix?.[e];
       const hit=!!legal&&(plan.prediction==="come"?!!snap?.fresh:!snap);
       log(g,"ultimate-prediction",{s,slot:i,hit,uid:snap?.uid,prediction:plan.prediction});
-      let froze=false;
+      let applied=false,already=false;
       if(hit&&plan.prediction==="come"&&snap){
         const j=g.players[e].board.findIndex(v=>v?.uid===snap.uid)+1;
         if(!j||!legalEnemy(g,s,j))component("freezeNoTarget",{uid:snap.uid,reason:j?"ineligible":"absent"});
-        else if(at(g,e,j)!.frozen)component("freezeRedundant",{uid:snap.uid,reason:"already_frozen"});
-        else {at(g,e,j)!.frozen=true;froze=true;log(g,"ultimate-freeze",{s:e,slot:j,uid:snap.uid});component("freezeApplied",{uid:snap.uid,slot:j});}
+        else if(at(g,e,j)!.frozen){already=true;component("freezeRedundant",{uid:snap.uid,reason:"already_frozen"});}
+        else {at(g,e,j)!.frozen=true;applied=true;log(g,"ultimate-freeze",{s:e,slot:j,uid:snap.uid});component("freezeApplied",{uid:snap.uid,slot:j});}
       }
+      const first=hit&&plan.prediction==="empty";
       if(a){
         const uid=a.uid;
-        component(shield(g,s,i)?"shieldApplied":"shieldRedundant",{uid:a.uid,slot:i});
+        const shieldApplied=shield(g,s,i);applied||=shieldApplied;already||=!shieldApplied;
+        component(shieldApplied?"shieldApplied":"shieldRedundant",{uid,slot:i});
         if(attackable(a)){
-          const first=hit&&plan.prediction==="empty",redundantFirst=first&&keyword(g,a,"firstStrike");
-          if(first)component(redundantFirst?"firstStrikeRedundant":"firstStrikeApplied",{uid:a.uid,slot:i});
-          mod(g,s,a,{bonus:o==="full"?2:o==="weak"?1:o==="blocked"?0:random(g,[0,1])!,firstStrike:first&&!redundantFirst});
-          component("attackModifierApplied",{uid:a.uid,slot:i});
-        }else component("attackModifierNoTarget",{uid,slot:i,reason:attackReason(a)});
+          const redundantFirst=first&&keyword(g,a,"firstStrike");
+          if(first){
+            component(redundantFirst?"firstStrikeRedundant":"firstStrikeApplied",{uid,slot:i});
+            applied||=!redundantFirst;already||=redundantFirst;
+          }
+          const bonus=o==="full"?2:o==="weak"?1:o==="blocked"?0:random(g,[0,1])!;
+          mod(g,s,a,{bonus,firstStrike:first&&!redundantFirst});
+          component("attackModifierApplied",{uid,slot:i});
+          // Preserve the 0-tier first-attack audit marker but it does
+          // not count as new benefit for the whole-ultimate summary.
+          applied||=bonus>0;
+        }else{
+          const reason=attackReason(a);
+          if(first)component("firstStrikeNoTarget",{uid,slot:i,reason});
+          component("attackModifierNoTarget",{uid,slot:i,reason});
+        }
       }else{
         component("shieldNoTarget",{slot:i,reason:"absent"});
+        if(first)component("firstStrikeNoTarget",{slot:i,reason:"absent"});
         component("attackModifierNoTarget",{slot:i,reason:"absent"});
-        if(!froze)no("absent",{slot:i});
+      }
+      if(!applied){
+        if(already)redundant("all_effects_redundant");
+        else no("absent",{slot:i});
       }
       break;}
     default:throw Error("ultimate-unbound");

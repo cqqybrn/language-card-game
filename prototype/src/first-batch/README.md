@@ -346,3 +346,20 @@ audit deepEqual；回放含真实题正确项，仅可信QA使用，不可交付
      在回滚临时树重跑合并前测试及历史 digest。记录结果并交主程。
   4. 本工作线程只提交候选及上述合同；异家实际执行临时树回滚验证，
      通过后才由主程办理合并并填写实际 SHA。
+
+### bb94273 集成复核续修（939d7e0 已审基线，回滚合同更新）
+
+- 本分支先无冲突 `merge --no-ff 939d7e0c81b51bc275e10a2143d95a8d774a545b`（分支合并 SHA `7bc1b078f23ed99ce6223780293724a195dea6a1`）；四片 handlers、其测试和 D1-ADAPTER/其他主线文档逐字节继承，未改。此后只修改本次大招合同路径，非主线合并。
+- **真实 JSONL 逐字段复封**：先以 bb94273 的原 32 条逐条对比合并后、规则续修前的再生 32 条，只一条变更。第 26 条 `yizi-counter-before`，SHA256
+  `427d8c5d936011fbb96d4da5024fc0df554a64d3cae05a997f20b864f11c1fb7`
+  → `09d74efac5d1221e288d4ba2484df73e79e370af53f12f753ed0a1b08a502eb4`；
+  唯一插入 `audit.game.state.trace[113]`（0-based）：
+  `{"round":2,"phase":"5-yomi-resolve","event":"freeze","data":{"s":1,"uid":13,"targetUid":6,"slot":1}}`。
+  来源为已审 ja04 trace；删除这一插入项并忽略对应 SHA 后，全对象 deepEqual，HP 200/196 不变；另外 31 条连同 SHA 完全相同。
+- **dac5452 §7.2 规则续修**（与上述 ja04 插入分列）：两格预选且全无可再冻对象、实际副格为空/隐匿时，使用仍可命中的已冻主格，full/weak/chaos 各一次2/1/1伤，blocked只 redundant；单格预选仍无副伤，合法副格优先。原 WB [1,5] 主已冻/副无效的完整该档日志由 `ultimate-result,ultimate-redundant(reason=already_frozen)` 变为 `ultimate-result,unit-damage(s=1,i=1,n=2/1/1)`（5血夹具余3/4/4），blocked 不变；新增 WB 测试覆盖空/隐匿，明确不是自然战斗。原 probe2 N7 的 [2,4] 独立夹具同样过。
+- **dac5452 §7.5 规则续修**（与上述 ja04 插入分列）：真实 n6real 双先后，R2 first=1（初始first=0）simian先冻，yohaku押空实际猜中，原 `shieldApplied(uid=1,slot=1),attackModifierNoTarget(uid=1,slot=1,reason=already_frozen)` 之间仅增 `{"s":0,"id":"yohaku","status":"firstStrikeNoTarget","uid":1,"slot":1,"reason":"already_frozen"}` 的 `ultimate-component` 日志，不更改冻结、盾或首攻效果；反先后仍为 `shieldApplied,firstStrikeApplied,attackModifierApplied`。存在任一实际施加就不记整招noTarget；已冻/已盾/已先攻等合法冗余且无新增效果，新增 `ultimate-redundant(reason=all_effects_redundant)`；一切无合法效果才记 `ultimate-noTarget(reason=absent)`。0档原首击审计标记保留，但零增益不算实际新增效果。
+- 规则续修前后再生 32 条逐字段全文及 SHA **全同**，因为新增边界不在这32条里；故提交的 JSONL 相对 bb94273 只有上述已审 ja04 一条变化。真实 n6real 两先后另在同一个测试内以实际付费、合成、共窗命令运行并逐局 replay deepEqual；WB 不写入真实 JSONL。原 42 探针、新 32 探针与 terminal/terminal2/n6real 在本地 TEMP 副本按原逻辑只改导入/再生 JSONL 路径，42/42、32/32；未改审查者原脚本。
+- 本次合并树门禁：262测试，260通过、0失败、2个原样 zh24/101 TODO；check/build 通过；旧 2×100 与 CLI24 digest 通过；旧非大招 D1 fixed 三个 SHA 与合并前 939d7e0 一致（7e0276624f4c3ef2e00c11eb1e03874712db80d10cb1d342f966c14fd89058c9 / 42234cae1f25477cd1ab46795eee86116e5109483743eb78936dd75eb757e1e2 / 98f9b7b7bd8cdd6c53854bd25289709fbc498f251d3d965ddde9592bc4f094cf），mid fixed stdout SHA be94b617b79172a6c0f73ef18ec1e67407cd99037109ffa0553f581b4a0169a0 同合并前。无主线操作、无 reset、无依赖安装、无 D: 写入。
+- Wordcraft 尚缺 101 共享手牌容量/结构性私选契约，显式拒绝；最新已审中文片的 zh02/zh08 原有局部处理不在本单改动，完整真实合体源身份与王羲之9→13集成夹具仍待101，不假造开放/通过。
+
+**更新回滚合同：** 本单实际合前主线记录为 `939d7e0c81b51bc275e10a2143d95a8d774a545b`（正式合并前主程再采）。预计 `git merge --no-ff <最终冻结SHA>` 的实际主线合并 SHA：**待主程填写**。仅对该合并 `git revert -m 1 <实际合并SHA>`，代码/README/测试/JSONL 随同一提交还原，继承的四片不撤。异家此前已在 939d7e0 对旧 bb94273 做过真实临时树回滚，tree 7194ef42…完全恢复；本次候选仍需异家按前章 TEMP detached 临时树步骤实际复演，预计合并后262（260+2 TODO）、回滚后248（246+2 TODO），核对回滚树 SHA 与合前一致、旧 digest 与 JSONL/入口存在状态，并以本次32条新封存及42+32原探针验证合并结果，正式 main 不动。实际合并 SHA 不可用临时演练 SHA 或分支合并 SHA 冒充。
