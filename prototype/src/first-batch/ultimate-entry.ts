@@ -3,7 +3,8 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import {D1Host,replayD1,type D1Audit} from "./d1-adapter";
-import type {Side} from "./state";
+import type {Choice,Side} from "./state";
+import type {DesignId} from "../content/first-batch";
 import type {UltimateOutcome,UltimatePlan} from "./ultimate";
 export async function yiziFixture(outcome:UltimateOutcome="weak"):Promise<D1Audit>{
   let now=1000;
@@ -147,6 +148,64 @@ export async function yiziCounterFixture(kind:"before"|"after"|"death"):Promise<
   assert.equal(audit.game.state.trace.filter(t=>t.event==="ultimate-modifier").length,kind==="after"?1:0);
   return audit;
 }
+/** New review fixtures: real D1 tickets, paid native history, no state or ready mutation. */
+export async function reviewFixture(kind:"yizi-overflow"|"once-en12"|"once-en25"|"once-budget"):Promise<D1Audit>{
+  let now=1000;
+  const yizi=kind==="yizi-overflow",future=kind==="once-en12",budget=kind==="once-budget";
+  const own:DesignId[]=yizi?["zh01","zh01","zh01","zh01","zh01","nu05"]:
+    [future?"en12":"en25","nu02","nu02","nu02","nu02",...(budget?["en10","en10","en10"] as const:[]),"nu05"];
+  const enemy:DesignId[]=yizi?["nu02"]:future?["zh01"]:["nu06","nu06"];
+  const host=await D1Host.create({seed:77,hp:200,energy:30,rank:"D1",languages:[yizi?"zh":"en","zh"],ultimates:[yizi?"yizi":"once",null],hands:[own,enemy]},()=>now);
+  const c=[host.forSide(0),host.forSide(1)];
+  function paid(s:Side,id:DesignId,choice:Choice,right=true){
+    const h=c[s].view().own.hand.find(x=>x.id===id);assert.ok(h,id);
+    const q=c[s].send({op:"prepare",uid:h.uid,choice}).question;
+    if(q){
+      const e=host.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);now+=100;
+      c[s].send({op:"answer",requestId:q.requestId,answer:right?e.issued.q.answer:(e.issued.q.answer+1)%4});
+    }
+    return h.uid;
+  }
+  host.begin();
+  let origin:number|undefined;
+  if(!yizi)origin=paid(0,future?"en12":"en25",future?{target:3,bonusTarget:2}:{slot:1,target:3,bonusTarget:2});
+  for(let k=0;k<(yizi?5:4);k++){
+    paid(0,yizi?"zh01":"nu02",{slot:yizi?k+1:k+2});
+    if(!budget&&new Set(c[0].view().own.words.map(w=>w.resourceClass)).size===3)break;
+  }
+  c[0].send({op:"commit"});c[1].send({op:"commit"});
+  const words=c[0].view().own.words;
+  c[0].send({op:"compose",uids:["n","v","a"].map(k=>words.find(w=>w.resourceClass===k)!.uid)});
+  host.begin();
+  if(yizi){
+    paid(0,"nu05",{slot:1});paid(1,"nu02",{slot:1},false);
+    c[0].send({op:"plan-ultimate",plan:{slot:1}});
+  }else{
+    if(future){const pending=c[0].view().own.futures.find(x=>x.card.uid===origin);assert.equal(pending?.baseTargetSlot,3);}
+    paid(1,future?"zh01":"nu06",{slot:3},future);
+    if(!future)paid(1,"nu06",{slot:2});
+    if(budget){
+      const origins=c[0].view().own.lastHistory.filter(x=>x.card.id==="nu02").slice(0,3).map(x=>x.card.uid);
+      assert.equal(origins.length,3);
+      for(const uid of origins)paid(0,"en10",{historyUid:uid});
+    }
+    // A no-shield actual own board slot as backup (nu05 not a generated token).
+    paid(0,"nu05",{slot:5});
+    c[0].send({op:"plan-ultimate",plan:{origins:[origin!],backup:5}});
+  }
+  for(const client of c)client.send({op:"commit"});
+  const active=host.audit().mid?.active;assert.ok(active);
+  if(future){
+    const r=host.audit().game.state.players[0].allHistory.find(x=>x.card.uid===origin);
+    assert.equal(r?.futureStatus,"arrived");assert.equal(r?.baseTargetSlot,3);
+  }
+  for(const s of [0,1] as const){
+    const q=c[s].view().mid!.question!;now+=100;
+    c[s].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:s===0?active.issued[s].q.answer:(active.issued[s].q.answer+1)%4});
+  }
+  const audit=host.audit();assert.deepEqual(await replayD1(audit),audit);
+  return audit;
+}
 function digest(audit:D1Audit){return createHash("sha256").update(JSON.stringify(audit)).digest("hex");}
 async function main(){
   if(process.argv[2]==="--replay"){
@@ -165,6 +224,9 @@ async function main(){
   const audit=await boundFixture("yohaku","blocked","empty");console.log(JSON.stringify({fixture:"yohaku-wrong-prediction",sha256:digest(audit),audit}));
   for(const kind of ["before","after","death"] as const){
     const audit=await yiziCounterFixture(kind);console.log(JSON.stringify({fixture:"yizi-counter-"+kind,sha256:digest(audit),audit}));
+  }
+  for(const kind of ["yizi-overflow","once-en12","once-en25","once-budget"] as const){
+    const audit=await reviewFixture(kind);console.log(JSON.stringify({fixture:kind,sha256:digest(audit),audit}));
   }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e);process.exitCode=1;});

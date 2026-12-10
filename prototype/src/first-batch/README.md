@@ -252,7 +252,7 @@ current-form token copy. All use public dispatch and deterministic replay.
 | en23 | slot, bonusTarget (optional adjacent enemy slot), repeatTarget (only correct Re) | base anchors actual placed slot; adjacent correct choice must hit legal entity or fall back to base; Re never hits hero |
 | nu04 | slot, repeatTarget (only correct Re, adjacent ally) | normal base chooses one actual unshielded neighbor, correct adds the other; original base slot recorded |
 | nu16 | slot, historyUid (optional; targetUid alias) | only public neutral history origin from before reveal; safe component on its original physical target slot, else own shield |
- 
+
 ## 6.5 大招开发实战入口（基线 4c10048）
 
 本章覆盖上文旧的大招占位描述，仅显式配置 `D1Host.create({...config,
@@ -272,7 +272,7 @@ ultimates:[id0,id1]})` 启动。无配置时普通第一批/历史回放保持�
 - 6.5 暂停七步真实状态，按先后手依次开共窗；每窗双方共同 start/deadline
   5秒；各自接口 `{op:"mid-answer",windowId,requestId,answer}`。正常主机
   自动到期；传入测试时钟则显式 expireDue()。双交即推进，未交到期按错，
-  终局不出题，最新状态进入实战第7步。ready在开窗消耗；未开窗的终局清除。
+  6.5终局不出题；若进入第7步则整场按原战线与反击顺序走完，配置/不配置大招都不在英雄降至0时中断剩余战斗。ready在开窗消耗；未开窗的终局清除。
 - yizi 首击增量独立于Unit关键词/面板，实际宣告消费；原穿透照旧，
   仅新穿透溢伤封4，额外攻击锁，冻前无标记/冻后不攻/目标失效无退款。
   simian、duilian、tobe、yohaku 按预选格、当前可命中目标或快照：
@@ -297,7 +297,52 @@ npm run check
 npm run build
 ```
 
-已提交JSONL 28局，含 yizi 四档与双招换角色共窗、其他五招每档、
-yohaku押空错误仍盾、yizi冻结前/后、先被消灭。逐行SHA256及完整
+已提交JSONL 32局，含 yizi 四档与双招换角色共窗、其他五招每档、
+yohaku押空错误仍盾、yizi冻结前/后、先被消灭，以及复核新增真实溢伤、en12、en25、共享预算耗尽。逐行SHA256及完整
 audit deepEqual；回放含真实题正确项，仅可信QA使用，不可交付玩家客户端。
 额外测试含真实zh29万能转词、共同截止及原生第三步终局阻止双方共窗。
+
+### 1bf7520 异家复核续修、证据与回滚合同
+
+- 恢复第7步原终局战线顺序。独立 Claude 原 terminal 探针同局分别
+  不配置 / [yizi,null] / [null,null]，均为 0/0，两个战线和伤害完全相同；
+  6.5 终局停止开窗的原规则保留。原 probe.mts 仅在本地 TEMP 副本改导入
+  路径指向本修订，42/42。提交的32条真实JSONL须逐条重新生成并核audit。
+- 计划期 yizi 只读取己方现存与已经付费的落位计划，拒绝实际预览攻≤0；
+  6.5 noTarget带原因（absent/ineligible/already_frozen等）；已施加但后冻
+  或移除的yizi结算记录 applied/actualAttack/blockedByLaterEffect/reason。
+  yohaku 每个独立冻结、盾、攻击和先攻分量记录 Applied/Redundant/NoTarget；
+  押错仍执行盾和首击档；不靠对方隐蔽操作生成候选。
+- 追加真实 D1 回放（不注入 state）：nu05 原3攻+4=7 对1血，
+  溢出6而只对英雄4；en12 上轮 pending 原目标3，次轮到来打5消盾，
+  Once full 在原目标3打4；en25 原目标3打2，不重演相邻奖励；
+  三次 en10 真实复制 origin 2/3/4 耗完执行方预算，Once 不做第四次，
+  走5格备用临时盾。对于当前已绑定牌无法自然形成的条件，独立测试仅在
+  真实付费/composition/开窗后的审计副本上构造零攻、双冻或冗余分量；
+  明确为组件白盒边界，不算真实战斗、不注入真实宿主或伪造实战ready。
+  zh02/wordcraft仍不绑定，完整合体及平衡矩阵仍待所需原能力开放。
+
+**本单回滚合同（仅授主程执行实际主线集成/回滚；异家先做临时树复核）**
+
+- 本单开始/复核续修采样的实际 main：`92f90a5cbc3cabd1ec1d82d77016d95f0635b3b5`。
+  合并前主程重新读取并记录实际 main SHA：**待主程填写**。
+- 预计以 `git merge --no-ff <本单最终冻结SHA>` 单独形成一个合并提交，
+  实际主提交 SHA：**待主程填写**；不夹带其他任务。若有冲突先复核合并结果。
+- 一键回滚只针对本单：`git revert -m 1 <实际合并SHA>`。
+  同一次合并提交包括本单的代码、测试、README、真实JSONL和新增入口，
+  故回滚会随提交恢复或删除这些文件/数据，无需手动清除历史主线成果。
+  不用 reset、强推或重写历史；实际后续若另有依赖本单的修改，需主程
+  检查 revert 冲突，并保留后续非本单改动。
+- 异家复核计划（只在独立 C: TEMP 的工作树，正式 main 不切换/不动）：
+  1. 用实际合并前 main SHA 创建 detached 临时树，复用现有 node_modules
+     （junction，不安装依赖）；记录合并前树SHA、测试/旧digest。
+  2. 临时树 `git merge --no-ff <最终冻结SHA>`，记模拟合并SHA，
+     运行全量测试、check/build、历史2x100/CLI24 digest、32条真实回放，
+     并重跑原42探针及0/0回归；若当前main接口有调整，记录任何冲突/差异。
+  3. 临时树 `git revert -m 1 <模拟合并SHA>`，核
+     `git diff --exit-code <实际合并前mainSHA> HEAD` 及
+     `git rev-parse HEAD^{tree}` 与合并前树一致；
+     核JSONL/新增入口/测试按合并前状态恢复，已存在的其他任务不丢失；
+     在回滚临时树重跑合并前测试及历史 digest。记录结果并交主程。
+  4. 本工作线程只提交候选及上述合同；异家实际执行临时树回滚验证，
+     通过后才由主程办理合并并填写实际 SHA。

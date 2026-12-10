@@ -9,7 +9,7 @@ export type UltimateOutcome="full"|"weak"|"blocked"|"chaos";
 export type UltimateWindow=Readonly<{attacker:Side;id:UltimateId;attackQuestionId:string;defendQuestionId:string}>;
 export type UltimatePlan={slot?:number;slots?:number[];backup?:number;first?:number;origins?:number[];prediction?:"come"|"empty"};
 // Kept outside Unit so merge/copy/keyword sharing cannot transmit this reward.
-export type AttackModifier={bonus:number;firstStrike?:boolean;pierce?:boolean;lock?:boolean;used?:boolean};
+export type AttackModifier={side:Side;bonus:number;firstStrike?:boolean;pierce?:boolean;lock?:boolean;used?:boolean};
 const defs={
   yizi:["zh","一字千金","+4 pierce","+3 pierce","+2 pierce","+2 or +3 pierce"],
   simian:["zh","四面合围","freeze and 2 damage","freeze and 1 damage","one freeze","random freeze and 1 damage"],
@@ -24,6 +24,19 @@ function ownPossible(g:State,s:Side,i:number){
   const p=g.players[s];
   return exists(g,s,i)&&(!!at(g,s,i)||p.plans.some(x=>x.choice.slot===i&&def(x.card.id).type==="minion"&&!def(x.card.id).mechanics.includes("future"))||
     p.futures.some(x=>x.round===g.round&&x.choice.slot===i&&def(x.card.id).type==="minion"));
+}
+/** Inspect only own standing and paid placement plans, in actual placement order.
+ * No enemy hidden information or speculative ordinary effects. */
+function ownAttackPossible(g:State,s:Side,i:number){
+  if(!exists(g,s,i))return false;
+  const p=g.players[s];
+  let attack=at(g,s,i)?.atk??0;
+  for(const play of [...p.futures.filter(x=>x.round===g.round),...p.plans.filter(x=>!def(x.card.id).mechanics.includes("future"))]){
+    const d=def(play.card.id);if(play.choice.slot!==i||d.type!=="minion")continue;
+    const amount=d.forms?.[play.choice.form??0]?.atk??d.atk??0;
+    attack=d.mechanics.includes("merge")?attack+amount:amount;
+  }
+  return attack>0;
 }
 function previous(g:State,s:Side){
   return nativeRecords(g,s,true).filter(r=>["en12","en23","en25","nu04"].includes(r.play.card.id)&&r.play.baseTargetSlot!==undefined&&
@@ -44,7 +57,7 @@ export function planUltimate(g:State,s:Side,plan:UltimatePlan|null,init=false){
   const distinct=(v:unknown,max:number):v is number[]=>Array.isArray(v)&&v.length>=1&&v.length<=max&&new Set(v).size===v.length;
   let valid=false;
   switch(u.id){
-    case "yizi":valid=allow("slot")&&own(plan.slot);break;
+    case "yizi":valid=allow("slot")&&validSlot(plan.slot)&&ownAttackPossible(g,s,plan.slot);break;
     case "simian":valid=allow("slots","backup")&&distinct(plan.slots,2)&&plan.slots.every(enemy)&&backup;break;
     case "duilian":valid=allow("slots","first")&&distinct(plan.slots,2)&&plan.slots.length===2&&plan.slots.every(i=>validSlot(i)&&i!==3&&i!==6)&&plan.slots[0]+plan.slots[1]===6&&plan.slots.some(own)&&plan.slots.includes(plan.first!);break;
     case "once":valid=allow("origins","backup")&&backup&&Array.isArray(plan.origins)&&plan.origins.length<=2&&new Set(plan.origins).size===plan.origins.length&&plan.origins.every(i=>Number.isSafeInteger(i)&&previous(g,s).some(r=>r.origin===i));break;
@@ -82,10 +95,12 @@ function shield(g:State,s:Side,i:number|undefined){
   const u=i===undefined?null:at(g,s,i);if(!u||keyword(g,u,"shield"))return false;
   grant(u,"shield",g.round);log(g,"ultimate-shield",{s,i,uid:u.uid});return true;
 }
-function mod(g:State,u:Unit,m:AttackModifier){
-  (g.attackModifiers??={})[u.uid]=m;log(g,"ultimate-modifier",{uid:u.uid,...m});
+function mod(g:State,s:Side,u:Unit,m:Omit<AttackModifier,"side">){
+  (g.attackModifiers??={})[u.uid]={side:s,...m};log(g,"ultimate-modifier",{s,uid:u.uid,...m});
 }
 function attackable(u:Unit|null):u is Unit{return !!u&&u.atk>0&&!u.frozen;}
+function attackReason(u:Unit|null){return !u?"absent":u.atk<=0?"ineligible":u.frozen?"already_frozen":undefined;}
+function shieldReason(u:Unit|null){return u?"already_shielded":"absent";}
 export function openUltimate(g:State,w:WindowInfo){
   const u=g.players[w.attacker].ultimate;
   if(g.phase!=="6.5-ultimate"||!u?.plan||u.id!==w.id||u.readyRound===undefined||u.readyRound>g.round||w.round!==g.round)throw Error("invalid-ultimate-release");
@@ -97,40 +112,46 @@ export function settleUltimate(g:State,result:MidResult){
   if(g.phase!=="6.5-ultimate"||!u||!plan||u.id!==w.id||u.releasedWindow!==w.windowId||w.round!==g.round)throw Error("invalid-ultimate-settlement");
   delete u.releasedWindow;delete u.plan;
   log(g,"ultimate-result",{s,id:w.id,outcome:o,windowId:w.windowId,plan});
-  const no=()=>log(g,"ultimate-noTarget",{s,id:w.id}),redundant=()=>log(g,"ultimate-redundant",{s,id:w.id});
-  const backup=()=>{if(!shield(g,s,plan.backup))no();};
+  const no=(reason:string,detail:object={})=>log(g,"ultimate-noTarget",{s,id:w.id,reason,...detail});
+  const redundant=(reason:string)=>log(g,"ultimate-redundant",{s,id:w.id,reason});
+  const component=(status:string,detail:object={})=>log(g,"ultimate-component",{s,id:w.id,status,...detail});
+  const backup=(reason:string)=>{
+    if(!shield(g,s,plan.backup))no(reason,{backupReason:plan.backup===undefined?"no_backup":shieldReason(at(g,s,plan.backup))});
+  };
   const i=plan.slot!,a=at(g,s,i),choose=o==="full"||o==="weak";
   switch(w.id){
     case "yizi":
-      if(!attackable(a)){no();break;}
-      mod(g,a,{bonus:o==="full"?4:o==="weak"?3:o==="blocked"?2:random(g,[2,3])!,pierce:true,lock:true});break;
+      if(!attackable(a)){no(attackReason(a)!,{slot:i});break;}
+      mod(g,s,a,{bonus:o==="full"?4:o==="weak"?3:o==="blocked"?2:random(g,[2,3])!,pierce:true,lock:true});break;
     case "simian":{
-      const slots=plan.slots!.filter(j=>legalEnemy(g,s,j)),free=slots.filter(j=>attackable(at(g,e,j)));
-      if(!slots.length){backup();break;}
+      const slots=plan.slots!.filter(j=>legalEnemy(g,s,j)),free=slots.filter(j=>!at(g,e,j)!.frozen);
+      if(!slots.length){backup(plan.slots!.some(j=>at(g,e,j))?"ineligible":"absent");break;}
       const primary=choose?free[0]:random(g,free);
       if(primary!==undefined){at(g,e,primary)!.frozen=true;log(g,"ultimate-freeze",{s:e,slot:primary,uid:at(g,e,primary)!.uid});}
-      const secondary=primary===undefined?(slots[1]??slots[0]):slots.find(j=>j!==primary);
+      const secondary=primary===undefined?slots[1]:slots.find(j=>j!==primary);
       if(o!=="blocked"&&secondary!==undefined)damage(g,e,secondary,o==="full"?2:1);
-      else if(primary===undefined)redundant();
+      else if(primary===undefined)redundant("already_frozen");
       break;}
     case "duilian":{
-      const slots=plan.slots!.filter(j=>!!at(g,s,j));if(!slots.length){no();break;}
+      const slots=plan.slots!.filter(j=>!!at(g,s,j));if(!slots.length){no("absent");break;}
       const free=slots.filter(j=>!keyword(g,at(g,s,j)!,"shield"));
       const applied=o==="blocked"?shield(g,s,random(g,free)):free.map(j=>shield(g,s,j)).some(Boolean);
       const first=o==="full"?[plan.first!,...slots.filter(j=>j!==plan.first)].find(j=>attackable(at(g,s,j))&&!keyword(g,at(g,s,j)!,"firstStrike")):undefined;
-      if(first!==undefined)mod(g,at(g,s,first)!,{bonus:0,firstStrike:true});else if(!applied)redundant();
+      if(first!==undefined)mod(g,s,at(g,s,first)!,{bonus:0,firstStrike:true});else if(!applied)redundant("already_shielded_or_firstStrike");
       break;}
     case "once":{
       const cap=o==="full"||o==="chaos"?4:3;
-      const pool=previous(g,s).flatMap(r=>{
-        if(!budgetAvailable(g,s,r.origin))return [];
+      const records=previous(g,s);
+      const legal=records.flatMap(r=>{
         const component=baseComponent(g,s,r,"once",cap);return component?[{r,component}]:[];
       });
+      const pool=legal.filter(({r})=>budgetAvailable(g,s,r.origin));
+      if(g.budget[s].length>=3||legal.length&&!pool.length)component("budgetDenied",{reason:g.budget[s].length>=3?"budget_exhausted":"origin_already_used",used:[...g.budget[s]],origins:legal.map(x=>x.r.origin)});
       const picked=(choose?plan.origins!.map(id=>pool.find(x=>x.r.origin===id)).find(Boolean):undefined)??random(g,pool);
-      if(!picked||!extra(g,s,picked.r.origin,"once",picked.component))backup();break;}
+      if(!picked||!extra(g,s,picked.r.origin,"once",picked.component))backup(g.budget[s].length>=3?"budget_exhausted":legal.length&&!pool.length?"origin_already_used":"no_legal_record");break;}
     case "tobe":
       if(legalEnemy(g,s,i))damage(g,e,i,o==="full"?5:o==="weak"?4:o==="blocked"?3:random(g,[3,4])!);
-      else if(!shield(g,s,i))no();break;
+      else if(!shield(g,s,i))no(at(g,e,i)?"ineligible":"absent",{slot:i,backupReason:shieldReason(a)});break;
     case "yohaku":{
       const snap=g.snapshot?.[e][i-1],legal=i<=5||g.snapshotSix?.[e];
       const hit=!!legal&&(plan.prediction==="come"?!!snap?.fresh:!snap);
@@ -138,14 +159,35 @@ export function settleUltimate(g:State,result:MidResult){
       let froze=false;
       if(hit&&plan.prediction==="come"&&snap){
         const j=g.players[e].board.findIndex(v=>v?.uid===snap.uid)+1;
-        if(j&&legalEnemy(g,s,j)&&!at(g,e,j)!.frozen){at(g,e,j)!.frozen=true;froze=true;log(g,"ultimate-freeze",{s:e,slot:j,uid:snap.uid});}
+        if(!j||!legalEnemy(g,s,j))component("freezeNoTarget",{uid:snap.uid,reason:j?"ineligible":"absent"});
+        else if(at(g,e,j)!.frozen)component("freezeRedundant",{uid:snap.uid,reason:"already_frozen"});
+        else {at(g,e,j)!.frozen=true;froze=true;log(g,"ultimate-freeze",{s:e,slot:j,uid:snap.uid});component("freezeApplied",{uid:snap.uid,slot:j});}
       }
-      if(a){shield(g,s,i);if(attackable(a))mod(g,a,{bonus:o==="full"?2:o==="weak"?1:o==="blocked"?0:random(g,[0,1])!,firstStrike:hit&&plan.prediction==="empty"});}
-      else if(!froze)no();break;}
+      if(a){
+        const uid=a.uid;
+        component(shield(g,s,i)?"shieldApplied":"shieldRedundant",{uid:a.uid,slot:i});
+        if(attackable(a)){
+          const first=hit&&plan.prediction==="empty",redundantFirst=first&&keyword(g,a,"firstStrike");
+          if(first)component(redundantFirst?"firstStrikeRedundant":"firstStrikeApplied",{uid:a.uid,slot:i});
+          mod(g,s,a,{bonus:o==="full"?2:o==="weak"?1:o==="blocked"?0:random(g,[0,1])!,firstStrike:first&&!redundantFirst});
+          component("attackModifierApplied",{uid:a.uid,slot:i});
+        }else component("attackModifierNoTarget",{uid,slot:i,reason:attackReason(a)});
+      }else{
+        component("shieldNoTarget",{slot:i,reason:"absent"});
+        component("attackModifierNoTarget",{slot:i,reason:"absent"});
+        if(!froze)no("absent",{slot:i});
+      }
+      break;}
     default:throw Error("ultimate-unbound");
   }
 }
 export function clearUltimateRound(g:State){
+  for(const [raw,m] of Object.entries(g.attackModifiers??{})){
+    if(!m.lock)continue;
+    const uid=Number(raw),u=g.players[m.side].board.find(x=>x?.uid===uid)??null;
+    const reason=m.used?undefined:attackReason(u)??"no_attack_opportunity";
+    log(g,"ultimate-attack-settlement",{s:m.side,id:"yizi",uid,applied:true,actualAttack:m.used?1:0,blockedByLaterEffect:!m.used,reason});
+  }
   delete g.attackModifiers;
   for(const s of sides){const u=g.players[s].ultimate;if(u){delete u.plan;delete u.releasedWindow;if(g.players.some(p=>p.hp<=0))delete u.readyRound;}}
 }

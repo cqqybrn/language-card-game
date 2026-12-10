@@ -1,9 +1,12 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import {D1Host,replayD1} from "../src/first-batch/d1-adapter";
-import {yiziFixture,boundFixture,yiziCounterFixture} from "../src/first-batch/ultimate-entry";
+import {yiziFixture,boundFixture,yiziCounterFixture,reviewFixture} from "../src/first-batch/ultimate-entry";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {planUltimate,settleUltimate} from "../src/first-batch/ultimate";
+import {at,grant,snapshot,type Side} from "../src/first-batch/state";
+import type {Choice} from "../src/first-batch/state";
 
 const outcomes=["full","weak","blocked","chaos"] as const;
 test("real D1 yizi: all grades, both joint windows, actual first attack and no extra attack, shared defense gift shoe",async()=>{
@@ -39,7 +42,15 @@ test("real D1 yizi: all grades, both joint windows, actual first attack and no e
   }
 });
 test("yizi target killed or frozen before/after release; actual counters and no bonus attack",async()=>{
-  for(const k of ["before","after","death"] as const)await yiziCounterFixture(k);
+  for(const k of ["before","after","death"] as const){
+    const trace=(await yiziCounterFixture(k)).game.state.trace;
+    if(k==="after"){
+      const t=trace.find(t=>t.event==="ultimate-attack-settlement");
+      assert.equal((t?.data as {actualAttack:number}).actualAttack,0);
+      assert.equal((t?.data as {blockedByLaterEffect:boolean}).blockedByLaterEffect,true);
+      assert.equal((t?.data as {reason:string}).reason,"already_frozen");
+    }else assert.equal((trace.find(t=>t.event==="ultimate-noTarget")?.data as {reason:string}).reason,k==="death"?"absent":"already_frozen");
+  }
 });
 test("signed actual four outcomes for simian, duilian, once, tobe and yohaku; no invented reward",async()=>{
   for(const id of ["simian","duilian","once","tobe","yohaku"] as const)for(const o of outcomes){
@@ -77,7 +88,7 @@ test("no fake ready or unsupported wordcraft",async()=>{
 });
 test("committed trusted JSONL exact digest and accepted command replay",async()=>{
   const lines=readFileSync(new URL("./first-batch-ultimate-replay.jsonl",import.meta.url),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/);
-  assert.equal(lines.length,28);
+  assert.equal(lines.length,32);
   for(const l of lines){
     const {audit,sha256}=JSON.parse(l);
     assert.equal(createHash("sha256").update(JSON.stringify(audit)).digest("hex"),sha256);
@@ -163,3 +174,130 @@ test("real native step 3 terminal stops both pending releases and all further D1
   assert.deepEqual(await replayD1(a),a);
 });
 
+
+
+test("old battle terminal order: configuration without releasing does not skip the second lane",async()=>{
+  const results=[];
+  for(const ultimates of [undefined,["yizi",null],[null,null]] as const){
+    let now=1000;
+    const h=await D1Host.create({seed:77,hp:2,energy:30,rank:"D1",languages:["zh","en"],...(ultimates?{ultimates:[...ultimates] as ["yizi"|null,null]}:{}),
+      hands:[["nu02","nu02"],["nu02","nu02"]]},()=>now);
+    const c=[h.forSide(0),h.forSide(1)];
+    for(let r=1;r<=2;r++){
+      h.begin();
+      for(const s of [0,1] as const){
+        const q=c[s].send({op:"prepare",uid:c[s].view().own.hand[0].uid,choice:{slot:r===2&&s===1?2:1}}).question!;
+        const e=h.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);
+        now+=100;c[s].send({op:"answer",requestId:q.requestId,answer:(e.issued.q.answer+1)%4});
+      }
+      c[0].send({op:"commit"});c[1].send({op:"commit"});
+    }
+    const a=h.audit();
+    assert.deepEqual(a.game.state.players.map(p=>p.hp),[0,0]);
+    results.push(a.game.state.trace.filter(t=>t.round===2&&t.phase==="7-combat"));
+    assert.deepEqual(await replayD1(a),a);
+  }
+  assert.deepEqual(results[0],results[1]);assert.deepEqual(results[0],results[2]);
+});
+
+test("real yizi overflow >4; cap only the newly conferred pierce, no fabricated melee stats",async()=>{
+  const a=await reviewFixture("yizi-overflow"),trace=a.game.state.trace;
+  const t=trace.findIndex(t=>t.round===2&&t.event==="ultimate-first-attack");
+  assert.deepEqual(trace[t].data,{s:0,i:1,uid:6,base:3,bonus:4,n:7});
+  assert.equal(trace[t+1].event,"unit-damage");
+  assert.equal((trace[t+1].data as {hp:number}).hp,-6);
+  assert.equal(trace[t+3].event,"hero-damage");
+  assert.equal((trace[t+3].data as {n:number}).n,4);
+});
+
+test("real once: en12 pending -> arrived original base, en25 base no bonus, shared three-origin budget exhaustion",async()=>{
+  for(const [kind,n] of [["once-en12",4],["once-en25",2]] as const){
+    const a=await reviewFixture(kind);
+    const t=a.game.state.trace.filter(t=>t.round===2&&t.phase==="6.5-ultimate");
+    assert.deepEqual(t.find(e=>e.event==="extra")?.data,{s:0,origin:1,kind:"once",component:{type:"damage",slot:3,amount:n}});
+    assert.deepEqual(t.filter(e=>e.event==="unit-damage").map(e=>(e.data as {i:number}).i),[3]);
+    assert.ok(!t.some(e=>e.event==="hero-damage"));
+  }
+  const a=await reviewFixture("once-budget"),t=a.game.state.trace.filter(t=>t.round===2);
+  assert.deepEqual(a.game.state.budget,[[2,3,4],[]]);
+  assert.equal(t.filter(x=>x.event==="extra").length,3);
+  assert.ok(t.some(x=>x.event==="ultimate-component"&&(x.data as {reason:string}).reason==="budget_exhausted"));
+  assert.ok(t.some(x=>x.event==="ultimate-shield"&&(x.data as {i:number}).i===5));
+  assert.ok(!t.some(x=>x.phase==="6.5-ultimate"&&x.event==="unit-damage"));
+});
+
+/** White-box boundary fixture only. All readiness and releasedWindow come from
+ * actual paid D1 commands. The copied audit is not a real game/replay; only
+ * mutate condition(s) not reachable with currently bound cards to exercise
+ * the pure component rules (e.g. zero attack, both opponents already frozen). */
+async function isolatedBoundary(id:"simian"|"yizi"|"yohaku",prediction:"come"|"empty"="come"){
+  let now=1000;
+  const h=await D1Host.create({seed:77,hp:200,energy:30,rank:"D1",languages:[id==="yohaku"?"ja":"zh","en"],ultimates:[id,null],
+    hands:[["nu02","nu02","nu02","nu02","nu02","nu02","nu02"],["nu06","nu06"]]},()=>now);
+  const c=[h.forSide(0),h.forSide(1)];
+  const paid=(s:Side,choice:Choice)=>{
+    const q=c[s].send({op:"prepare",uid:c[s].view().own.hand[0].uid,choice}).question;
+    if(q){const e=h.audit().events.at(-1);assert.ok(e?.kind==="player"&&e.issued);now+=100;c[s].send({op:"answer",requestId:q.requestId,answer:e.issued.q.answer});}
+  };
+  h.begin();
+  for(let i=1;i<=5;i++){paid(0,{slot:i});if(new Set(c[0].view().own.words.map(w=>w.resourceClass)).size===3)break;}
+  c[0].send({op:"commit"});c[1].send({op:"commit"});
+  const words=c[0].view().own.words;
+  c[0].send({op:"compose",uids:["n","v","a"].map(k=>words.find(w=>w.resourceClass===k)!.uid)});
+  h.begin();
+  const planning=h.audit().game.state;
+  paid(1,{slot:1});paid(1,{slot:5});
+  c[0].send({op:"plan-ultimate",plan:id==="simian"?{slots:[1,5]}:id==="yohaku"?{slot:1,prediction}:{slot:1}});
+  for(const client of c)client.send({op:"commit"});
+  const active=h.audit().mid?.active;assert.ok(active);
+  const state=h.audit().game.state;
+  for(const s of [0,1] as const){
+    const q=c[s].view().mid!.question!;now+=100;
+    c[s].send({op:"mid-answer",windowId:q.windowId,requestId:q.requestId,answer:s===0?active.issued[s].q.answer:(active.issued[s].q.answer+1)%4});
+  }
+  const result=c[0].view().mid!.results[0];assert.equal(result.outcome,"full");
+  return {planning,state,result};
+}
+test("component boundary only: yizi rejects nonpositive standing attack in planning, reason ineligible after reveal",async()=>{
+  const {planning,state,result}=await isolatedBoundary("yizi");
+  at(planning,0,1)!.atk=0;
+  assert.throws(()=>planUltimate(planning,0,{slot:1}),/illegal-ultimate-plan/);
+  at(state,0,1)!.atk=0;
+  settleUltimate(state,result);
+  const t=state.trace.at(-1)!;
+  assert.equal(t.event,"ultimate-noTarget");assert.equal((t.data as {reason:string}).reason,"ineligible");
+});
+test("component boundary only: simian both frozen, full/weak/chaos one secondary damage, blocked redundant; unfrozen zero atk still eligible",async()=>{
+  const fixture=await isolatedBoundary("simian");
+  for(const outcome of outcomes){
+    const g=structuredClone(fixture.state);
+    at(g,1,1)!.frozen=true;at(g,1,5)!.frozen=true;
+    const before=g.trace.length;
+    settleUltimate(g,{...fixture.result,outcome});
+    const events=g.trace.slice(before);
+    assert.ok(!events.some(t=>t.event==="ultimate-freeze"));
+    const damage=events.filter(t=>t.event==="unit-damage");
+    assert.equal(damage.length,outcome==="blocked"?0:1);
+    if(outcome!=="blocked")assert.deepEqual(damage.map(t=>[(t.data as {i:number}).i,(t.data as {n:number}).n]),[[5,outcome==="full"?2:1]]);
+    else assert.equal((events.at(-1)!.data as {reason:string}).reason,"already_frozen");
+  }
+  const g=structuredClone(fixture.state);
+  at(g,1,1)!.atk=0;settleUltimate(g,fixture.result);assert.equal(at(g,1,1)!.frozen,true);
+  const single=structuredClone(fixture.state);
+  single.players[0].ultimate!.plan={slots:[1]};at(single,1,1)!.frozen=true;
+  const start=single.trace.length;settleUltimate(single,fixture.result);
+  assert.ok(!single.trace.slice(start).some(t=>t.event==="unit-damage"));
+});
+test("component boundary only: yohaku logs same shield, freeze and first-strike redundancies and ineligible attacks",async()=>{
+  const f=await isolatedBoundary("yohaku");
+  const a=at(f.state,0,1)!;a.frozen=true;grant(a,"shield");
+  at(f.state,1,1)!.frozen=true;at(f.state,1,1)!.newThisRound=true;f.state.snapshot=snapshot(f.state);
+  settleUltimate(f.state,f.result);
+  const labels=f.state.trace.filter(t=>t.event==="ultimate-component").map(t=>(t.data as {status:string}).status);
+  assert.deepEqual(labels,["freezeRedundant","shieldRedundant","attackModifierNoTarget"]);
+  const empty=await isolatedBoundary("yohaku","empty");
+  empty.state.players[1].board[0]=null;empty.state.snapshot=snapshot(empty.state);
+  grant(at(empty.state,0,1),"firstStrike");
+  settleUltimate(empty.state,empty.result);
+  assert.ok(empty.state.trace.some(t=>t.event==="ultimate-component"&&(t.data as {status:string}).status==="firstStrikeRedundant"));
+});
