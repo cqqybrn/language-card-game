@@ -1,7 +1,7 @@
 import {recordBaseTarget,nativeRecord,baseComponent,budgetAvailable,extra,borrowOrigins} from "../budget";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {KEYWORDS,type Keyword} from "../../content/first-batch";
-import { at, other, grant, keyword, def, empty, exists, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
+import { isFuture,at, other, grant, keyword, def, empty, exists, move, remove, word, random, log, type State, type Side, type Player, type Unit } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, wordTargets } from "../targeting";
 import { self, bonus, type Handler, type UnitContext } from "../handler-api";
@@ -21,7 +21,7 @@ const permanent=(units:readonly (Unit|null)[])=>KEYWORDS.filter(k=>units.some(u=
 /** Include known, paid allied placements, never newly covered opponent cards or speculative effects. */
 function plannedKeywords(own:Readonly<Player>,slot:number,round:number):Keyword[]{
   const board=own.board.map(u=>u?[...u.keywords]:[]);
-  for(const p of [...own.futures.filter(p=>p.round===round),...own.plans.filter(p=>!def(p.card.id).mechanics.includes("future"))]){
+  for(const p of [...own.futures.filter(p=>p.round===round),...own.plans.filter(p=>!isFuture(p.card))]){
     const d=def(p.card.id),i=p.choice.slot;if(d.type!=="minion"||i===undefined)continue;
     const printed=d.forms?.[p.choice.form??0]?.keywords??d.keywords;
     const keys:Keyword[]=[...printed,...(p.card.affixes.some(a=>a.id==="en01")?["firstStrike" as const]:[]),...(p.card.affixes.some(a=>a.id==="en04")?["pierce" as const]:[])];

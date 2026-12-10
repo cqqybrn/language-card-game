@@ -1,4 +1,4 @@
-import {at,other,exists,def,keyword,grant,random,log,handHasSpace,affixHandHasSpace,type State,type Side,type Unit} from "./state";
+import {at,other,exists,def,keyword,grant,random,log,handHasSpace,affixHandHasSpace,isFuture,consumeComposition,type State,type Side,type Unit} from "./state";
 import {legalEnemy} from "./targeting";
 import {damage} from "./combat";
 import {freezeStructuralAffixes,structuralAffixHosts} from "./affix";
@@ -25,7 +25,7 @@ const defs={
 const sides=[0,1] as const;
 function ownPossible(g:State,s:Side,i:number){
   const p=g.players[s];
-  return exists(g,s,i)&&(!!at(g,s,i)||p.plans.some(x=>x.choice.slot===i&&def(x.card.id).type==="minion"&&!def(x.card.id).mechanics.includes("future"))||
+  return exists(g,s,i)&&(!!at(g,s,i)||p.plans.some(x=>x.choice.slot===i&&def(x.card.id).type==="minion"&&!isFuture(x.card))||
     p.futures.some(x=>x.round===g.round&&x.choice.slot===i&&def(x.card.id).type==="minion"));
 }
 /** Inspect only own standing and paid placement plans, in actual placement order.
@@ -34,7 +34,7 @@ function ownAttackPossible(g:State,s:Side,i:number){
   if(!exists(g,s,i))return false;
   const p=g.players[s];
   let attack=at(g,s,i)?.atk??0;
-  for(const play of [...p.futures.filter(x=>x.round===g.round),...p.plans.filter(x=>!def(x.card.id).mechanics.includes("future"))]){
+  for(const play of [...p.futures.filter(x=>x.round===g.round),...p.plans.filter(x=>!isFuture(x.card))]){
     const d=def(play.card.id);if(play.choice.slot!==i||d.type!=="minion")continue;
     const amount=d.forms?.[play.choice.form??0]?.atk??d.atk??0;
     attack=d.mechanics.includes("merge")?attack+amount:amount;
@@ -87,7 +87,7 @@ export function composeUltimate(g:State,s:Side,ids:number[]){
   if(selected.some(w=>!w))throw Error("illegal-composition");
   const normal=selected.filter(w=>w!.resourceClass!=="w").map(w=>w!.resourceClass);
   if(new Set(normal).size!==normal.length)throw Error("illegal-composition");
-  p.words=p.words.filter(w=>!ids.includes(w.uid));u.readyRound=g.round+1;
+  consumeComposition(g,s,ids);u.readyRound=g.round+1;
   log(g,"ultimate-compose",{s,id:u.id,words:selected,readyRound:u.readyRound});
 }
 export function releaseQueue(g:State):Release[]{

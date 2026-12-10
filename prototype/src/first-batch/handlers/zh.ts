@@ -2,7 +2,7 @@ import {KEYWORDS,type Keyword} from "../../content/first-batch";
 import {deckMerges,resolveSelection,type CandidateContext,type CandidateValue} from "../candidates";
 import {takeDeck} from "../generation";
 import {copyOrigin,extra,nativeRecord} from "../budget";
-import {at,other,findUnit,grant,keyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,type State,type Side,type Unit} from "../state";
+import {isFuture,at,other,findUnit,grant,keyword,def,empty,summon,locate,move,merge,random,log,exists,open,reserved,nearest,effectiveOrigins,type State,type Side,type Unit} from "../state";
 import {damage,hero} from "../combat";
 import {adjacent,legalEnemy,select,directionalSlot} from "../targeting";
 import {self,bonus,type Handler,type Context,type PlanContext} from "../handler-api";
@@ -44,7 +44,7 @@ function plannedKeywords(c:CandidateContext):Keyword[]{
   const slot=c.choice.target!,existing=c.own.board[slot-1];
   let keys=existing?[...existing.keywords,...KEYWORDS.filter(k=>(existing.temporary[k]??0)>=c.round)]:[];
   let origins=existing?[...existing.origins]:[],ids=existing?[...existing.ids]:[];
-  const plays=[...c.own.futures.filter(p=>p.round===c.round),...c.own.plans.filter(p=>!def(p.card.id).mechanics.includes("future"))];
+  const plays=[...c.own.futures.filter(p=>p.round===c.round),...c.own.plans.filter(p=>!isFuture(p.card))];
   for(const p of plays){
     const d=def(p.card.id);if(d.type!=="minion"||p.choice.slot!==slot)continue;
     const printed:Keyword[]=[...(d.forms?.[p.choice.form??0]?.keywords??d.keywords)];
@@ -116,7 +116,7 @@ export const ZH_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     // belongs only to the exact actual UID originally placed by that play.
     if(g.trace.some(t=>t.round===g.round&&t.event==="zh09-afterCombat"&&(t.data as {uid:number}).uid===u.uid))return;
     log(g,"zh09-afterCombat",{s,uid:u.uid});
-    const origins=u.origins.map(origin=>nativeRecord(g,origin)).filter(r=>r?.side===s&&r.play.card.id==="zh09");
+    const origins=effectiveOrigins(u,"zh09").map(origin=>nativeRecord(g,origin)).filter(r=>r?.side===s&&r.play.card.id==="zh09");
     for(const r of origins){
       const i=locate(g,s,u.uid)||slot,p=r!.play;
       const pool=adjacent(i).filter(j=>empty(g,s,j));

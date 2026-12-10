@@ -1,4 +1,4 @@
-import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, nearest, snapshot, open, exists, log, def, draw, random, word, type State, type Side, type Play } from "./state";
+import { at, other, findUnit, exactUnit, effectiveOrigins, grant, has, unit, merge, snapshot, open, exists, log, def, draw, random, word, isFuture, reserved, returnPaid, retryReturns, trimWords, type State, type Side, type Play } from "./state";
 import { HANDLERS, type Context } from "./handlers";
 import { combat } from "./combat";
 import {affixPlacement,affixBefore,affixAfter} from "./affix";
@@ -22,6 +22,7 @@ export function startRound(g:State,energy:number) {
     if(p.ultimate)delete p.ultimate.plan;
     p.lastHistory=p.history;p.history=[];if(p.discount&&p.discount.round<g.round)delete p.discount;
     for(const u of p.board)if(u){u.newThisRound=false;u.frozen=false;u.extra=false;}
+    retryReturns(g,s);
     if(a.hp<=b.hp-6&&a.count<=b.count){draw(p);word(g,s,random(g,["n","v","a"] as const)!);p.heroShield=true;log(g,"backwater",{s});}
   }
   unitPhase(g,"roundStart");
@@ -32,19 +33,19 @@ export function resolve(g:State) {
   phase(g,"1-placement");
   for(const s of order(g)){
     const p=g.players[s];const arrivals=p.futures.filter(x=>x.round===g.round);p.futures=p.futures.filter(x=>x.round!==g.round);
-    plays[s]=[...arrivals,...p.plans.filter(x=>!def(x.card.id).mechanics.includes("future"))];
-    for(const x of p.plans.filter(x=>def(x.card.id).mechanics.includes("future"))){p.futures.push({...x,round:g.round+1,arrival:true,futureStatus:"pending"});log(g,"future-reserved",{s,uid:x.card.uid});}
+    plays[s]=[...arrivals,...p.plans.filter(x=>!isFuture(x.card))];
+    for(const x of p.plans.filter(x=>isFuture(x.card))){p.futures.push({...x,round:g.round+1,arrival:true,futureStatus:"pending"});log(g,"future-reserved",{s,uid:x.card.uid});}
     for(const x of plays[s]){
       if(def(x.card.id).type!=="minion")continue;
       let i=x.choice.slot!;
       if(!open(g,s,i)){
         const otherSlots=new Set(plays[s].filter(y=>y!==x&&def(y.card.id).type==="minion").map(y=>y.choice.slot));
-        const fallback=[1,2,3,4,5,6].filter(j=>open(g,s,j)&&!at(g,s,j)&&!otherSlots.has(j)&&!p.futures.some(z=>z.choice.slot===j)).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)||a-b)[0];
-        if(fallback===undefined){x.futureStatus="failed";p.hand.push(x.card);log(g,"future-return",{s,uid:x.card.uid});continue;}i=fallback;
+        const fallback=[1,2,3,4,5,6].filter(j=>open(g,s,j)&&!at(g,s,j)&&!otherSlots.has(j)&&!reserved(g,s,j)).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)||a-b)[0];
+        if(fallback===undefined){returnPaid(g,s,x);continue;}i=fallback;
       }
       const u=unit(g,x),old=at(g,s,i);
       if(old&&def(x.card.id).mechanics.includes("merge"))merge(u,old);
-      p.board[i-1]=u;x.unitUid=u.uid;x.choice.slot=i;
+      p.board[i-1]=u;trimWords(g,s);x.unitUid=u.uid;x.choice.slot=i;
       if(x.arrival&&has(g,s,"en15"))grant(u,"shield");
       HANDLERS[x.card.id]?.placement?.({g,side:s,play:x,four:false,ownCount:0});
       affixPlacement(g,s,x);
@@ -58,9 +59,9 @@ export function resolve(g:State) {
   g.snapshotSix=[exists(g,0,6),exists(g,1,6)];log(g,"snapshot",{board:g.snapshot,six:g.snapshotSix});
   const forced=new Set<number>();
   const ctx=(s:Side,p:Play):Context=>({g,side:s,play:p,four:g.snapshot![s].filter(Boolean).length===4,ownCount:g.snapshot![s].filter(Boolean).length,
-    roundPlays:plays[s],forceHit:uid=>{if(plays[s].some(q=>q.card.uid===uid)){forced.add(uid);log(g,"force-guess",{s,uid});}}});
+    roundPlays:plays[s],forceHit:uid=>{if(plays[s].some(q=>q.card.uid===uid&&q.futureStatus!=="failed")){forced.add(uid);log(g,"force-guess",{s,uid});}}});
   const yomi=(p:Play)=>def(p.card.id).mechanics.some(x=>x==="yomiCome"||x==="yomiEmpty");
-  const active=(s:Side,p:Play)=>def(p.card.id).type==="spell"||!!findUnit(g,s,p.unitUid);
+  const active=(s:Side,p:Play)=>p.futureStatus!=="failed"&&(def(p.card.id).type==="spell"||!!findUnit(g,s,p.unitUid));
   phase(g,"3-ordinary");
   for(const s of order(g))for(const p of plays[s])if(active(s,p)){
     if(p.arrival)p.futureStatus="arrived";
@@ -75,7 +76,7 @@ export function resolve(g:State) {
   }
   phase(g,"4-yomi-decide");
   const guesses:Context[]=[];
-  for(const s of order(g))for(const p of plays[s])if(yomi(p)){
+  for(const s of order(g))for(const p of plays[s])if(yomi(p)&&p.futureStatus!=="failed"){
     const i=p.choice.slot??p.choice.target!;
     const e=g.snapshot![other(s)][i-1];
     const hit=(i<=5||g.snapshotSix![other(s)])&&(forced.has(p.card.uid)||(def(p.card.id).mechanics.includes("yomiCome")?!!e?.fresh:!e));
@@ -98,7 +99,7 @@ export function finishRound(g:State){
   }
   delete g.zh13Sources;
   g.priority=[];
-  for(const p of g.players){p.heroShield=false;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)delete u.temporary[k as keyof typeof u.temporary];}}
+  for(const p of g.players){p.heroShield=false;if(g.players.some(q=>q.hp<=0))delete p.pendingReturns;for(const u of p.board)if(u){for(const [k,t] of Object.entries(u.temporary))if(t<=g.round)delete u.temporary[k as keyof typeof u.temporary];}}
   clearUltimateRound(g);
   phase(g,"settled");log(g,"settled",{players:g.players,rng:g.rng});
 }

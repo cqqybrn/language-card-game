@@ -1,4 +1,4 @@
-import { at, other, keyword, remove, log, exists, deathDefinition, type State, type Side, type Unit } from "./state";
+import { at, other, keyword, remove, log, exists, deathDefinition, trimWords, type State, type Side, type Unit } from "./state";
 export function hero(g:State,s:Side,n:number){if(n<=0)return;const p=g.players[s];if(p.heroShield){p.heroShield=false;log(g,"hero-shield",{s,n});return;}p.hp-=n;log(g,"hero-damage",{s,n,hp:p.hp});}
 export function damage(g:State,s:Side,i:number,n:number):number {
   const u=at(g,s,i);if(!u||n<=0)return 0;
@@ -10,7 +10,7 @@ export function damage(g:State,s:Side,i:number,n:number):number {
 function lethal(g:State,s:Side,i:number,u:Unit){
   if(keyword(g,u,"reborn")){remove(u,"reborn");u.hp=1;log(g,"reborn",{s,i,uid:u.uid});return false;}
   const d=deathDefinition(u);if(d)g.players[s].dead.push({uid:u.uid,...d});
-  g.players[s].board[i-1]=null;log(g,"death",{s,i,uid:u.uid});return true;
+  g.players[s].board[i-1]=null;trimWords(g,s);log(g,"death",{s,i,uid:u.uid});return true;
 }
 /** Destruction is not damage: no shield check, no overflow, one death/reborn
  * resolution. Optional expected UID prevents chasing later occupants. */

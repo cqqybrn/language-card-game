@@ -1,15 +1,18 @@
-import {AFFIX_IDS} from "../affix";
+import {AFFIX_IDS,structuralAttach,attachNativeFree} from "../affix";
 import {resolveSelection,type CandidateValue} from "../candidates";
 import {generationPool,generated,legalDefinition,deckPool,evolveFromDeck} from "../generation";
 import {extra,budgetAvailable} from "../budget";
-import { at, exists, other, grant, def, has, nearest, random, log, uid, type State, type Side, type Play, type Unit, type Player } from "../state";
+import { at, exists, other, grant, def, has, nearest, random, log, uid, isFuture, playIdentity, type State, type Side, type Play, type Unit, type Player, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy, select, priorityLegal } from "../targeting";
 import { self, bonus, type Handler } from "../handler-api";
 const affixes=(profession:"zh"|"en"|"ja"|undefined="en"):CandidateValue[]=>
   generationPool(profession,d=>AFFIX_IDS.includes(d.id as typeof AFFIX_IDS[number])).map(id=>({kind:"definition",id}));
 const countAffixes=(hand:readonly Play["card"][])=>hand.filter(x=>def(x.id).type==="affix").length;
-const memoirPool=(g:State,s:Side)=>g.players[s].lastHistory.filter(r=>legalDefinition(r.card.id,g.players[s].profession??"en")&&budgetAvailable(g,s,r.card.uid));
+const memoirPool=(g:State,s:Side)=>g.players[s].lastHistory.filter(r=>legalDefinition(r.card.id,g.players[s].profession??"en")&&budgetAvailable(g,s,playIdentity(r)));
+const handPick=(c:Card):CandidateValue=>({kind:"hand",uid:c.uid,id:c.id});
+const newtonPool=(own:Readonly<Player>,exclude:number)=>own.hand.filter(c=>c.uid!==exclude&&c.cost>=3&&def(c.id).type!=="affix"&&!isFuture(c)&&!def(c.id).mechanics.includes("past")).map(handPick);
+const byronPool=(own:Readonly<Player>,host:Card)=>own.attaches>=2?[]:own.hand.filter(a=>a.uid!==host.uid&&structuralAttach(a,host)).map(handPick);
 const discountTypes=(own:Readonly<Player>,excludedUid?:number)=>[...new Set(own.lastHistory.map(x=>def(x.card.id).type))]
   .filter((x):x is "spell"|"minion"=>x!=="affix"&&own.hand.some(h=>h.uid!==excludedUid&&h.cost>=2&&def(h.id).type!=="affix"&&def(h.id).type!==x));
 export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
@@ -34,11 +37,11 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
   },
   en10:{
     validate:c=>{const pool=memoirPool(c.g,c.side);if(!pool.length)return "no-history";
-      if(c.choice.historyUid!==undefined&&!pool.some(r=>r.card.uid===c.choice.historyUid))return "illegal-history-uid";
+      if(c.choice.historyUid!==undefined&&!pool.some(r=>playIdentity(r)===c.choice.historyUid))return "illegal-history-uid";
     },
     ordinary:c=>{const {g,side:s,play:p}=c,pool=memoirPool(g,s);
-      const pick=select(g,pool,p.correct?pool.find(r=>r.card.uid===p.choice.historyUid):undefined);
-      if(pick)extra(g,s,pick.card.uid,"copy",{type:"handCopy"});else log(g,"no-target",{s,id:p.card.id});
+      const pick=select(g,pool,p.correct?pool.find(r=>playIdentity(r)===p.choice.historyUid):undefined);
+      if(pick)extra(g,s,playIdentity(pick),"copy",{type:"handCopy"});else log(g,"no-target",{s,id:p.card.id});
     }
   },
   en22:bonus("firstStrike"),
@@ -51,8 +54,27 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     const t=select(g,pool,p.correct?p.choice.historyType:undefined);if(t)own.discount={round:g.round+1,type:t==="minion"?"spell":"minion"};else grant(self(c),"shield");
   }},
   en18:{ordinary:c=>{if(c.play.card.affixes.length)hero(c.g,other(c.side),c.play.correct?2:1);}},
+  en17:{
+    candidates:c=>({pool:newtonPool(c.own,c.card.uid),count:1}),
+    ordinary:c=>{const {g,side:s,play:p}=c,own=g.players[s],pool=newtonPool(own,p.card.uid);
+      const pick=resolveSelection(g,pool,1,p.correct?p.selection:undefined)[0];
+      const target=pick?.kind==="hand"?own.hand.find(x=>x.uid===pick.uid):undefined;
+      if(!target){grant(self(c),"shield");return;}
+      target.future=true;target.cost-=2;log(g,"instance-future",{s,uid:target.uid,cost:target.cost});
+    }
+  },
   en19:{ordinary:c=>{const i=c.play.choice.target!;if(priorityLegal(c.g,c.side,i)&&!c.g.priority.some(m=>m.side===c.side&&m.slot===i))c.g.priority.push({side:c.side,slot:i,correct:c.play.correct});else log(c.g,"priority-no-target",{side:c.side,slot:i});}},
   en20:{afterHeroAttack:c=>{const a=random(c.g,c.g.players[c.side].hand.filter(x=>x.cost>0&&def(x.id).type==="affix"));if(a){a.cost=0;log(c.g,"affix-zero",{side:c.side,uid:a.uid});}}},
+  en21:{
+    candidates:c=>({pool:byronPool(c.own,c.card),count:1}),
+    paid:(g,s,p,frozen)=>{
+      const legal=byronPool(g.players[s],p.card).filter(v=>frozen.some(f=>f.kind==="hand"&&v.kind==="hand"&&v.uid===f.uid&&v.id===f.id));
+      const pick=resolveSelection(g,legal,1,p.correct?p.selection:undefined)[0];
+      const a=pick?.kind==="hand"?g.players[s].hand.find(x=>x.uid===pick.uid):undefined;
+      if(!a||!attachNativeFree(g,s,a,p.card))p.autoAffixFallback=true;
+    },
+    placement:c=>{if(c.play.autoAffixFallback)grant(self(c),"firstStrike",c.g.round);}
+  },
   en23:{
     validate:c=>{const t=c.choice.bonusTarget;if(t!==undefined&&(!adjacent(c.choice.slot!).includes(t)||!exists(c.g,other(c.side),t)))return "illegal-neighbor";},
     ordinary:c=>{const {g,side:s,play:p}=c,e=other(s),i=p.baseTargetSlot??p.choice.slot!;
@@ -91,6 +113,7 @@ export const EN_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
     g.players[s].board[i-1]=creation;
     log(g,"summon",{s,i,u:creation});
   }},
+  en27:{},
   en29:{ordinary:c=>{if(c.play.correct)grant(self(c),"shield",c.g.round);},
     afterCombat:({g,side:s,unit:u,slot})=>{
       const entry=g.players[s].allHistory.find(r=>r.card.id==="en29"&&u.origins.includes(r.card.uid));

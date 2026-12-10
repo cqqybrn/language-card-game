@@ -1,5 +1,5 @@
 import { resolveSelection, type CandidateContext, type CandidateValue } from "../candidates";
-import { at, other, grant, keyword, def, has, exists, flip, log, random, type Unit, type Card } from "../state";
+import { isFuture,at, other, grant, keyword, def, has, exists, flip, log, random, type Unit, type Card } from "../state";
 import { damage, hero } from "../combat";
 import { adjacent, legalEnemy } from "../targeting";
 import { self, type Context, type Handler } from "../handler-api";
@@ -41,7 +41,7 @@ function guessedDamage(c:Context,n:number,spill=false){
 function ownSlots(c:CandidateContext){
   const result=c.own.board.map(u=>u?.uid);
   for(const p of [...c.own.futures.filter(p=>p.round===c.round),...c.own.plans])
-    if(def(p.card.id).type==="minion"&&(p.arrival||!def(p.card.id).mechanics.includes("future")))result[p.choice.slot!-1]=p.card.uid;
+    if(def(p.card.id).type==="minion"&&(p.arrival||!isFuture(p.card)))result[p.choice.slot!-1]=p.card.uid;
   if(def(c.card.id).type==="minion")result[c.choice.slot!-1]=c.card.uid;
   return result;
 }
@@ -177,7 +177,7 @@ export const JA_HANDLERS:Readonly<Partial<Record<string,Handler>>> = {
       if(own.board.some((u,j)=>u?.uid===uid&&(i===undefined||i===j+1)&&exists(c.g,c.side,j+1)))return;
       const legalPlan=(p:typeof own.plans[number])=>p.card.uid===uid&&(i===undefined||p.choice.slot===i)&&
         p.choice.slot!==undefined&&exists(c.g,c.side,p.choice.slot)&&def(p.card.id).type==="minion";
-      if(own.plans.some(p=>legalPlan(p)&&!def(p.card.id).mechanics.includes("future"))||
+      if(own.plans.some(p=>legalPlan(p)&&!isFuture(p.card))||
         own.futures.some(p=>legalPlan(p)&&p.round===c.g.round))return;
       return "illegal-ally-uid";
     },

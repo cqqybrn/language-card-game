@@ -1,4 +1,4 @@
-import {log,at,other,empty,uid,keyword,grant,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,type State,type Side,type Unit,type Play} from "./state";
+import {log,at,other,empty,uid,keyword,grant,card,def,components,realComponent,verifiedPermanentKeywords,effectiveOrigins,findUnit,nearest,handHasSpace,affixHandHasSpace,playIdentity,type State,type Side,type Unit,type Play} from "./state";
 import {damage} from "./combat";
 import {adjacent,legalEnemy,priorityUseful} from "./targeting";
 import {legalDefinition} from "./generation";
@@ -14,8 +14,8 @@ export type Component=
 export type NativeRecord={side:Side;origin:number;play:Play;status:"actual"|"pending"|"arrived"};
 export function nativeRecords(g:State,s:Side,includePending=false):NativeRecord[]{
   const p=g.players[s];
-  return [...p.allHistory.map(play=>({side:s,origin:play.card.uid,play,status:play.arrival?"arrived" as const:"actual" as const})),
-    ...(includePending?p.futures.map(play=>({side:s,origin:play.card.uid,play,status:"pending" as const})):[])];
+  return [...p.allHistory.filter(play=>play.futureStatus!=="failed").map(play=>({side:s,origin:playIdentity(play),play,status:play.arrival?"arrived" as const:"actual" as const})),
+    ...(includePending?p.futures.filter(play=>play.futureStatus!=="failed").map(play=>({side:s,origin:playIdentity(play),play,status:"pending" as const})):[])];
 }
 export function nativeRecord(g:State,origin:number,includePending=false){
   return ([0,1] as const).flatMap(s=>nativeRecords(g,s,includePending)).find(x=>x.origin===origin);
@@ -26,7 +26,7 @@ export function budgetAvailable(g:State,s:Side,origin:number){
 export function recordBaseTarget(g:State,s:Side,p:Play,slot:number){
   p.baseTargetSlot=slot;
   for(const h of [g.players[s].history,g.players[s].allHistory])
-    for(const r of h)if(r.card.uid===p.card.uid)r.baseTargetSlot=slot;
+    for(const r of h)if(playIdentity(r)===playIdentity(p))r.baseTargetSlot=slot;
 }
 const DAMAGE:Readonly<Record<string,number>>={en12:5,en23:1,en25:2};
 export function reShieldTargets(g:State,s:Side,p:Play){
@@ -52,7 +52,7 @@ export function baseComponent(g:State,s:Side,r:NativeRecord,kind:"replay"|"borro
 }
 function copyHost(g:State,s:Side,p:Play){
   const u=findUnit(g,s,p.card.uid);
-  return u&&effectiveOrigins(u,p.card.id).includes(p.card.uid)?u:null;
+  return u&&effectiveOrigins(u,p.card.id).includes(playIdentity(p))?u:null;
 }
 /** Resolve the chargeable original before selection (never invent a paid
  * origin for an ordinary summoned token). A pure copy cannot be a source.
@@ -71,8 +71,8 @@ export function copyOrigin(g:State,s:Side,source:Unit|null,host:Play,size:1|2,ch
     if(r?.side!==s||part.kind==="native"&&r.play.card.id!==part.id)continue;
     return !checkBudget||budgetAvailable(g,s,r.origin)?r.origin:undefined;
   }
-  if(size!==2||host.card.id!=="zh24"||!parts.some(c=>c.kind==="generated"))return undefined;
-  const r=nativeRecord(g,host.card.uid);
+  if(parts.some(realComponent)||size!==2||host.card.id!=="zh24"||!parts.some(c=>c.kind==="generated"))return undefined;
+  const r=nativeRecord(g,playIdentity(host));
   return r?.side===s&&r.play.round===g.round&&copyHost(g,s,host)&&(!checkBudget||budgetAvailable(g,s,r.origin))?r.origin:undefined;
 }
 export function extra(g:State,s:Side,origin:number,kind:ExtraKind,component:Component){
@@ -135,7 +135,7 @@ export function replayBase(g:State,s:Side,origin:number,kind:"replay"|"borrow"|"
  * standing originals and actual history, not the opponent's plans. */
 export function borrowOrigins(g:State,s:Side):number[]{
   const e=other(s);
-  return g.players[e].board.flatMap(u=>u&&!u.token?u.origins.filter(origin=>{
+  return g.players[e].board.flatMap(u=>u&&!u.token?effectiveOrigins(u,"nu04").filter(origin=>{
     const r=nativeRecord(g,origin);return r?.side===e&&u.ids.includes(r.play.card.id)&&r.play.card.id==="nu04"&&r.play.baseTargetSlot!==undefined;
   }):[]);
 }

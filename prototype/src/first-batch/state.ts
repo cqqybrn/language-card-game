@@ -11,8 +11,10 @@ export const def = (id: DesignId): CardBlueprint => {
   return card;
 };
 export type Choice = { slot?: number; target?: number; bonusTarget?: number; targetUid?: number; form?: 0 | 1; historyType?: "spell" | "minion"; affixTarget?: number; repeatTarget?: number; targets?: number[]; targetUids?: number[]; direction?: "left"|"right"; wordUid?: number; wordClass?: WC; historyUid?: number; keywords?: Keyword[] };
-export type Affix = { id: DesignId; correct: boolean };
-export type Card = { uid: number; id: DesignId; cost: number; affixes: Affix[] };
+export type Affix = { id: DesignId; correct: boolean; uid?:number };
+export type Card = { uid: number; id: DesignId; cost: number; affixes: Affix[]; future?:true };
+/** Instance tense, never a mutation of the blueprint. */
+export function isFuture(c:Pick<Card,"id"|"future">){return c.future===true||def(c.id).mechanics.includes("future");}
 /** Stable constituent provenance. A plain unmerged unit has one implicit
  * constituent; a merge/evolution materializes the list. Token UID is never
  * an original paid play UID. */
@@ -22,13 +24,19 @@ export type Unit = {
   keywords: Keyword[]; temporary: Partial<Record<Keyword, number>>; extra: boolean; frozen: boolean;
   newThisRound: boolean; form?: 0 | 1; token?: boolean; copied?:true; components?:UnitComponent[]; verifiedPermanent?:Keyword[];
 };
-export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; futureStatus?: "pending"|"arrived"|"failed" };
+export type Play = { card: Card; choice: Choice; correct: boolean; round: number; arrival: boolean; unitUid?: number; selection?: CandidateValue[]; baseTargetSlot?: number; publicOrigins?: number[]; futureStatus?: "pending"|"arrived"|"failed"; playUid?:number; autoAffixFallback?:true };
+/** A first attempt keeps the historic numeric identity; a retried paid
+ * action allocates a new origin. Physical card/entity/component UIDs stay
+ * independent of the native history key; components().playUid is authoritative. */
+export const playIdentity=(p:Play)=>p.playUid??p.card.uid;
+export type PendingReturn={card:Card;playUid:number;reason:"closed-slot"};
 export type Word = { uid: number; resourceClass: WC | "w"; sourceClass?: WC; questionId?: string };
 export type Player = {
   profession?: Profession; hp: number; energy: number; hand: Card[]; deck: Card[]; board: (Unit | null)[];
   words: Word[]; streak: number; asked: number; right: number;
   plans: Play[]; futures: Play[]; history: Play[]; lastHistory: Play[];
   allHistory: Play[]; dead: {uid:number;id:DesignId;cost:number;atk:number;hp:number}[];
+  pendingReturns?:PendingReturn[]; failedPlays?:Play[];
   committed: boolean; attaches: number; exchanged: boolean; freeAffix: boolean; heroShield: boolean;
   discount?: {round:number; type:"spell"|"minion"};
   ultimate?: {id:UltimateId;readyRound?:number;plan?:UltimatePlan;affixCandidates?:readonly DesignId[];releasedWindow?:string};
@@ -118,7 +126,7 @@ export function grant(u:Unit|null,k:Keyword,until?:number,origin:"ordinary"|"ext
   if(!u.keywords.includes(k)){u.keywords.push(k);delete u.temporary[k];}
   storeEvidence(u,origin==="ordinary"?[...previous,k]:previous);
 }
-export function keyword(g:State,u:Unit,k:Keyword) {return u.keywords.includes(k)||(u.temporary[k]??0)>=g.round;}
+export function keyword(g:State,u:Unit,k:Keyword) {const until=u.temporary[k];return u.keywords.includes(k)||until!==undefined&&until>0&&until>=g.round;}
 export function remove(u:Unit,k:Keyword){
   const previous=verifiedPermanentKeywords(u);
   u.keywords=u.keywords.filter(x=>x!==k);delete u.temporary[k];
@@ -127,14 +135,15 @@ export function remove(u:Unit,k:Keyword){
 export function unit(g:State,p:Play):Unit {
   const d=def(p.card.id), f=d.forms?.[p.choice.form??0],hp=f?.hp??d.hp!, atk=f?.atk??d.atk!;
   const u:Unit={uid:p.card.uid,origins:[p.card.uid],ids:[d.id],id:d.id,atk,hp,maxHp:hp,keywords:[],temporary:{},extra:false,frozen:false,newThisRound:!p.arrival,form:d.forms?p.choice.form??0:undefined};
+  if(p.playUid!==undefined)u.components=[{uid:u.uid,id:d.id,kind:"native",playUid:p.playUid,...(u.form!==undefined?{form:u.form}:{})}];
   resetPermanentKeywords(u,f?.keywords??d.keywords);return u;
 }
 export function merge(a:Unit,b:Unit) {
   const verified=[...verifiedPermanentKeywords(a),...verifiedPermanentKeywords(b)];
   const parts=[...components(a),...components(b)].map(c=>({...c}));
   // Existing native arrays already encode the simple one-to-one mapping.
-  // Explicitly retain every mixed, evolved or alternate-form constituent.
-  if(parts.some(c=>c.kind!=="native"||c.form!==undefined))a.components=parts;
+  // Explicitly retain every mixed, evolved, alternate-form or retried constituent.
+  if(parts.some(c=>c.kind!=="native"||c.form!==undefined||c.playUid!==c.uid))a.components=parts;
   if(parts.every(c=>!realComponent(c)))a.token=true;
   else if(a.token) a.token=false;
   a.origins.push(...b.origins);a.ids.push(...b.ids);a.atk+=b.atk;a.hp+=b.hp;a.maxHp+=b.maxHp;a.frozen||=b.frozen;a.extra||=b.extra;
@@ -142,7 +151,7 @@ export function merge(a:Unit,b:Unit) {
   storeEvidence(a,verified,parts.some(c=>c.kind==="copy")&&parts.some(c=>c.kind!=="copy"));
   for(const [k,t] of Object.entries(b.temporary))grant(a,k as Keyword,t);
 }
-export function reserved(g:State,s:Side,i:number){return g.players[s].futures.some(p=>p.choice.slot===i&&def(p.card.id).type==="minion");}
+export function reserved(g:State,s:Side,i:number){return g.players[s].futures.some(p=>p.choice.slot===i&&isFuture(p.card)&&def(p.card.id).type==="minion");}
 export function empty(g:State,s:Side,i:number){return open(g,s,i)&&!at(g,s,i)&&!reserved(g,s,i);}
 export function nearest(g:State,s:Side,from:number) {return [1,2,3,4,5,6].filter(i=>empty(g,s,i)).sort((a,b)=>Math.abs(a-from)-Math.abs(b-from)||a-b)[0];}
 export function summon(g:State,s:Side,i:number,kind:"ink"|"tiger"|"walker",atk:number,hp:number){
@@ -164,7 +173,16 @@ export function snapshot(g:State):Snapshot {
   const side=(s:Side)=>Object.freeze(g.players[s].board.map(u=>u?Object.freeze({uid:u.uid,fresh:u.newThisRound,ids:Object.freeze([...u.ids])}):null));
   return Object.freeze([side(0),side(1)] as const);
 }
-export function word(g:State,s:Side,c:WC,questionId?:string){const p=g.players[s],cap=6+(has(g,s,"en27")?2:0);
+export function wordCap(g:State,s:Side){return 6+(has(g,s,"en27")?2:0);}
+/** Shrinking an aura preserves the oldest actual instances, unlike the
+ * established ordinary award-at-cap rule. */
+export function trimWords(g:State,s:Side){const p=g.players[s],cap=wordCap(g,s);if(p.words.length>cap){const removed=p.words.splice(cap);log(g,"word-cap-shrink",{s,cap,removed});}}
+export function consumeComposition(g:State,s:Side,ids:readonly number[]){const p=g.players[s];
+  const keep=has(g,s,"en27")?random(g,ids):undefined;
+  p.words=p.words.filter(w=>!ids.includes(w.uid)||w.uid===keep);
+  if(keep!==undefined)log(g,"composition-retained",{s,uid:keep});
+}
+export function word(g:State,s:Side,c:WC,questionId?:string){const p=g.players[s],cap=wordCap(g,s);
   while(p.words.length>=cap)p.words.shift();p.words.push({uid:uid(g),resourceClass:c,...(questionId?{sourceClass:c,questionId}:{})});
 }
 /** First-batch total hand cap confirmed by 52cc08c; paid plans, word
@@ -175,4 +193,19 @@ export function handHasSpace(p:Pick<Player,"hand">){return p.hand.length<HAND_CA
 export function affixHandHasSpace(p:Pick<Player,"hand">){
   return handHasSpace(p)&&p.hand.filter(c=>def(c.id).type==="affix").length<AFFIX_HAND_CAP;
 }
-export function draw(p:Player){if(!handHasSpace(p)||p.deck[0]&&def(p.deck[0].id).type==="affix"&&!affixHandHasSpace(p))return;const c=p.deck.shift();if(c)p.hand.push(c);}
+export function canReceive(p:Pick<Player,"hand">,c:Pick<Card,"id">){return def(c.id).type==="affix"?affixHandHasSpace(p):handHasSpace(p);}
+export function draw(p:Player){if(!p.deck[0]||!canReceive(p,p.deck[0]))return;const c=p.deck.shift();if(c)p.hand.push(c);}
+/** Exactly one original failed attempt; no refund, re-award or success record. */
+export function returnPaid(g:State,s:Side,p:Play){
+  const own=g.players[s],origin=playIdentity(p);
+  if(own.failedPlays?.some(x=>playIdentity(x)===origin))return;
+  p.futureStatus="failed";delete p.unitUid;
+  (own.failedPlays??=[]).push(structuredClone(p));
+  if(canReceive(own,p.card)){own.hand.push(p.card);log(g,"future-return",{s,uid:p.card.uid,playUid:origin});}
+  else{(own.pendingReturns??=[]).push({card:p.card,playUid:origin,reason:"closed-slot"});log(g,"return-waiting",{s,uid:p.card.uid,playUid:origin,reason:"closed-slot"});}
+}
+export function retryReturns(g:State,s:Side){
+  const p=g.players[s];if(!p.pendingReturns)return;
+  p.pendingReturns=p.pendingReturns.filter(r=>{if(!canReceive(p,r.card))return true;p.hand.push(r.card);log(g,"return-restored",{s,uid:r.card.uid,playUid:r.playUid});return false;});
+  if(!p.pendingReturns.length)delete p.pendingReturns;
+}
