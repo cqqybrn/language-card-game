@@ -185,6 +185,7 @@ export async function play(argv=process.argv.slice(2), rankedLoader:(lang:Questi
   }
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  if(firstBatchCLI(process.argv.slice(2)))try{await runMatchCLI(process.argv.slice(2),'play');}catch(e){console.error(JSON.stringify({kind:'error',reason:String(e)}));process.exitCode=1;}
+  if(process.argv[2]==='--collection')try{await (await import('./src/collection/cli')).runCollectionCLI(process.argv.slice(3));}catch(e){console.error(JSON.stringify({kind:'error',reason:String(e)}));process.exitCode=1;}
+  else if(firstBatchCLI(process.argv.slice(2)))try{await runMatchCLI(process.argv.slice(2),'play');}catch(e){console.error(JSON.stringify({kind:'error',reason:String(e)}));process.exitCode=1;}
   else await play();
 }

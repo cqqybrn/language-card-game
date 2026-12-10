@@ -3,6 +3,7 @@ import {playAI,respondAI,synthAI} from './match-ai';
 import {seedRandom,gameSeed} from '../sim-rng';
 import {tutorialStage,tutorialRewardPreview} from './tutorial';
 import type {Side} from './state';
+import type {LiveCollectionMatch} from '../collection/live-match';
 export async function runFullMatch(source:MatchSource,accuracy:[number,number]=[.7,.7]):Promise<MatchAudit>{
  let at=1000;const m=await FullMatch.create(source,()=>at),rng=[seedRandom(gameSeed(source.seed,83)),seedRandom(gameSeed(source.seed,84))] as const;
  const stage=source.schema==='first-batch-tutorial-v1'?tutorialStage(source.tutorial):undefined;
@@ -43,7 +44,7 @@ export function summarizeAudit(a:MatchAudit){
 
 /** CLI-only dispatcher. Legacy argument parser and default outputs remain untouched. */
 export function firstBatchCLI(argv:string[]){const i=argv.indexOf('--profile');return i>=0&&argv[i+1]==='first-batch'&&['--deck0','--deck1','--tutorial','--replay','--full-help'].some(k=>argv.includes(k));}
-export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
+export async function runMatchCLI(argv:string[],mode:'play'|'sim',live?:LiveCollectionMatch){
  const {readFileSync,appendFileSync}=await import('node:fs');const {createHash}=await import('node:crypto');
  const {presetDeck,presetIds,matchDeck}=await import('./deck-builder');const {replayMatch}=await import('./match');const {devView}=await import('./match-view');
  const emit=(x:unknown)=>console.log(JSON.stringify(x));
@@ -56,8 +57,9 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
  const seed=Number(opts.get('--seed')??42),acc:[number,number]=[Number(opts.get('--acc0')??opts.get('--acc')??.7),Number(opts.get('--acc1')??opts.get('--acc')??.7)];
  if(acc.some(a=>!Number.isFinite(a)||a<0||a>1))throw Error('invalid-accuracy');
  const deck=(k:string)=>{const v=opts.get(k);if(!v)throw Error('missing:'+k);if(v.endsWith('.json'))return matchDeck(JSON.parse(readFileSync(v,'utf8').replace(/^\uFEFF/,'')));return presetDeck(v);};
- const source:MatchSource=opts.has('--tutorial')?{schema:'first-batch-tutorial-v1',seed,rank:'D1',tutorial:tutorialStage(opts.get('--tutorial')!).id}:{schema:'first-batch-match-v1',seed,rank:'D1',decks:[deck('--deck0'),deck('--deck1')]};
+ const source:MatchSource=live?.match.source??(opts.has('--tutorial')?{schema:'first-batch-tutorial-v1',seed,rank:'D1',tutorial:tutorialStage(opts.get('--tutorial')!).id}:{schema:'first-batch-match-v1',seed,rank:'D1',decks:[deck('--deck0'),deck('--deck1')]});
  const side=opts.get('--side')??(mode==='sim'?'ai':'0');if(!['ai','0','1'].includes(side))throw Error('invalid-side');
+ if(live&&(side!=='0'||mode!=='play'||opts.get('--clock')!=='real'))throw Error('collection-requires-live-player');
  if(side==='ai'||mode==='sim'){
   const games=Number(opts.get('--games')??1);if(!Number.isSafeInteger(games)||games<1||games>100)throw Error('invalid-development-game-count');
   const summaries:ReturnType<typeof summarizeAudit>[]=[];for(let i=0;i<games;i++){const a=await runFullMatch({...source,seed:i===0?seed:gameSeed(seed,i)},acc);write(a);summaries.push(summarizeAudit(a));}
@@ -65,16 +67,18 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
  }
  const s=Number(side) as Side,e=(s===0?1:0) as Side,stage=source.schema==='first-batch-tutorial-v1'?tutorialStage(source.tutorial):undefined;
  if(stage&&s!==0)throw Error('tutorial-player-side-zero');const real=opts.get('--clock')==='real';if(opts.has('--clock')&&!['real','fixed'].includes(opts.get('--clock')!))throw Error('invalid-clock');
- let at=1000;const m=await FullMatch.create(source,real?()=>Math.floor(performance.timeOrigin+performance.now()):()=>at),ep=m.forSide(s),ai=m.forSide(e),rng=seedRandom(gameSeed(seed,96));
+ let at=1000;const m=live?.match??await FullMatch.create(source,real?()=>Math.floor(performance.timeOrigin+performance.now()):()=>at),ep=m.forSide(s),ai=m.forSide(e),rng=seedRandom(gameSeed(seed,96));
  const {createInterface}=await import('node:readline');const rl=createInterface({input:process.stdin,terminal:false,crlfDelay:Infinity});let opened=false,finished=false;
  const botAcc=stage ? .5 : acc[e];
  const emittedFeedback=new Set<string>();
  const feedback=()=>{const v=ep.view();for(const f of [v.feedback,...(v.mid?.ownFeedback??[])])if(f&&!emittedFeedback.has(f.requestId)){emittedFeedback.add(f.requestId);emit({kind:'feedback',side:s,feedback:f});}};
+ let settlement:Promise<unknown>|undefined;
  const finishInteractive=()=>{const a=m.audit(),v=devView(ep);if(file)appendFileSync(file,JSON.stringify(a)+'\n','utf8');
   // Actual answer feedback is emitted while the action is processed; the
   // terminal presentation must not display a previous question as active.
   const terminalView={...v,question:null,feedback:null,...(v.mid?{mid:{...v.mid,window:null,question:null,feedback:null,ownFeedback:[]}}:{})};
-  emit({kind:v.result?.reason==='aborted'?'aborted':'end',digest:digest(a),result:v.result,side:s,view:terminalView,...(stage?{tutorialRewardPreview:{...tutorialRewardPreview(stage.id),passed:v.result?.reason!=='aborted'&&v.result?.winner===s}}:{})});
+  emit({kind:v.result?.reason==='aborted'?'aborted':'end',digest:digest(a),result:v.result,side:s,view:terminalView,...(stage&&!live?{tutorialRewardPreview:{...tutorialRewardPreview(stage.id),passed:v.result?.reason!=='aborted'&&v.result?.winner===s}}:{}),...(live?{matchId:live.matchId,settlement:'pending'}:{})});
+  if(live)settlement=live.settle().then(({state,result})=>emit({kind:'collection-settlement',receipt:result,revision:state.revision,ink:state.ink,totalGames:state.totalGames,tickets:state.tickets}));
  };
  const advance=()=>{
   let v=ep.view();feedback();if(v.result){finished=true;finishInteractive();rl.close();return;}
@@ -94,4 +98,5 @@ export async function runMatchCLI(argv:string[],mode:'play'|'sim'){
  const timer=real?setInterval(()=>{try{if(!finished&&m.expireDue())advance();}catch(err){emit({kind:'error',reason:String(err)});}},75):undefined;
  rl.on('line',line=>{if(finished)return;try{const cmd=JSON.parse(line);if(cmd.op==='quit'){m.abort();advance();return;}if(cmd.op==='inspect'){emit({kind:'view',side:s,view:devView(ep)});return;}if(!real)at+=50;ep.send(cmd);feedback();advance();}catch(err){emit({kind:'error',reason:String(err),view:devView(ep)});}});
  await new Promise<void>(resolve=>{rl.once('close',()=>{if(timer)clearInterval(timer);if(!finished){m.abort();finishInteractive();}resolve();});advance();});
+ if(settlement)await settlement;
 }
